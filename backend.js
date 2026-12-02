@@ -14,6 +14,7 @@
     machines: { kind: 'kind', gymId: 'gym_id', name: 'name', category: 'category', muscles: 'muscles', grips: 'grips', load: 'load', step: 'step', base: 'base', place: 'place', seat: 'seat', note: 'note', estimated: 'estimated', photoId: 'photo_path', photoUrl: 'photo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
     logs: { machineId: 'machine_id', gymId: 'gym_id', date: 'date', grip: 'grip', sets: 'sets', drop: 'drop_set', note: 'note', createdAt: 'created_at', updatedAt: 'updated_at' },
     plans: { name: 'name', gymId: 'gym_id', machineIds: 'machine_ids', updatedAt: 'updated_at' },
+    trainings: { userId: 'user_id', name: 'name', cats: 'cats', days: 'days', public: 'public', sourceId: 'source_id', createdAt: 'created_at', updatedAt: 'updated_at' },
     profiles: { nick: 'nick', bio: 'bio', photoId: 'photo_path', photoUrl: 'photo_url', hidden: 'hidden', updatedAt: 'updated_at' },
   };
   const toRow = (t, d) => { const m = TABLES[t], r = {}; for (const k in m) if (d[k] !== undefined) r[m[k]] = d[k] === '' && (k === 'step' || k === 'base') ? null : d[k]; return r; };
@@ -22,14 +23,14 @@
   /* ---------- napodobení "kolekcí" s živým odběrem ---------- */
   const listeners = {};            // klíč -> [fn]
   const keyOf = (path) => {
-    if (path === 'gyms' || path === 'machines' || path === 'profiles' || path === 'prs') return path;
+    if (path === 'gyms' || path === 'machines' || path === 'profiles' || path === 'prs' || path === 'trainings') return path;
     if (/^logs\/[^/]+\/entries$/.test(path)) return 'logs';
     if (/^data\/users\/[^/]+$/.test(path)) return 'plans';
     return null;
   };
   const snap = (docs) => ({ docs: docs.map(([id, data]) => ({ id, exists: true, data: () => data })), size: docs.length, empty: !docs.length, docChanges: () => [] });
   async function fetchKey(k) {
-    if (k === 'gyms' || k === 'machines' || k === 'profiles') {
+    if (k === 'gyms' || k === 'machines' || k === 'profiles' || k === 'trainings') {
       const { data, error } = await sb.from(k).select('*'); if (error) throw error;
       return data.map(r => [r.id, fromRow(k, r)]);
     }
@@ -77,7 +78,7 @@
           refresh('prs'); return;
         }
         const row = { id, ...toRow(k, data) };
-        if (k === 'logs' || k === 'plans') row.user_id = me;
+        if (k === 'logs' || k === 'plans' || k === 'trainings') row.user_id = me;
         const { error } = await sb.from(k).upsert(row); if (error) throw error;
         refresh(k); if (k === 'logs' || k === 'profiles') refresh('prs');
       },
