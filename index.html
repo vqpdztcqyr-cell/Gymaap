@@ -412,7 +412,8 @@ main{padding-bottom:24px}
 .week .row.low span:first-child{color:var(--mute)}
 .week .n{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 @media(max-width:420px){.row2{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:420px){.nb{padding:4px 5px;font-size:11px}.logo{font-size:0;gap:0}}
+@media (max-width:560px){.nb{padding:4px 3px;font-size:11px}.logo{display:none}#barNav{justify-content:space-between;gap:2px;margin-right:8px}}
+@media (max-width:370px){.nb{font-size:10px;padding:4px 2px}}
 </style>
 </head>
 <body>
@@ -1303,7 +1304,7 @@ function render(){
   else{app.dataset.wk="";app.innerHTML=S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home()}
   if(S.view==="comm"&&S.cmOk)try{localStorage.setItem(SEENK,new Date().toISOString())}catch(e){}
   const nb=S.view==="comm"?0:unread();
-  $("#barNav").innerHTML=`<button class="nb${S.view==="prog"?" on":""}" data-act="goprog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Progres</button><button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita${nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:""}</button>${S.admin?`<button class="nb${S.view==="admin"?" on":""}" data-act="goadmin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Admin</button>`:""}`;
+  $("#barNav").innerHTML=`<button class="nb${S.view==="home"||S.view==="gym"?" on":""}" data-act="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Posilovny</button><button class="nb${S.view==="prog"?" on":""}" data-act="goprog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Progres</button><button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita${nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:""}</button>${S.admin?`<button class="nb${S.view==="admin"?" on":""}" data-act="goadmin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Admin</button>`:""}`;
   document.title=nb?`(${nb}) Gymapp`:"Gymapp";try{nb?navigator.setAppBadge&&navigator.setAppBadge(nb):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   $("#barRight").innerHTML=(S.me&&db?`<button class="pbtn" data-act="profile" aria-label="Můj profil">${avatar(S.me)}</button>`:(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:""));
   const sh=S.sheet,box=$("#sheet");
@@ -1339,7 +1340,7 @@ document.addEventListener("click",async e=>{
   const a=t.dataset.act,id=t.dataset.id;
   if(a==="backdrop"){if(e.target===t)closeSheet();return}
   if(!S.me&&["newgym","settings","newmachine","newex","edit","delm","delgym"].includes(a)){S.loginMode=S.loginMode||"login";openSheet("login",null);toast("Nejdřív se přihlas nebo zaregistruj");return}
-  if(a==="home"){S.view="home";S.gymId=null;ls.set("gymapp-gym",null);closeSheet()}
+  if(a==="home"){S.view="home";S.gymId=null;ls.set("gymapp-gym",null);closeSheet();scrollTo(0,0)}
   if(a==="pick"){S.gymId=id;S.view="gym";S.cat="Vše";S.tab=S.me?"train":"lib";ls.set("gymapp-gym",id);render();scrollTo(0,0)}
   if(a==="cat"){S.cat=t.dataset.c;render()}
   if(a==="addlgrip"){const inp=$("#l_newgrip"),v=inp.value.trim();if(!v)return;
