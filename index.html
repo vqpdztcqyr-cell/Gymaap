@@ -214,7 +214,6 @@ main{padding-bottom:24px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="backend.js"></script>
-<script src="rmbg.js"></script>
 <script>
 {
 const APP_URL=location.origin+location.pathname;
@@ -323,18 +322,6 @@ async function square(file){
   const bmp=await createImageBitmap(file,{imageOrientation:"from-image"});const sz=Math.min(bmp.width,bmp.height),o=400;
   const c=document.createElement("canvas");c.width=c.height=o;c.getContext("2d").drawImage(bmp,(bmp.width-sz)/2,(bmp.height-sz)/2,sz,sz,0,0,o,o);
   return await new Promise(r=>c.toBlob(b=>r(b),"image/jpeg",.85));
-}
-/* fotka stroje: odstranění pozadí (rmbg.js), běží hned po výběru fotky */
-let mCut=null;
-function cutMachinePhoto(){
-  const inp=$("#m_photo"),f=inp&&inp.files&&inp.files[0],on=$("#m_rmbg")&&$("#m_rmbg").checked,st=$("#m_rmst");
-  if(!f){mCut=null;return}
-  $("#m_prev").innerHTML=`<img src="${URL.createObjectURL(f)}" alt="">`;if(st)st.textContent="";
-  if(!on||!window.gymRmbg){mCut=null;return}
-  const job={file:f};mCut=job;
-  const say=t=>{if(mCut===job&&st)st.textContent=t};
-  job.p=window.gymRmbg.process(f,say).then(b=>{if(mCut===job){$("#m_prev").innerHTML=`<img src="${URL.createObjectURL(b)}" alt="">`;say("Pozadí odstraněno.")}return b})
-    .catch(err=>{console.warn(err);say("Pozadí se nepovedlo odstranit, uloží se původní fotka.");return null});
 }
 function dropPhoto(id){if(assets&&id)assets.delete(id).catch(()=>{})}
 
@@ -611,8 +598,7 @@ function machineForm(m){
   return`<div class="top"><h2>${isNew?"Nový stroj":"Upravit stroj"}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
   <form id="mForm" data-id="${esc(m.id||"")}">
    <div class="photo"><div class="ph" id="m_prev">${thumb(m)}</div>
-     <div><label class="f">Fotka stroje<input type="file" id="m_photo" accept="image/*"><small>Vyfoť stroj z boku, ať je vidět sedačka i úchopy.</small></label>
-     ${window.gymRmbg?`<label class="check" style="margin-top:10px"><input type="checkbox" id="m_rmbg" checked>Bílé pozadí</label><small class="meta" id="m_rmst"></small>`:""}</div></div>
+     <label class="f">Fotka stroje<input type="file" id="m_photo" accept="image/*"><small>Vyfoť stroj z boku, ať je vidět sedačka i úchopy.</small></label></div>
    <label class="f">Název<input type="text" id="m_name" required value="${esc(m.name)}" placeholder="např. Tlak na ramena"></label>
    <fieldset><legend>Kategorie *</legend><div class="wrapchips">${CATS.map(c=>`<label class="chip"><input type="radio" name="m_cat" value="${esc(c)}"${m.category===c?" checked":""} required>${esc(c)}</label>`).join("")}</div></fieldset>
    <label class="f">Další svaly <small>nepovinné, např. triceps, přední ramena</small><input type="text" id="m_muscles" value="${esc(m.muscles)}"></label>
@@ -719,8 +705,7 @@ document.addEventListener("change",async e=>{
   if(e.target.id==="hideMe"&&db&&S.me){const mine=S.prs.find(p=>p.id===S.me)||{best:{},days:[]};const doc={best:mine.best||{},days:mine.days||[],hidden:e.target.checked,updatedAt:new Date().toISOString()};
     try{await db.doc("prs/"+S.me).set(doc);toast(doc.hidden?"V žebříčku jsi skrytý":"V žebříčku jsi vidět")}catch(err){e.target.checked=!e.target.checked;toast("Nepovedlo se uložit")}return}
   if(e.target.id==="p_photo"){const f=e.target.files&&e.target.files[0];if(f)$("#p_prev").innerHTML=`<img class="av big" src="${URL.createObjectURL(f)}" alt="">`;return}
-  if(e.target.id==="m_photo"||e.target.id==="m_rmbg"){cutMachinePhoto();return}
-  const pv={g_logo:"#g_prev"}[e.target.id];if(!pv)return;
+  const pv={m_photo:"#m_prev",g_logo:"#g_prev"}[e.target.id];if(!pv)return;
   const f=e.target.files&&e.target.files[0];if(!f)return;
   $(pv).innerHTML=`<img src="${URL.createObjectURL(f)}" alt="">`;
 });
@@ -789,8 +774,7 @@ document.addEventListener("submit",async e=>{
         grips:[...f.querySelectorAll("input[name=m_grip]:checked")].map(i=>i.value),load:$("#m_load").value,step:num($("#m_step").value),base:num($("#m_base").value),
         place:$("#m_place").value.trim(),seat:$("#m_seat").value.trim(),note:$("#m_note").value.trim(),estimated:$("#m_est").checked,updatedAt:new Date().toISOString()};
       delete data.id;if(!old.createdAt)data.createdAt=data.updatedAt;
-      let file=$("#m_photo").files&&$("#m_photo").files[0];
-      if(file&&mCut&&mCut.file===file){btn.textContent="Odstraňuji pozadí…";const b=await mCut.p;if(b)file=b}
+      const file=$("#m_photo").files&&$("#m_photo").files[0];
       if(file){btn.textContent="Nahrávám fotku…";const p=await storePhoto(file);const prev=old.photoId;data.photoId=p.photoId;data.photoUrl=p.photoUrl;if(prev&&prev!==p.photoId)dropPhoto(prev)}
       await put("machines",id,data);closeSheet();toast(f.dataset.id?"Stroj uložen":"Stroj přidán");
     }

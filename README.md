@@ -20,7 +20,6 @@ Powered by **nahodpotisk**.
 - `config.js`: adresa Supabase projektu a veřejný `anon` klíč.
 - `supabase/schema.sql`: tabulky a pravidla přístupu (Row Level Security).
 - `supabase/seed.sql`: výchozí posilovny a stroje.
-- `rmbg.js` + `models/isnet-q8.onnx`: odstranění pozadí z fotky stroje přímo v prohlížeči (stroj na bílém pozadí, formát 3:4). Fotka se nikam neposílá.
 - Web hostuje GitHub Pages ze složky kořene větve `main`.
 
 ## Vlastní instalace
@@ -33,4 +32,4 @@ Powered by **nahodpotisk**.
 
 ## Licence
 
-MIT, viz [LICENSE](LICENSE). Model pro odstranění pozadí je ISNet (DIS, Apache-2.0) ve verzi z projektu rembg (MIT), zmenšený na 8 bitů; běží přes onnxruntime-web (MIT). Kód je otevřený; změny do tohoto repozitáře schvaluje jen jeho autor.
+MIT, viz [LICENSE](LICENSE). Kód je otevřený; změny do tohoto repozitáře schvaluje jen jeho autor.
