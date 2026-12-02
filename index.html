@@ -473,6 +473,7 @@ async function del(coll,id){
 function goLocal(){S.mode="local";local.load();render();applyHash()}
 async function boot(){
   S.gymId=ls.get("gymapp-gym");if(S.gymId)S.view="gym";
+  {const sw=ls.get("gymapp-wo");if(sw&&sw.wo&&Date.now()-(sw.at||0)<8*3600e3){S.wo=sw.wo;S.gymId=sw.gymId||S.gymId;S.view="workout";if(sw.timer&&sw.timer.end>Date.now())S.timer=sw.timer;setTimeout(()=>{tick();toast("Pokračuješ v rozpracovaném tréninku")},400)}else if(sw)ls.set("gymapp-wo",null)}
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(()=>pushCheck()).catch(()=>{});
   readHash();addEventListener("hashchange",()=>{readHash();applyHash()});
   render();
@@ -843,19 +844,20 @@ function readSets(){
 function logForm(m,ent,inline){
   const g=gym(),u=(g&&g.unit)||"kg";
   const opts=(m.grips&&m.grips.length)?m.grips:GRIPS;
-  const any=lastFor(m.id,null),sel=ent?(ent.grip||""):any?(any.grip||""):(opts[0]||"");
+  const any=lastFor(m.id,null);let sel=ent?(ent.grip||""):any?(any.grip||""):(opts[0]||"");
+  const dr=getDraft(m.id,ent&&ent.id);if(dr)sel=dr.grip;
   const last=lastFor(m.id,sel),sg=!ent&&suggest(m,sel);
   const all=[...new Set([...opts,...(sel&&!opts.includes(sel)?[sel]:[])])];
   return`${inline?"":`<div class="top"><h2>${ent?"Upravit zápis":"Zapsat"}: ${esc(m.name)}</h2><button class="btn sm ghost" data-act="open" data-id="${esc(m.id)}" aria-label="Zpět">✕</button></div>`}
-  <form id="logForm" data-id="${esc(m.id)}" data-entry="${esc(ent?ent.id:"")}">
+  <form id="logForm" data-id="${esc(m.id)}" data-entry="${esc(ent?ent.id:"")}"${dr?' data-dirty="1"':""}>
    <fieldset><legend>Jaký úchop používáš?</legend><div class="wrapchips" id="lgBox">${all.map(x=>`<label class="chip"><input type="radio" name="l_grip" value="${esc(x)}"${x===sel?" checked":""}>${esc(x)}</label>`).join("")}<label class="chip"><input type="radio" name="l_grip" value=""${sel===""?" checked":""}>Bez úchopu</label></div>
     ${inline?"":`<div class="row2"><input type="text" id="l_newgrip" placeholder="Jiný úchop…"><button type="button" class="btn" data-act="addlgrip">Přidat úchop</button></div>`}</fieldset>
-   <p class="meta" id="l_last" style="margin:0">${ent?"Upravuješ uložený zápis.":lastTxt(last)+(sg?` Návrh na nejtěžší sérii: ${esc(fmt(sg.w))} ${esc(u)}.`:"")}</p>
+   <p class="meta" id="l_last" style="margin:0">${dr?`<span class="tag st">obnoveno</span> Rozepsané série z ${esc(new Date(dr.at).toLocaleTimeString("cs-CZ",{hour:"2-digit",minute:"2-digit"}))}, ještě neuložené. `:""}${ent?"Upravuješ uložený zápis.":lastTxt(last)+(sg?` Návrh na nejtěžší sérii: ${esc(fmt(sg.w))} ${esc(u)}.`:"")}</p>
    ${inline?`<input type="hidden" id="l_date" value="${esc(todayStr())}">`:`<label class="f">Datum<input type="date" id="l_date" value="${esc(ent?ent.date:todayStr())}" required></label>`}
    <div class="sets"><div class="sethead"><span></span><span>Váha (${esc(u)})</span><span>Opakování</span><span></span></div>
-    <div id="setsBox">${setRows(ent?setsOf(ent):planSets(last,sg),!ent)}</div>
+    <div id="setsBox">${setRows(dr&&dr.sets.length?dr.sets:ent?setsOf(ent):planSets(last,sg),!ent)}</div>
     <div class="setadd"><button type="button" class="btn" data-act="addset">+ Série</button><button type="button" class="btn" data-act="adddrop">+ Drop</button></div></div>
-   <label class="f">Poznámka<input type="text" id="l_note" value="${esc(ent?ent.note:"")}"></label>
+   <label class="f">Poznámka<input type="text" id="l_note" value="${esc(dr?dr.note:ent?ent.note:"")}"></label>
    <div class="actions">${ent?`<button type="button" class="btn danger" data-act="dellog" data-id="${esc(ent.id)}">Smazat zápis</button>`:`<span class="meta">Rekordy se počítají zvlášť pro každý úchop.</span>`}<button class="btn red" type="submit">${inline?"Uložit a další stroj":ent?"Uložit změny":"Uložit výkon"}</button></div>
   </form>`;
 }
@@ -1048,7 +1050,7 @@ function planForm(p){
 }
 function restChips(){return`<div class="rest"><span class="meta">Pauza:</span>${[60,90,120,180].map(v=>`<button type="button" class="chip${S.restSec===v?" on":""}" data-act="rest" data-v="${v}">${v} s</button>`).join("")}<button type="button" class="btn sm" data-act="timer">Spustit pauzu</button></div>`}
 function workoutView(){
-  const w=S.wo,t0=S.trainings.find(x=>x.id===w.planId),g0=gym();if(!t0||!g0){S.view="gym";S.wo=null;return gymView()}
+  const w=S.wo,t0=S.trainings.find(x=>x.id===w.planId),g0=gym();if((!t0||!g0)&&(S.mode==="loading"||S.trOk==null))return`<p class="lead">Načítám rozpracovaný trénink…</p>`;if(!t0||!g0){S.view="gym";S.wo=null;return gymView()}
   const p=eff(t0),ids=w.ids||(w.ids=trItems(p,g0.id));p.name=trName(p);
   const dots=`<div class="dots">${ids.map((id,i)=>`<button class="${w.done[id]?"done":i===w.idx?"cur":""}" data-act="wojump" data-i="${i}" aria-label="Cvik ${i+1}"></button>`).join("")}</div>`;
   if(w.idx>=ids.length){const n=Object.keys(w.done).length;
@@ -1064,7 +1066,7 @@ function workoutView(){
 /* ---------- odpočet pauzy ---------- */
 let actx=null;
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),gn=actx.createGain();o.frequency.value=880;gn.gain.value=.2;o.connect(gn);gn.connect(actx.destination);o.start();o.stop(actx.currentTime+.6)}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
-function startTimer(sec){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}S.timer={end:Date.now()+sec*1000,done:false};tick()}
+function startTimer(sec){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}S.timer={end:Date.now()+sec*1000,done:false};saveWo();tick()}
 function tick(){
   const el=$("#timer");if(!S.timer){el.hidden=true;return}
   const left=Math.ceil((S.timer.end-Date.now())/1000);el.hidden=false;
@@ -1313,9 +1315,24 @@ function seenAt(){let v="";try{v=localStorage.getItem(SEENK)||""}catch(e){}if(!v
 function unread(){if(!S.me)return 0;const t=seenAt(),mine=new Set(S.posts.filter(p=>p.userId===S.me).map(p=>p.id));
   const myC=new Set(S.comments.filter(c=>c.userId===S.me).map(c=>c.postId));
   return S.posts.filter(p=>p.userId!==S.me&&(p.createdAt||"")>t).length+S.comments.filter(c=>c.userId!==S.me&&(mine.has(c.postId)||myC.has(c.postId))&&(c.createdAt||"")>t).length+S.reacts.filter(r=>r.userId!==S.me&&mine.has(r.postId)&&(r.createdAt||"")>t).length}
+/* průběžné ukládání: rozpracovaný trénink a rozepsané série přežijí pád nebo zavření aplikace */
+function saveWo(){ls.set("gymapp-wo",S.wo?{wo:S.wo,gymId:S.gymId,timer:S.timer,at:Date.now()}:null)}
+function getDraft(mid,eid){const d=ls.get("gymapp-draft");return d&&d.mid===mid&&(d.entry||"")===(eid||"")&&Date.now()-(d.at||0)<12*3600e3?d:null}
+function saveDraft(){const f=$("#logForm");if(!f)return;const sets=[];document.querySelectorAll("#setsBox .setrow").forEach(r=>{const w=r.querySelector(".sw").value,rr=r.querySelector(".sr").value,ph=r.querySelector(".sr").placeholder;if(w===""&&rr==="")return;const x={w:w===""?"":Number(w)};if(rr!=="")x.r=Number(rr);else if(ph)x.ph=ph;if(r.dataset.d)x.d=true;sets.push(x)});const note=($("#l_note")||{}).value||"";
+  if(!sets.length&&!note){const d=ls.get("gymapp-draft");if(d&&d.mid===f.dataset.id)ls.set("gymapp-draft",null);return}
+  ls.set("gymapp-draft",{mid:f.dataset.id,entry:f.dataset.entry||"",grip:(f.querySelector("input[name=l_grip]:checked")||{}).value||"",date:($("#l_date")||{}).value||"",sets,note,at:Date.now()})}
+const draftLater=()=>{clearTimeout(draftLater.t);draftLater.t=setTimeout(saveDraft,60)};
+const dirty=()=>{const f=$("#logForm");return f&&f.dataset.dirty};
+const touch=e=>{const f=e.target.closest&&e.target.closest("#logForm");if(f){f.dataset.dirty=1;return true}};
+document.addEventListener("input",e=>{if(touch(e))draftLater()});
+document.addEventListener("change",e=>{if(touch(e))setTimeout(saveDraft,300)});
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#logForm button[data-act]")&&touch(e))draftLater()});
+const flush=()=>{if(dirty())saveDraft();saveWo()};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
+addEventListener("pagehide",flush);
 function render(){
-  const app=$("#app");
-  if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v:"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app.dataset.wk=key}}
+  const app=$("#app");saveWo();
+  if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v+":"+S.trOk+":"+!!gym():"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app.dataset.wk=key}}
   else{app.dataset.wk="";app.innerHTML=S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home()}
   if(S.view==="comm"&&S.cmOk)try{localStorage.setItem(SEENK,new Date().toISOString())}catch(e){}
   const nb=S.view==="comm"?0:unread();
@@ -1584,7 +1601,7 @@ document.addEventListener("submit",async e=>{
       const id=eid||uid();
       const entry={...(old||{}),machineId:mid,gymId:m.gymId||S.gymId||null,date:$("#l_date").value,grip:(f.querySelector("input[name=l_grip]:checked")||{}).value||"",sets,drop,note:$("#l_note").value.trim(),createdAt:(old&&old.createdAt)||new Date().toISOString(),updatedAt:new Date().toISOString()};
       delete entry.id;
-      await db.doc("logs/"+S.me+"/entries/"+id).set(entry);
+      await db.doc("logs/"+S.me+"/entries/"+id).set(entry);ls.set("gymapp-draft",null);
       if(entry.grip&&canEdit()&&!(m.grips||[]).includes(entry.grip)){const md={...m,grips:[...(m.grips||[]),entry.grip],updatedAt:entry.updatedAt};delete md.id;put("machines",m.id,md).catch(()=>{})}
       const mine=S.prs.find(p=>p.id===S.me)||{best:{}},cur=pick(mine.best,mid,entry.grip),b=bestOf(entry);
       const pr=!eid&&!!(b&&better(b,cur));
