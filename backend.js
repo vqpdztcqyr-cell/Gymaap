@@ -11,7 +11,7 @@
   /* ---------- převod polí aplikace <-> sloupců v databázi ---------- */
   const TABLES = {
     gyms: { name: 'name', city: 'city', unit: 'unit', note: 'note', logoId: 'logo_path', logoUrl: 'logo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
-    machines: { kind: 'kind', gymId: 'gym_id', name: 'name', category: 'category', muscles: 'muscles', grips: 'grips', load: 'load', step: 'step', base: 'base', place: 'place', seat: 'seat', note: 'note', estimated: 'estimated', photoId: 'photo_path', photoUrl: 'photo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
+    machines: { kind: 'kind', gymId: 'gym_id', name: 'name', category: 'category', muscles: 'muscles', grips: 'grips', load: 'load', step: 'step', base: 'base', place: 'place', seat: 'seat', note: 'note', cats: 'cats', estimated: 'estimated', photoId: 'photo_path', photoUrl: 'photo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
     logs: { machineId: 'machine_id', gymId: 'gym_id', date: 'date', grip: 'grip', sets: 'sets', drop: 'drop_set', note: 'note', createdAt: 'created_at', updatedAt: 'updated_at' },
     plans: { name: 'name', gymId: 'gym_id', machineIds: 'machine_ids', updatedAt: 'updated_at' },
     trainings: { userId: 'user_id', gymId: 'gym_id', name: 'name', cats: 'cats', days: 'days', machineIds: 'machine_ids', public: 'public', sourceId: 'source_id', createdAt: 'created_at', updatedAt: 'updated_at' },
@@ -85,7 +85,10 @@
         }
         const row = { id, ...toRow(k, data) };
         if (k === 'logs' || k === 'plans' || k === 'trainings' || k === 'posts' || k === 'reactions') row.user_id = me;
-        const { error } = await sb.from(k).upsert(row); if (error) throw error;
+        let { error } = await sb.from(k).upsert(row);
+        // starší databáze bez sloupce cats (9-vice-partii.sql ještě nespuštěn): ulož bez něj
+        if (error && k === 'machines' && 'cats' in row && /cats/.test(error.message || '')) { delete row.cats; ({ error } = await sb.from(k).upsert(row)); }
+        if (error) throw error;
         refresh(k); if (k === 'logs' || k === 'profiles') refresh('prs');
       },
       async update(data) { return this.set(data); },

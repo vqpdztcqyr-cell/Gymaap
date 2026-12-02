@@ -441,3 +441,5 @@ create policy "posts admin upd" on public.posts for update to authenticated usin
 alter table public.reactions drop constraint if exists reactions_kind_check;
 alter table public.reactions add constraint reactions_kind_check
   check (kind in ('like','going','notgoing') or (kind like 'e:%' and char_length(kind) between 3 and 40));
+-- Gymapp: stroj nebo cvik může patřit do víc partií. Spusť jednou v SQL Editoru.
+alter table public.machines add column if not exists cats text[] not null default '{}';

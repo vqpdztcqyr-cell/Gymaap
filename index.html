@@ -416,6 +416,9 @@ main{padding-bottom:24px}
 <script>
 {
 const APP_URL=location.origin+location.pathname;
+const catsOf=m=>[...new Set([m&&m.category||"Jiné",...((m&&m.cats)||[])])];
+const inCat=(m,c)=>!!m&&(m.category===c||((m.cats||[]).includes(c)));
+const catTxt=m=>catsOf(m).join(", ");
 const CATS=["Prsa","Ramena","Záda","Nohy","Hýždě","Biceps","Triceps","Předloktí","Břicho","Kardio","Jiné"];
 const SPLITS=[
   {id:"push",name:"Push",sub:"Prsa · Ramena · Triceps",cats:["Prsa","Ramena","Triceps"]},
@@ -537,7 +540,7 @@ function progView(){
       return`<button class="prow" data-act="open" data-id="${esc(b.mid)}"><span class="pn"><b>${esc(m.name)}</b><small class="meta">${b.grip?esc(b.grip)+" · ":""}naposledy ${top?`${esc(fmt(top.w))} kg × ${esc(top.r)}`:"–"}${last?` · ${esc(daysAgo(last.date))}`:""}</small></span><span class="pv"><b>${esc(fmt(b.w))} kg × ${esc(b.r)}</b><small class="meta">≈ ${esc(fmt(b.e))} kg 1RM</small></span></button>`};
     return head+`<section class="sec"><h2 style="margin-bottom:6px">🏆 Nejnovější rekordy</h2><div class="plist">${recent.map(b=>`<div class="prec"><span>${esc(mOf(b.mid).name)}${b.grip?` <small class="meta">${esc(b.grip)}</small>`:""}</span><b>${esc(fmt(b.w))} kg × ${esc(b.r)}</b><small class="meta">${esc(dcz(b.date))}</small></div>`).join("")}</div></section>
      <h2 style="margin:18px 0 8px">Váhy podle partií</h2>
-     ${CATS.map(c=>{const rs=items.filter(b=>mOf(b.mid).category===c).sort((a,b)=>b.e-a.e);if(!rs.length)return"";
+     ${CATS.map(c=>{const rs=items.filter(b=>inCat(mOf(b.mid),c)).sort((a,b)=>b.e-a.e);if(!rs.length)return"";
        return fold("pg-"+c,`${esc(c)}`,`<div class="plist">${rs.map(row).join("")}</div>`,false,`${rs.length} · max ${esc(fmt(Math.max(...rs.map(b=>b.w))))} kg`)}).join("")}`;
   }
   if(t==="stat"){
@@ -548,7 +551,7 @@ function progView(){
     const W=[];{const d=new Date(today+"T12:00:00");for(let i=0;i<12;i++){const k=wk(d.toISOString().slice(0,10));W.unshift({k,n:days.filter(x=>wk(x)===k).length,lab:d.getDate()+"."+(d.getMonth()+1)+"."});d.setDate(d.getDate()-7)}}
     const mx=Math.max(3,...W.map(w=>w.n)),bw=24,gap=6,H=110;
     const svg=`<svg class="wchart" viewBox="0 -16 ${12*(bw+gap)} ${H+34}" role="img" aria-label="Tréninky za týden">${W.map((w,i)=>{const h=Math.round(w.n/mx*H);return`<rect x="${i*(bw+gap)}" y="${H-h}" width="${bw}" height="${Math.max(h,2)}" rx="5" class="${w.k===wkNow?"cur":""}"/>${w.n?`<text x="${i*(bw+gap)+bw/2}" y="${H-h-4}" text-anchor="middle">${w.n}</text>`:""}`}).join("")}<text x="0" y="${H+14}" class="ax">${W[0].lab}</text><text x="${12*(bw+gap)-gap}" y="${H+14}" text-anchor="end" class="ax">tento týden</text></svg>`;
-    const c30={};for(const l of L){if(l.date<new Date(Date.now()-30*864e5).toISOString().slice(0,10))continue;const m=mOf(l.machineId),c=(m&&m.category)||"Jiné";c30[c]=(c30[c]||0)+setsOf(l).filter(x=>x.r>0).length}
+    const c30={};for(const l of L){if(l.date<new Date(Date.now()-30*864e5).toISOString().slice(0,10))continue;const m=mOf(l.machineId),n=setsOf(l).filter(x=>x.r>0).length;for(const c of catsOf(m))c30[c]=(c30[c]||0)+n}
     const top=Object.entries(c30).sort((a,b)=>b[1]-a[1]);
     return head+`<div class="tiles">${tiles.map(([k,v])=>`<div class="tile"><b>${esc(String(v))}</b><small>${esc(k)}</small></div>`).join("")}</div>
      <section class="sec"><h2 style="margin-bottom:6px">Tréninky za posledních 12 týdnů</h2>${svg}</section>
@@ -707,7 +710,7 @@ function leaderView(g,ms){
     return`<button class="lbl" data-act="openlb" data-id="${esc(x.m.id)}"><span class="t"><strong>${esc(x.m.name)}</strong>${x.g?`<small>${esc(x.g)}</small>`:""}</span>
       <span class="w">${avatar(top.uid)}<span><b>≈ ${esc(fmt(e1(top)))} ${esc(u)}</b><small>${esc(who(top.uid))}${mi>0?` · ty ${mi+1}.`:mi===0?" · to jsi ty":""}</small></span></span></button>`};
   return`${podium}<p class="meta" style="margin:4px 0 14px;text-align:center">Kdo má nejvíc prvních míst. Pořadí je podle odhadu maxima na 1 opakování.</p>
-   ${CATS.map(c=>{const rs=rows.filter(x=>x.m.category===c);if(!rs.length)return"";const mine=rs.filter(x=>x.b[0].uid===S.me).length;
+   ${CATS.map(c=>{const rs=rows.filter(x=>inCat(x.m,c));if(!rs.length)return"";const mine=rs.filter(x=>x.b[0].uid===S.me).length;
      return fold("b-"+c,esc(c),`<div class="lbls">${rs.map(line).join("")}</div>`,false,`${rs.length} ${rs.length===1?"rekord":rs.length<5?"rekordy":"rekordů"}${mine?` · tvoje ${mine}× 🥇`:""}`)}).join("")}
    <div style="margin-top:18px">${toggle}</div>`;
 }
@@ -803,7 +806,7 @@ async function rebuildPrs(){
 }
 function weekHtml(){
   if(!S.myLogs.length)return"";const now=wk(todayStr()),cnt={};
-  for(const l of S.myLogs){if(wk(l.date)!==now)continue;const m=S.machines.find(x=>x.id===l.machineId);const c=(m&&m.category)||"Jiné";cnt[c]=(cnt[c]||0)+setsOf(l).filter(x=>x.r>0&&!x.d).length}
+  for(const l of S.myLogs){if(wk(l.date)!==now)continue;const m=S.machines.find(x=>x.id===l.machineId),n=setsOf(l).filter(x=>x.r>0&&!x.d).length;for(const c of catsOf(m))cnt[c]=(cnt[c]||0)+n}
   const cats=[...new Set(["Prsa","Ramena","Záda","Nohy",...Object.keys(cnt)])].sort((a,b)=>CATS.indexOf(a)-CATS.indexOf(b));
   const mx=Math.max(20,...Object.values(cnt));
   return`<section class="sec"><h2 style="margin-bottom:2px">Můj týden</h2><p class="meta" style="margin:0">Pracovní série na partii. Pro růst se obvykle doporučuje zhruba 10–20 sérií týdně.</p>
@@ -827,11 +830,11 @@ const eff=t=>{const o=srcOf(t);return o?{...t,name:o.name,cats:o.cats,machineIds
 /* stroje a cviky tréninku v pořadí; starší tréninky bez výběru berou vše z jejich partií */
 function trItems(t,gid){const ok=m=>!isEx(m)?m.gymId===gid:true;
   const ids=(t.machineIds||[]).filter(id=>S.machines.some(m=>m.id===id&&ok(m)));
-  return ids.length?ids:[...machinesOf(gid),...exercises()].filter(m=>(t.cats||[]).includes(m.category)).map(m=>m.id)}
+  return ids.length?ids:[...machinesOf(gid),...exercises()].filter(m=>(t.cats||[]).some(k=>inCat(m,k))).map(m=>m.id)}
 const myTrainings=(gid)=>S.trainings.filter(t=>t.userId===S.me).map(eff).filter(t=>gid===undefined||!t.gymId||t.gymId===gid).sort((a,b)=>(Math.min(...(a.days||[]),9)-Math.min(...(b.days||[]),9))||String(a.name).localeCompare(b.name,"cs"));
 const trName=t=>t.name||(t.cats||[]).join(" + ")||"Trénink";
 function trainingList(g,cats){
-  const today=todayStr(),all=[...machinesOf(g.id),...exercises()].filter(m=>cats.includes(m.category));
+  const today=todayStr(),all=[...machinesOf(g.id),...exercises()].filter(m=>cats.some(k=>inCat(m,k)));
   const doneToday=id=>S.myLogs.filter(l=>l.machineId===id&&l.date===today);
   const lastDate=id=>{const l=S.me?lastFor(id,null):null;return l?l.date+(l.createdAt||""):""};
   const row=m=>{const td=doneToday(m.id),l=S.me?lastFor(m.id,null):null;
@@ -839,7 +842,7 @@ function trainingList(g,cats){
      <span><strong>${td.length?"✓ ":""}${esc(m.name)}</strong><small class="meta">${td.length?"dnes "+esc(td.map(entryTxt).join(" · ")):l?"minule "+esc(entryTxt(l)):""}</small></span><span></span></button>`};
   const n=S.myLogs.filter(l=>l.date===today),sets=n.reduce((a,l)=>a+setsOf(l).filter(x=>x.r>0&&!x.d).length,0);
   return`${n.length?`<div class="todaysum"><b>Dnes:</b> ${n.length} ${n.length===1?"cvik":n.length<5?"cviky":"cviků"} · ${sets} ${sets<5&&sets>0?"série":"sérií"}</div>`:""}
-   ${cats.map(c=>{const its=all.filter(m=>m.category===c).sort((a,b)=>(doneToday(b.id).length-doneToday(a.id).length)||lastDate(b.id).localeCompare(lastDate(a.id))||isEx(a)-isEx(b)||String(a.name).localeCompare(b.name,"cs"));
+   ${cats.map(c=>{const its=all.filter(m=>inCat(m,c)).sort((a,b)=>(doneToday(b.id).length-doneToday(a.id).length)||lastDate(b.id).localeCompare(lastDate(a.id))||isEx(a)-isEx(b)||String(a.name).localeCompare(b.name,"cs"));
      const d=its.filter(m=>doneToday(m.id).length).length;
      return fold("t-"+c,esc(c),its.length?`<div class="rows">${its.map(row).join("")}</div>`:`<p class="meta" style="margin:0">Zatím tu nic není. Přidej stroj nebo cvik v záložce Stroje a cviky.</p>`,cats.length===1,d?`✓ ${d} z ${its.length}`:String(its.length))}).join("")}`;
 }
@@ -902,9 +905,9 @@ function wizView(){
   let body="";
   if(w.step===1)body=`<label class="f"><span class="wzq">Jak se bude trénink jmenovat?</span><input type="text" id="wz_name" maxlength="40" value="${esc(w.name)}" placeholder="např. Hrudník a ramena" autofocus></label>`;
   if(w.step===2)body=`<p class="wzq">Ve které dny ho budeš cvičit?</p><div class="wrapchips bigc">${DAYS.map((x,i)=>`<label class="chip"><input type="checkbox" name="wz_day" value="${i+1}"${w.days.includes(i+1)?" checked":""}>${DAYS_L[i]}</label>`).join("")}</div><p class="meta">Můžeš nechat prázdné a cvičit ho, kdy se ti hodí.</p>`;
-  if(w.step===3)body=`<p class="wzq">Které partie budeš cvičit?</p><div class="wrapchips bigc">${CATS.filter(c=>all.some(m=>m.category===c)||w.cats.includes(c)).map(c=>`<label class="chip"><input type="checkbox" name="wz_cat" value="${esc(c)}"${w.cats.includes(c)?" checked":""}>${esc(c)} <b>${all.filter(m=>m.category===c).length}</b></label>`).join("")}</div>`;
+  if(w.step===3)body=`<p class="wzq">Které partie budeš cvičit?</p><div class="wrapchips bigc">${CATS.filter(c=>all.some(m=>inCat(m,c))||w.cats.includes(c)).map(c=>`<label class="chip"><input type="checkbox" name="wz_cat" value="${esc(c)}"${w.cats.includes(c)?" checked":""}>${esc(c)} <b>${all.filter(m=>inCat(m,c)).length}</b></label>`).join("")}</div>`;
   if(w.step===4)body=`<p class="wzq">Vyber stroje a cviky v pořadí, jak je budeš cvičit.</p><p class="meta" style="margin-top:-6px">Číslo ukazuje pořadí. Klepnutím přidáš nebo odebereš.</p>
-    ${w.cats.map(c=>{const its=all.filter(m=>m.category===c).sort((a,b)=>isEx(a)-isEx(b)||String(a.name).localeCompare(b.name,"cs"));return`<h4 class="wzh">${esc(c)}</h4><div class="wzlist">${its.map(m=>{const i=w.ids.indexOf(m.id);return`<button type="button" class="wzi${i>=0?" on":""}" data-act="wzpick" data-id="${esc(m.id)}"><span class="th${pic(m)?"":" np"}">${pic(m)?`<img src="${esc(pic(m))}" alt="" loading="lazy">`:esc(m.name.slice(0,1))}</span><span>${esc(m.name)}${isEx(m)?` <small class="tag ex">cvik</small>`:""}</span><b>${i>=0?i+1:""}</b></button>`}).join("")||`<p class="meta">Tady zatím nic není.</p>`}</div>`}).join("")}`;
+    ${w.cats.map(c=>{const its=all.filter(m=>inCat(m,c)).sort((a,b)=>isEx(a)-isEx(b)||String(a.name).localeCompare(b.name,"cs"));return`<h4 class="wzh">${esc(c)}</h4><div class="wzlist">${its.map(m=>{const i=w.ids.indexOf(m.id);return`<button type="button" class="wzi${i>=0?" on":""}" data-act="wzpick" data-id="${esc(m.id)}"><span class="th${pic(m)?"":" np"}">${pic(m)?`<img src="${esc(pic(m))}" alt="" loading="lazy">`:esc(m.name.slice(0,1))}</span><span>${esc(m.name)}${isEx(m)?` <small class="tag ex">cvik</small>`:""}</span><b>${i>=0?i+1:""}</b></button>`}).join("")||`<p class="meta">Tady zatím nic není.</p>`}</div>`}).join("")}`;
   if(w.step===5){const ms=w.ids.map(id=>S.machines.find(m=>m.id===id)).filter(Boolean);
     body=`<div class="wzsum"><div><span class="meta">Název</span><b>${esc(w.name||w.cats.join(" + "))}</b><button type="button" class="lnk" data-act="wzgo" data-s="1">změnit</button></div>
      <div><span class="meta">Dny</span><b>${w.days.length?w.days.sort().map(x=>DAYS[x-1]).join(" "):"bez pevných dnů"}</b><button type="button" class="lnk" data-act="wzgo" data-s="2">změnit</button></div>
@@ -948,7 +951,7 @@ function workoutView(){
     return`<div class="wohead"><h1>Hotovo!</h1></div>${dots}<div class="empty"><h2>${n} z ${ids.length} strojů</h2><p class="lead">${w.prs?`Nové osobní rekordy: ${w.prs}.`:"Tentokrát bez nového rekordu, ale každý trénink se počítá."}</p><button class="btn red" data-act="endwo">Zpět</button></div>`}
   const m=S.machines.find(x=>x.id===ids[w.idx]),g=gym(),u=(g&&g.unit)||"kg";
   return`<div class="wohead"><h1>${esc(p.name)}</h1><span class="meta">${w.idx+1} / ${ids.length}</span><button class="btn sm" data-act="endwo">Ukončit</button></div>${dots}
-   <div class="wom"><div class="ph">${thumb(m)}</div><div><h2>${esc(m.name)}</h2><div class="meta">${esc(m.category||"")}${m.seat?" · "+esc(m.seat):""}</div>
+   <div class="wom"><div class="ph">${thumb(m)}</div><div><h2>${esc(m.name)}</h2><div class="meta">${esc(catTxt(m))}${m.seat?" · "+esc(m.seat):""}</div>
    ${(()=>{const l=lastFor(m.id,null),sg=l&&suggest(m,l.grip||"");return sg?`<div class="sug"><span class="meta">Příště zkus</span><b>${esc(fmt(sg.w))} ${esc(u)} × ${esc(sg.reps)}</b></div>`:""})()}</div></div>
    ${restChips()}
    <div style="margin-top:14px">${logForm(m,null,true)}</div>
@@ -1065,12 +1068,12 @@ function home(){
 /* cviky: volné váhy a vlastní váha, společné pro všechny posilovny */
 function exView(g){
   const xs=exercises(),u=g.unit||"kg";
-  const used=CATS.filter(c=>xs.some(m=>m.category===c));const cur=S.ecat&&used.includes(S.ecat)?S.ecat:"Vše";
-  const shown=cur==="Vše"?xs:xs.filter(m=>m.category===cur);
+  const used=CATS.filter(c=>xs.some(m=>inCat(m,c)));const cur=S.ecat&&used.includes(S.ecat)?S.ecat:"Vše";
+  const shown=cur==="Vše"?xs:xs.filter(m=>inCat(m,cur));
   const add=canEdit()?`<button class="btn red" data-act="newex">+ Přidat cvik</button>`:"";
   if(!xs.length)return`<div class="empty"><h2>Zatím žádné cviky</h2><p class="lead">Cviky bez stroje, třeba s jednoručkami nebo s vlastní vahou. Jsou společné pro všechny posilovny.</p>${add}</div>`;
   return`<div class="ghead" style="margin-top:0"><p class="meta" style="margin:0">Cviky bez stroje, společné pro všechny posilovny.</p>${add}</div>
-   <div class="chips">${["Vše",...used].map(c=>`<button class="chip${c===cur?" on":""}" data-act="ecat" data-c="${esc(c)}">${esc(c)} <b>${c==="Vše"?xs.length:xs.filter(m=>m.category===c).length}</b></button>`).join("")}</div>
+   <div class="chips">${["Vše",...used].map(c=>`<button class="chip${c===cur?" on":""}" data-act="ecat" data-c="${esc(c)}">${esc(c)} <b>${c==="Vše"?xs.length:xs.filter(m=>inCat(m,c)).length}</b></button>`).join("")}</div>
    <div class="exlist">${shown.map(m=>{const l=S.me?lastFor(m.id,null):null;return`<button data-act="open" data-id="${esc(m.id)}">${pic(m)?`<img src="${esc(pic(m))}" alt="">`:`<span class="exi">${esc((m.category||"?").slice(0,2))}</span>`}<span class="t"><strong>${esc(m.name)}</strong><small class="meta">${esc([m.category,LOADS[m.load]].filter(Boolean).join(" · "))}</small></span><span class="v">${l?esc(entryTxt(l).split(" · ")[0]||""):""}${l&&stagnating(m.id,l.grip||"")?`<small class="stg">stagnace</small>`:""}</span></button>`}).join("")}</div>`;
 }
 function libView(g){
@@ -1078,7 +1081,7 @@ function libView(g){
   const row=m=>{const l=S.me?lastFor(m.id,null):null,st=l&&stagnating(m.id,l.grip||"");
     return`<button class="rowi" data-act="open" data-id="${esc(m.id)}"><span class="th${pic(m)?"":" np"}">${pic(m)?`<img src="${esc(pic(m))}" alt="" loading="lazy">`:esc((m.name||"?").slice(0,1))}</span>
      <span><strong>${esc(m.name)}</strong><small class="meta">${isEx(m)?`<span class="tag ex">cvik</span>`:""}${st?`<span class="tag st">stagnace</span>`:""}${l?esc(entryTxt(l).split(" · ")[0]||""):""}</small></span><span></span></button>`};
-  return`${CATS.map(c=>{const cs=all.filter(m=>m.category===c).sort((a,b)=>isEx(a)-isEx(b)||String(a.name).localeCompare(b.name,"cs"));if(!cs.length)return"";
+  return`${CATS.map(c=>{const cs=all.filter(m=>inCat(m,c)).sort((a,b)=>isEx(a)-isEx(b)||String(a.name).localeCompare(b.name,"cs"));if(!cs.length)return"";
      const nm=cs.filter(m=>!isEx(m)).length,ne=cs.length-nm;
      return fold("l-"+c,esc(c),`<div class="rows">${cs.map(row).join("")}</div>`,false,[nm?nm+" "+(nm===1?"stroj":nm<5?"stroje":"strojů"):"",ne?ne+" "+(ne===1?"cvik":ne<5?"cviky":"cviků"):""].filter(Boolean).join(" · "))}).join("")}
    ${canEdit()?`<div class="ghostrow"><button class="btn" data-act="newmachine">+ Stroj</button><button class="btn" data-act="newex">+ Cvik</button></div>`:""}`;
@@ -1086,9 +1089,9 @@ function libView(g){
 function gymView(){
   const g=gym();if(!g){S.view="home";return home()}
   const ms=machinesOf(g.id);
-  const used=CATS.filter(c=>ms.some(m=>m.category===c));
+  const used=CATS.filter(c=>ms.some(m=>inCat(m,c)));
   if(S.cat!=="Vše"&&!used.includes(S.cat))S.cat="Vše";
-  const shown=S.cat==="Vše"?ms:ms.filter(m=>m.category===S.cat);
+  const shown=S.cat==="Vše"?ms:ms.filter(m=>inCat(m,S.cat));
   const est=ms.filter(m=>m.estimated).length;
   return`${banner()}${logo(g)?`<div class="logoband"><img src="${esc(logo(g))}" alt="Logo ${esc(g.name)}"></div>`:""}<div class="ghead"><div><h1>${esc(g.name)}</h1><div class="meta">${esc(g.city||"")}${g.city?" · ":""}${ms.length} strojů · ${exercises().length} cviků · <button class="lnk" data-act="home">změnit gym</button></div></div>
     ${canEdit()?`<button class="btn sm ghost" data-act="settings" aria-label="Nastavení gymu" title="Nastavení gymu" style="font-size:22px">⚙︎</button>`:""}</div>
@@ -1102,7 +1105,7 @@ function settingsView(){
    <section class="sec"><h2>Posilovna</h2>${gymForm(g)}</section>
    <section class="sec"><div class="ghead"><h2>Stroje (${ms.length})</h2><button class="btn red" data-act="newmachine">+ Přidat stroj</button></div>
    <div class="list">${ms.map(m=>`<div class="li"><div class="ph">${thumb(m)}</div>
-     <div><strong>${esc(m.name)}</strong><div class="meta">${esc(m.category||"Jiné")}${m.estimated?" · odhad":""}${(m.grips||[]).length?" · "+esc(m.grips.join(", ")):""}</div></div>
+     <div><strong>${esc(m.name)}</strong><div class="meta">${esc(catTxt(m))}${m.estimated?" · odhad":""}${(m.grips||[]).length?" · "+esc(m.grips.join(", ")):""}</div></div>
      <button class="btn sm" data-act="edit" data-id="${esc(m.id)}">Upravit</button></div>`).join("")||`<p class="lead">Žádné stroje.</p>`}</div></section>
    <section class="sec"><h2>Smazat posilovnu</h2><p class="lead">Smaže posilovnu i všechny její stroje a fotky.</p><button class="btn danger" data-act="delgym" data-id="${esc(g.id)}">Smazat ${esc(g.name)}</button></section>`;
 }
@@ -1123,14 +1126,14 @@ function machineSheet(m){
   const g=gym(),u=(g&&g.unit)||"kg";
   return`<div class="top"><h2>${esc(m.name)}</h2>${canEdit()?`<button class="btn sm" data-act="edit" data-id="${esc(m.id)}">Upravit</button>`:""}<button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
    ${pic(m)?`<div class="big"><img src="${esc(pic(m))}" alt="${esc(m.name)}"></div>`:""}
-   <p class="meta" style="margin:10px 0 14px">${esc([m.category||"Jiné",isEx(m)?"cvik":"",LOADS[m.load]||"",m.seat?"nastavení: "+m.seat:""].filter(Boolean).join(" · "))}${m.estimated?` · <span class="tag es">odhad</span>`:""}</p>
+   <p class="meta" style="margin:10px 0 14px">${esc([catTxt(m),isEx(m)?"cvik":"",LOADS[m.load]||"",m.seat?"nastavení: "+m.seat:""].filter(Boolean).join(" · "))}${m.estimated?` · <span class="tag es">odhad</span>`:""}</p>
    ${S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="log" data-id="${esc(m.id)}">+ Zapsat výkon</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a zapisuj výkony</button>`}
    ${S.me?sugHtml(m,u):""}
    ${isEx(m)&&m.note?fold("postup","Postup",`<p style="white-space:pre-line;margin:0">${esc(m.note)}</p>`,true):""}
    ${S.me?fold("progres","Můj progres",progressHtml(m,u),false):""}
    ${fold("hist","Moje zápisy",histHtml(m),false)}
    ${fold("lb","Žebříček",lbHtml(m,u),false)}
-   ${fold("info",isEx(m)?"Detaily cviku":"Detaily stroje",`<dl style="margin:0"><dt>Kategorie</dt><dd>${esc(m.category||"Jiné")}${(m.muscles||"")?` <span class="meta">(${esc(m.muscles)})</span>`:""}</dd>
+   ${fold("info",isEx(m)?"Detaily cviku":"Detaily stroje",`<dl style="margin:0"><dt>Partie</dt><dd>${esc(catTxt(m))}${(m.muscles||"")?` <span class="meta">(${esc(m.muscles)})</span>`:""}</dd>
    <dt>Úchopy</dt><dd><div class="tags">${(m.grips||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join("")||"—"}</div></dd>
    <dt>Zátěž</dt><dd>${esc(LOADS[m.load]||"—")}${m.step?` · krok ${esc(m.step)} ${esc(u)}`:""}${m.base?` · prázdný ${esc(m.base)} ${esc(u)}`:""}</dd>
    ${m.seat?`<dt>Nastavení</dt><dd>${esc(m.seat)}</dd>`:""}
@@ -1162,7 +1165,7 @@ function machineForm(m){
    <div class="photo"><div class="ph" id="m_prev">${thumb(m)}</div>
      <label class="f">${ex?"Fotka nebo obrázek cviku":"Fotka stroje"}<input type="file" id="m_photo" accept="image/*"><small>${ex?"Nepovinné. Třeba fotka, jak cvik vypadá.":"Vyfoť stroj z boku, ať je vidět sedačka i úchopy."}</small></label></div>
    <label class="f">Název<input type="text" id="m_name" required value="${esc(m.name)}" placeholder="${ex?"např. Bicepsový zdvih s jednoručkami":"např. Tlak na ramena"}"></label>
-   <fieldset><legend>Kategorie *</legend><div class="wrapchips">${CATS.map(c=>`<label class="chip"><input type="radio" name="m_cat" value="${esc(c)}"${m.category===c?" checked":""} required>${esc(c)}</label>`).join("")}</div></fieldset>
+   <fieldset><legend>Partie * <small class="meta">můžeš zaškrtnout víc</small></legend><div class="wrapchips">${CATS.map(c=>`<label class="chip"><input type="checkbox" name="m_cat" value="${esc(c)}"${m.category&&inCat(m,c)?" checked":""}>${esc(c)}</label>`).join("")}</div></fieldset>
    <label class="f">Další svaly <small>nepovinné, např. triceps, přední ramena</small><input type="text" id="m_muscles" value="${esc(m.muscles)}"></label>
    <fieldset><legend>Druh úchopu <small style="font-weight:400;color:var(--mute)">můžeš vybrat víc</small></legend><div class="wrapchips" id="gripBox">${grips.map(c=>`<label class="chip"><input type="checkbox" name="m_grip" value="${esc(c)}"${(m.grips||[]).includes(c)?" checked":""}>${esc(c)}</label>`).join("")}</div>
      <div class="row2"><input type="text" id="m_newgrip" placeholder="Jiný úchop…"><button type="button" class="btn" data-act="addgrip">Přidat úchop</button></div></fieldset>
@@ -1386,7 +1389,7 @@ document.addEventListener("submit",async e=>{
     if(f.id==="wizForm"){
       const w=S.wiz;wizRead();btn.classList.remove("busy");
       if(w.step===3&&!w.cats.length){toast("Vyber aspoň jednu partii");return}
-      if(w.step===3){const g=gym(),all=g?[...machinesOf(g.id),...exercises()]:[];w.ids=w.ids.filter(id=>{const m=all.find(x=>x.id===id);return m&&w.cats.includes(m.category)})}
+      if(w.step===3){const g=gym(),all=g?[...machinesOf(g.id),...exercises()]:[];w.ids=w.ids.filter(id=>{const m=all.find(x=>x.id===id);return m&&w.cats.some(k=>inCat(m,k))})}
       if(w.step===4&&!w.ids.length){toast("Vyber aspoň jeden stroj nebo cvik");return}
       if(w.step<5){w.step=w.id&&w.step>=1&&w.ids.length&&w.cats.length&&w.step!==3?5:w.step+1;openSheet("trw","s"+w.step+Date.now());return}
       if(!db||!S.me)throw{code:"offline"};
@@ -1438,9 +1441,11 @@ document.addEventListener("submit",async e=>{
     }
     if(f.id==="mForm"){
       const id=f.dataset.id||uid(),old=S.machines.find(m=>m.id===id)||{};
-      const cat=f.querySelector("input[name=m_cat]:checked");
+      const cs=[...f.querySelectorAll("input[name=m_cat]:checked")].map(x=>x.value);
+      if(!cs.length){toast("Vyber aspoň jednu partii");return}
+      const cat={value:cs.includes(old.category)?old.category:cs[0]},extra=cs.filter(c=>c!==cat.value);
       const num=v=>v===""?null:Number(v),ex=f.dataset.kind==="exercise",val=sel=>{const el=$(sel);return el?el.value.trim():""};
-      const data={...old,gymId:ex?null:(old.gymId||S.gymId),name:$("#m_name").value.trim(),category:cat?cat.value:"Jiné",muscles:$("#m_muscles").value.trim(),
+      const data={...old,gymId:ex?null:(old.gymId||S.gymId),name:$("#m_name").value.trim(),category:cat.value,cats:extra,muscles:$("#m_muscles").value.trim(),
         grips:[...f.querySelectorAll("input[name=m_grip]:checked")].map(i=>i.value),load:$("#m_load").value,step:num($("#m_step").value),base:ex?null:num(val("#m_base")),
         place:val("#m_place"),seat:val("#m_seat"),note:$("#m_note").value.trim(),estimated:!ex&&!!($("#m_est")&&$("#m_est").checked),updatedAt:new Date().toISOString()};
       delete data.id;if(!old.createdAt)data.createdAt=data.updatedAt;if(ex)data.kind="exercise";
