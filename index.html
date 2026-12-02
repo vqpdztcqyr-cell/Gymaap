@@ -151,8 +151,13 @@ main{padding-bottom:24px}
 .hist{display:grid;gap:4px;font-size:15px}
 .hist div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
 .hist span{color:var(--mute);white-space:nowrap}
-.setrow{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
-.setrow b{padding-bottom:12px}
+.sets{display:grid;gap:8px}
+.sethead,.setrow{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr) 36px;gap:8px;align-items:center}
+.sethead span{color:var(--mute);font-size:14px;font-weight:600}
+.setrow b{font-size:15px}
+.setrow.drop b{color:var(--mute);font-weight:600;padding-left:8px}
+.setrow .btn{padding:0;width:36px;height:36px;display:grid;place-items:center}
+.setadd{display:flex;gap:8px;margin-top:2px}
 .pr-badge{background:var(--red);color:#fff;border-radius:6px;padding:0 6px;font-size:13px;font-weight:600;margin-left:6px}
 .av{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--steel);color:#fff;display:inline-grid;place-items:center;font-weight:700;font-size:14px;flex:none;overflow:hidden;vertical-align:middle}
 .av.big{width:96px;height:96px;font-size:36px}
@@ -338,7 +343,7 @@ function gripsOf(mid){const set=new Set();for(const p of S.prs.filter(visible))f
   const m=S.machines.find(x=>x.id===mid),order=(m&&m.grips)||[];return[...set].sort((a,b)=>(order.indexOf(a)+1||99)-(order.indexOf(b)+1||99))}
 const gripLabel=g=>g?g+" úchop":"Bez úchopu";
 function lastFor(mid,g){return S.myLogs.filter(l=>l.machineId===mid&&(g==null||(l.grip||"")===g)).sort((a,b)=>String(b.date+b.createdAt).localeCompare(a.date+a.createdAt))[0]}
-const lastTxt=l=>l?`Minule (${esc(gripLabel(l.grip||"").toLowerCase())}) ${esc(dcz(l.date))}: ${esc([...(l.sets||[]).map(setTxt),l.drop?"drop "+setTxt(l.drop):""].filter(Boolean).join(" · "))}`:"Na tenhle úchop zatím nemáš zápis.";
+const lastTxt=l=>l?`Minule (${esc(gripLabel(l.grip||"").toLowerCase())}) ${esc(dcz(l.date))}: ${esc(entryTxt(l))}`:"Na tenhle úchop zatím nemáš zápis.";
 function wk(d){const t=new Date(d+"T12:00:00");if(isNaN(t))return"";const day=(t.getDay()+6)%7;t.setDate(t.getDate()-day+3);const y=new Date(t.getFullYear(),0,4);return t.getFullYear()+"-"+String(1+Math.round(((t-y)/864e5-3+((y.getDay()+6)%7))/7)).padStart(2,"0")}
 const todayStr=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 function activity(p){
@@ -359,6 +364,9 @@ function lbRows(rows,u,limit){
 }
 const dcz=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||"");return m?`${+m[3]}. ${+m[2]}.`:""};
 const setTxt=x=>x&&x.w?`${fmt(x.w)}×${x.r||"–"}`:"";
+/* série zápisu: sets[] {w,r,d?}; d=true je drop navazující na předchozí sérii. Staré zápisy mají drop zvlášť. */
+const setsOf=e=>[...((e&&e.sets)||[]),...(e&&e.drop?[{...e.drop,d:true}]:[])];
+const entryTxt=e=>setsOf(e).map(x=>(x.d?"drop ":"")+setTxt(x)).filter(x=>x&&x!=="drop ").join(" · ");
 function leaderView(g,ms){
   const u=g.unit||"kg";
   const rows=ms.flatMap(m=>gripsOf(m.id).map(g=>({m,g,b:board(m.id,g)}))).filter(x=>x.b.length);
@@ -374,24 +382,38 @@ function activityHtml(){
   const act=S.prs.filter(visible).map(p=>({uid:p.id,...activity(p)})).filter(a=>a.total).sort((a,b)=>b.week-a.week||b.streak-a.streak);
   return act.length?`<section class="sec"><h2 style="margin-bottom:2px">Aktivita tento týden</h2><p class="meta" style="margin:0 0 6px">Všechny posilovny dohromady.</p><div class="lb">${act.slice(0,10).map((a,i)=>`<div class="r${i===0&&a.week?" first":""}${a.uid===S.me?" me":""}"><span class="n">${i+1}</span><span class="who">${person(a.uid)}</span><span class="v">${a.week} ${a.week===1?"trénink":a.week>=2&&a.week<=4?"tréninky":"tréninků"} <small>${a.streak} ${a.streak===1?"týden":a.streak>=2&&a.streak<=4?"týdny":"týdnů"} v řadě</small></span></div>`).join("")}</div>${hideToggle()}</section>`:"";
 }
+/* řádky sérií ve formuláři zápisu */
+function planSets(last,sg){
+  if(!last)return[{},{},{}];
+  const ss=setsOf(last).map(x=>({w:x.w,d:!!x.d,ph:x.r}));
+  if(sg){let bi=-1;ss.forEach((x,i)=>{if(!x.d&&(bi<0||x.w>=ss[bi].w))bi=i});if(bi>=0)ss[bi].w=sg.w}
+  return ss.length?ss:[{},{},{}];
+}
+function setRowHtml(x,i){
+  return`<div class="setrow${x.d?" drop":""}" data-d="${x.d?1:""}"><b>${x.d?"↳ drop":(i+1)+". série"}</b><input type="number" class="sw" aria-label="Váha" inputmode="decimal" step="0.5" min="0" value="${esc(x.w??"")}"><input type="number" class="sr" aria-label="Opakování" inputmode="numeric" step="1" min="0" value="${esc(x.r??"")}" placeholder="${esc(x.ph??"")}"><button type="button" class="btn sm ghost" data-act="delset" aria-label="Smazat sérii">✕</button></div>`;
+}
+function setRows(list){let n=0;return list.map(x=>setRowHtml(x,x.d?0:n++)).join("")}
+function renumberSets(){let n=0;document.querySelectorAll("#setsBox .setrow").forEach(r=>{if(!r.dataset.d)r.querySelector("b").textContent=(++n)+". série"})}
+function readSets(){
+  const out=[];document.querySelectorAll("#setsBox .setrow").forEach(r=>{const w=r.querySelector(".sw").value,rr=r.querySelector(".sr").value;
+    if(w===""&&rr==="")return;const x={w:Number(w)||0,r:Number(rr)||0};if(r.dataset.d)x.d=true;out.push(x)});
+  return out;
+}
 function logForm(m,ent,inline){
   const g=gym(),u=(g&&g.unit)||"kg";
   const opts=(m.grips&&m.grips.length)?m.grips:GRIPS;
   const any=lastFor(m.id,null),sel=ent?(ent.grip||""):any?(any.grip||""):(opts[0]||"");
   const last=lastFor(m.id,sel),sg=!ent&&suggest(m,sel);
-  const s1=ent?((ent.sets||[])[0]||{}):((last&&last.sets&&last.sets[0])||{}),s2=ent?((ent.sets||[])[1]||{}):{w:sg?sg.w:((last&&last.sets&&last.sets[1])||{}).w};
-  const dr=(ent&&ent.drop)||{};
-  const num=(id,v,st)=>`<input type="number" id="${id}" inputmode="decimal" step="${st}" min="0" value="${esc(v??"")}">`;
   const all=[...new Set([...opts,...(sel&&!opts.includes(sel)?[sel]:[])])];
   return`${inline?"":`<div class="top"><h2>${ent?"Upravit zápis":"Zapsat"}: ${esc(m.name)}</h2><button class="btn sm ghost" data-act="open" data-id="${esc(m.id)}" aria-label="Zpět">✕</button></div>`}
   <form id="logForm" data-id="${esc(m.id)}" data-entry="${esc(ent?ent.id:"")}">
    <fieldset><legend>Jaký úchop používáš?</legend><div class="wrapchips" id="lgBox">${all.map(x=>`<label class="chip"><input type="radio" name="l_grip" value="${esc(x)}"${x===sel?" checked":""}>${esc(x)}</label>`).join("")}<label class="chip"><input type="radio" name="l_grip" value=""${sel===""?" checked":""}>Bez úchopu</label></div>
     <div class="row2"><input type="text" id="l_newgrip" placeholder="Jiný úchop…"><button type="button" class="btn" data-act="addlgrip">Přidat úchop</button></div></fieldset>
-   <p class="meta" id="l_last" style="margin:0">${ent?"Upravuješ uložený zápis.":lastTxt(last)+(sg?` Návrh na 2. sérii: ${esc(fmt(sg.w))} ${esc(u)}.`:"")}</p>
+   <p class="meta" id="l_last" style="margin:0">${ent?"Upravuješ uložený zápis.":lastTxt(last)+(sg?` Návrh na nejtěžší sérii: ${esc(fmt(sg.w))} ${esc(u)}.`:"")}</p>
    <label class="f">Datum<input type="date" id="l_date" value="${esc(ent?ent.date:todayStr())}" required></label>
-   <div class="setrow"><b>1. série</b><label class="f">Váha (${esc(u)})${num("l_w1",s1.w,"0.5")}</label><label class="f">Opakování${num("l_r1",s1.r,"1")}</label></div>
-   <div class="setrow"><b>2. série</b><label class="f">Váha (${esc(u)})${num("l_w2",s2.w,"0.5")}</label><label class="f">Opakování${num("l_r2",ent?s2.r:"","1")}</label></div>
-   <div class="setrow"><b>Drop</b><label class="f">Váha (${esc(u)})${num("l_wd",dr.w,"0.5")}</label><label class="f">Opakování${num("l_rd",dr.r,"1")}</label></div>
+   <div class="sets"><div class="sethead"><span></span><span>Váha (${esc(u)})</span><span>Opakování</span><span></span></div>
+    <div id="setsBox">${setRows(ent?setsOf(ent):planSets(last,sg),!ent)}</div>
+    <div class="setadd"><button type="button" class="btn" data-act="addset">+ Série</button><button type="button" class="btn" data-act="adddrop">+ Drop</button></div></div>
    <label class="f">Poznámka<input type="text" id="l_note" value="${esc(ent?ent.note:"")}"></label>
    <div class="actions">${ent?`<button type="button" class="btn danger" data-act="dellog" data-id="${esc(ent.id)}">Smazat zápis</button>`:`<span class="meta">Rekordy se počítají zvlášť pro každý úchop.</span>`}<button class="btn red" type="submit">${inline?"Uložit a další stroj":ent?"Uložit změny":"Uložit výkon"}</button></div>
   </form>`;
@@ -400,7 +422,7 @@ function logForm(m,ent,inline){
 /* ---------- progres ---------- */
 const stepOf=m=>Number(m.step)||(m.load==="stack"?5:2.5);
 function entriesFor(mid,g){return S.myLogs.filter(l=>l.machineId===mid&&(g==null||(l.grip||"")===g)).sort((a,b)=>String(a.date+a.createdAt).localeCompare(b.date+b.createdAt))}
-function topSet(e){let t=null;for(const x of (e.sets||[]))if(x.r>0&&(!t||x.w>t.w||(x.w===t.w&&x.r>t.r)))t=x;return t}
+function topSet(e){let t=null;for(const x of (e.sets||[]))if(!x.d&&x.r>0&&(!t||x.w>t.w||(x.w===t.w&&x.r>t.r)))t=x;return t}
 function suggest(m,g){
   const l=lastFor(m.id,g);if(!l)return null;const t=topSet(l);if(!t)return null;
   if(t.r>=8)return{w:Math.round((t.w+stepOf(m))*100)/100,reps:"6–8",why:`Minule ${fmt(t.w)}×${t.r}, to je 8 a víc. Přidej váhu.`};
@@ -444,7 +466,7 @@ async function rebuildPrs(){
 }
 function weekHtml(){
   if(!S.myLogs.length)return"";const now=wk(todayStr()),cnt={};
-  for(const l of S.myLogs){if(wk(l.date)!==now)continue;const m=S.machines.find(x=>x.id===l.machineId);const c=(m&&m.category)||"Jiné";cnt[c]=(cnt[c]||0)+(l.sets||[]).filter(x=>x.r>0).length+(l.drop&&l.drop.r>0?1:0)}
+  for(const l of S.myLogs){if(wk(l.date)!==now)continue;const m=S.machines.find(x=>x.id===l.machineId);const c=(m&&m.category)||"Jiné";cnt[c]=(cnt[c]||0)+setsOf(l).filter(x=>x.r>0&&!x.d).length}
   const cats=[...new Set(["Prsa","Ramena","Záda","Nohy",...Object.keys(cnt)])].sort((a,b)=>CATS.indexOf(a)-CATS.indexOf(b));
   const mx=Math.max(20,...Object.values(cnt));
   return`<section class="sec"><h2 style="margin-bottom:2px">Můj týden</h2><p class="meta" style="margin:0">Pracovní série na partii. Pro růst se obvykle doporučuje zhruba 10–20 sérií týdně.</p>
@@ -573,7 +595,7 @@ function machineSheet(m){
    ${S.me?progressHtml(m,u):""}
    ${(()=>{const gs=gripsOf(m.id);return gs.length?`<section style="margin-bottom:18px"><h3>Žebříček</h3>${gs.map(g=>`<div class="meta" style="margin-top:8px;font-weight:600">${esc(gripLabel(g))}</div>${lbRows(board(m.id,g),u,10)}`).join("")}</section>`:""})()}
    ${(()=>{const h=S.myLogs.filter(l=>l.machineId===m.id).sort((a,b)=>String(b.date+b.createdAt).localeCompare(a.date+a.createdAt)).slice(0,10);
-     return h.length?`<section style="margin-bottom:18px"><h3>Moje zápisy</h3><p class="meta" style="margin:0 0 4px">Klepnutím zápis upravíš nebo smažeš.</p><div class="hist">${h.map(l=>`<button data-act="editlog" data-id="${esc(l.id)}"><strong>${esc([...(l.sets||[]).map(setTxt),l.drop?"drop "+setTxt(l.drop):""].filter(Boolean).join(" · "))}</strong><span>${esc(l.grip?l.grip+" · ":"")}${esc(dcz(l.date))}</span></button>`).join("")}</div></section>`:""})()}
+     return h.length?`<section style="margin-bottom:18px"><h3>Moje zápisy</h3><p class="meta" style="margin:0 0 4px">Klepnutím zápis upravíš nebo smažeš.</p><div class="hist">${h.map(l=>`<button data-act="editlog" data-id="${esc(l.id)}"><strong>${esc(entryTxt(l))}</strong><span>${esc(l.grip?l.grip+" · ":"")}${esc(dcz(l.date))}</span></button>`).join("")}</div></section>`:""})()}
    <details class="nfc"><summary>NFC štítek a QR kód pro tento stroj</summary>
    <p class="meta">Tenhle odkaz zapiš na NFC nálepku (třeba aplikací NFC Tools) nebo vytiskni QR kód a nalep ho na stroj. Když k němu přiložíš iPhone nebo ho vyfotíš, otevře se rovnou tenhle stroj.</p>
    <div class="linkrow"><code>${esc(machineLink(m))}</code><button class="btn sm" data-act="copy" data-v="${esc(machineLink(m))}">Kopírovat</button></div>
@@ -650,6 +672,10 @@ document.addEventListener("click",async e=>{
   if(a==="cat"){S.cat=t.dataset.c;render()}
   if(a==="addlgrip"){const inp=$("#l_newgrip"),v=inp.value.trim();if(!v)return;
     const l=document.createElement("label");l.className="chip";const i=document.createElement("input");i.type="radio";i.name="l_grip";i.value=v;l.append(i,v);$("#lgBox").prepend(l);i.checked=true;i.dispatchEvent(new Event("change",{bubbles:true}));inp.value=""}
+  if(a==="addset"||a==="adddrop"){const box=$("#setsBox"),rows=[...box.querySelectorAll(".setrow")],prev=rows[rows.length-1];
+    const w=prev?prev.querySelector(".sw").value:"";box.insertAdjacentHTML("beforeend",setRowHtml({w:a==="adddrop"&&w?Math.max(0,Math.round(w*0.75*2)/2):w,d:a==="adddrop"},0));renumberSets();
+    const nr=box.lastElementChild.querySelector(a==="adddrop"?".sw":".sr");nr&&nr.focus();return}
+  if(a==="delset"){t.closest(".setrow").remove();renumberSets();return}
   if(a==="profile")openSheet("profile",null);
   if(a==="login"){S.loginMode=S.loginMode||"login";openSheet("login",null)}
   if(a==="loginmode"){S.loginMode=S.loginMode==="reg"?"login":"reg";openSheet("login",null)}
@@ -701,8 +727,8 @@ document.addEventListener("change",async e=>{
     ord=ord.filter(x=>x!==e.target.value);if(e.target.checked)ord.push(e.target.value);f.dataset.ord=ord.join(",");
     f.querySelectorAll("[data-ord]").forEach(x=>{const i=ord.indexOf(x.dataset.ord);x.textContent=i<0?"":i+1});return}
   if(e.target.name==="l_grip"){const mid=$("#logForm").dataset.id,l=lastFor(mid,e.target.value);$("#l_last").textContent="";$("#l_last").innerHTML=lastTxt(l);
-    const s1=(l&&l.sets&&l.sets[0])||{},s2=(l&&l.sets&&l.sets[1])||{};if($("#logForm").dataset.entry)return;const mm=S.machines.find(x=>x.id===mid),sg=mm&&suggest(mm,e.target.value);
-    $("#l_w1").value=s1.w??"";$("#l_r1").value=s1.r??"";$("#l_w2").value=(sg?sg.w:s2.w)??"";if(sg)$("#l_last").textContent+=` Návrh na 2. sérii: ${fmt(sg.w)}.`;return}
+    if($("#logForm").dataset.entry)return;const mm=S.machines.find(x=>x.id===mid),sg=mm&&suggest(mm,e.target.value);
+    $("#setsBox").innerHTML=setRows(planSets(l,sg));if(sg)$("#l_last").textContent+=` Návrh na nejtěžší sérii: ${fmt(sg.w)}.`;return}
   if(e.target.id==="hideMe"&&db&&S.me){const mine=S.prs.find(p=>p.id===S.me)||{best:{},days:[]};const doc={best:mine.best||{},days:mine.days||[],hidden:e.target.checked,updatedAt:new Date().toISOString()};
     try{await db.doc("prs/"+S.me).set(doc);toast(doc.hidden?"V žebříčku jsi skrytý":"V žebříčku jsi vidět")}catch(err){e.target.checked=!e.target.checked;toast("Nepovedlo se uložit")}return}
   if(e.target.id==="p_photo"){const f=e.target.files&&e.target.files[0];if(f)$("#p_prev").innerHTML=`<img class="av big" src="${URL.createObjectURL(f)}" alt="">`;return}
@@ -749,11 +775,8 @@ document.addEventListener("submit",async e=>{
     if(f.id==="logForm"){
       if(!db||!S.me)throw{code:"offline"};
       const mid=f.dataset.id,m=S.machines.find(x=>x.id===mid),eid=f.dataset.entry,old=eid&&S.myLogs.find(l=>l.id===eid);
-      const n=id=>{const v=$(id).value;return v===""?null:Number(v)};
-      const pair=(w,r)=>{const W=n(w),Rr=n(r);return W!=null||Rr!=null?{w:W||0,r:Rr||0}:null};
-      const sets=[pair("#l_w1","#l_r1"),pair("#l_w2","#l_r2")].filter(Boolean);
-      const drop=pair("#l_wd","#l_rd");
-      if(!sets.length&&!drop){btn.classList.remove("busy");toast("Vyplň aspoň jednu sérii");return}
+      const sets=readSets(),drop=null;
+      if(!sets.length){btn.classList.remove("busy");toast("Vyplň aspoň jednu sérii");return}
       const id=eid||uid();
       const entry={...(old||{}),machineId:mid,gymId:m.gymId,date:$("#l_date").value,grip:(f.querySelector("input[name=l_grip]:checked")||{}).value||"",sets,drop,note:$("#l_note").value.trim(),createdAt:(old&&old.createdAt)||new Date().toISOString(),updatedAt:new Date().toISOString()};
       delete entry.id;
