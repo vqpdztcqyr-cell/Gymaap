@@ -153,7 +153,12 @@ from public.logs l left join public.profiles p on p.id = l.user_id
 where l.date > current_date - 200 and (coalesce(p.hidden, false) = false or l.user_id = auth.uid())
 group by l.user_id;
 
-grant select on public.records, public.activity to anon, authenticated;
+-- Práva pro API (funguje i bez automatických grantů v nastavení projektu)
+grant usage on schema public to anon, authenticated;
+grant select on public.gyms, public.machines, public.profiles, public.records, public.activity to anon, authenticated;
+grant select, insert, update, delete on public.gyms, public.machines, public.profiles, public.logs, public.plans to authenticated;
+grant select on public.admins to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
 
 -- Fotky ----------------------------------------------------------------------
 insert into storage.buckets (id, name, public) values ('photos', 'photos', true)
