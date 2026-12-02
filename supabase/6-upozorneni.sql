@@ -30,6 +30,10 @@ create table if not exists public.push_config (
 );
 alter table public.push_config enable row level security;
 revoke all on public.push_config from anon, authenticated;
+-- Funkce běží jako service_role: potřebuje práva na čtení (RLS ji neomezuje, granty ano).
+grant usage on schema public to service_role;
+grant select on public.push_config, public.profiles, public.gyms, public.machines, public.posts to service_role;
+grant select, delete on public.push_subs to service_role;
 
 -- Při novém příspěvku nebo reakci zavolá funkci "push".
 create or replace function public.push_notify() returns trigger
