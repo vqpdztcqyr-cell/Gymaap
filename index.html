@@ -323,6 +323,19 @@ main{padding-bottom:24px}
 .lb .r{align-items:center}
 #barRight{display:flex;gap:8px;align-items:center}
 #barNav{flex:1;display:flex;justify-content:center;gap:4px;min-width:0}
+.aud{border:1px solid var(--line);border-radius:14px;margin-bottom:8px;padding:0 12px}
+.aud summary{display:flex;gap:10px;align-items:center;padding:10px 0;cursor:pointer;list-style:none}
+.aud summary::-webkit-details-marker{display:none}
+.aud summary>span:not(.av){flex:1;min-width:0;display:flex;flex-direction:column}
+.aud .av{flex:none}
+.aud.a-delete{border-left:4px solid var(--red)}.aud.a-insert{border-left:4px solid #2e9d5b}.aud.a-update{border-left:4px solid #e3a008}
+.aud[data-undone]{opacity:.55}
+.adiff{display:grid;gap:6px;padding:4px 0 8px;font-size:14px}
+.adiff>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px}
+.adiff span{overflow-wrap:anywhere}.adiff del{color:var(--mute)}.adiff ins{text-decoration:none;font-weight:700}
+.aimg img{width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle}
+.mem.banned{opacity:.6}
+.lb .r:has(.lnk){grid-template-columns:28px minmax(0,1fr) auto auto}
 .nb{position:relative}.bdg{position:absolute;top:0;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:18px;text-align:center}
 .nb{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:600;padding:4px 8px;border-radius:10px;min-height:44px;justify-content:center}
 .nb svg{width:22px;height:22px}
@@ -436,6 +449,7 @@ async function boot(){
   if(user){
     try{S.me=await user.id()}catch(e){S.me=null}
     try{const cw=await user.can("data.write");S.canWrite=cw}catch(e){}
+    if(C.admin)C.admin.status().then(x=>{S.admin=!!x.admin;S.banned=!!x.banned;render()}).catch(()=>{});
   }
   const unsubPf=db.collection("profiles").onSnapshot(s=>{S.profiles=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));render()},e=>{});
   if(S.me&&!S.profilePrompted){S.profilePrompted=true;setTimeout(()=>{if(!S.profiles[S.me]&&!S.sheet){openSheet("profile",null)}},2500)}
@@ -482,6 +496,44 @@ function profileForm(){
   </form>`;
 }
 const canEdit=()=>S.canWrite!==false;
+
+/* ---------- admin ---------- */
+const TBL={gyms:"gym",machines:"stroj",posts:"příspěvek",profiles:"profil",trainings:"trénink"};
+const ACT={insert:"přidal(a)",update:"upravil(a)",delete:"smazal(a)"};
+const FLD={name:"Název",city:"Město",note:"Poznámka / postup",category:"Partie",muscles:"Svaly",grips:"Úchopy",load:"Zátěž",step:"Krok",base:"Základ",place:"Umístění",seat:"Sedák",photo_url:"Fotka",logo_url:"Logo",nick:"Jméno",bio:"Popisek",text:"Text",kind:"Typ",days:"Dny",cats:"Partie",machine_ids:"Stroje",public:"Veřejný",gym_id:"Gym",hidden:"Skrytý",estimated:"Odhad",unit:"Jednotka"};
+const SKIP=new Set(["updated_at","created_at","id","created_by","user_id","photo_path","logo_path","photo2_path"]);
+async function adminLoad(){try{S.adm=await window.gymBackend.admin.load();S.admErr=null}catch(e){S.admErr=String(e&&e.message||e)}render()}
+function aval(v){if(v==null||v==="")return"–";if(Array.isArray(v))return v.join(", ")||"–";if(typeof v==="object")return JSON.stringify(v);if(v===true)return"ano";if(v===false)return"ne";return String(v)}
+function auditName(a){const r=a.new||a.old||{};const t=a.tbl==="machines"&&r.kind==="exercise"?"cvik":TBL[a.tbl]||a.tbl;
+  const n=a.tbl==="profiles"?(r.nick||""):a.tbl==="posts"?(r.text||"").slice(0,40):(r.name||"");return`${t}${n?` „${n}“`:""}`}
+function auditBody(a){
+  const o=a.old||{},n=a.new||{};
+  if(a.action==="update"){const ks=Object.keys(n).filter(k=>!SKIP.has(k)&&JSON.stringify(o[k])!==JSON.stringify(n[k]));
+    return`<div class="adiff">${ks.map(k=>/_url$/.test(k)?`<div><b>${esc(FLD[k]||k)}</b><span class="aimg">${okUrl(o[k])?`<img src="${esc(o[k])}" alt="">`:"–"} → ${okUrl(n[k])?`<img src="${esc(n[k])}" alt="">`:"–"}</span></div>`:`<div><b>${esc(FLD[k]||k)}</b><span><del>${esc(aval(o[k]))}</del> → <ins>${esc(aval(n[k]))}</ins></span></div>`).join("")||`<p class="meta">Beze změny obsahu.</p>`}</div>`}
+  const r=a.action==="insert"?n:o;const ks=Object.keys(r).filter(k=>!SKIP.has(k)&&r[k]!=null&&r[k]!==""&&!(Array.isArray(r[k])&&!r[k].length));
+  return`<div class="adiff">${ks.map(k=>/_url$/.test(k)?`<div><b>${esc(FLD[k]||k)}</b><span class="aimg">${okUrl(r[k])?`<img src="${esc(r[k])}" alt="">`:"–"}</span></div>`:`<div><b>${esc(FLD[k]||k)}</b><span>${esc(aval(r[k]))}</span></div>`).join("")}</div>`;
+}
+function adminView(){
+  const tabs=[["log","Historie"],["users","Členové"],["rec","Skryté rekordy"]];
+  const head=`<h1 style="margin-bottom:10px">Admin</h1><div class="tabs">${tabs.map(([k,v])=>`<button class="tab${(S.atab||"log")===k?" on":""}" data-act="atab" data-t="${k}">${v}</button>`).join("")}</div>`;
+  if(!S.admin)return head+`<div class="note">Sem má přístup jen správce.</div>`;
+  if(S.admErr)return head+`<div class="note">Admin ještě není zapnutý v databázi. Je potřeba jednou spustit soubor 7-admin.sql v Supabase.<br><small class="meta">${esc(S.admErr)}</small></div>`;
+  if(!S.adm)return head+`<p class="meta">Načítám…</p>`;
+  const A=S.adm,t=S.atab||"log";
+  if(t==="users"){
+    const ids=Object.keys(S.profiles).sort((a,b)=>who(a).localeCompare(who(b),"cs"));
+    return head+`<p class="meta" style="margin-top:0">Zablokovaný člen se přihlásí a zapisuje si svoje cvičení, ale nemůže nic přidávat, upravovat ani psát příspěvky.</p><div class="members">${ids.map(id=>{const b=A.banned.includes(id),ad=A.admins.includes(id),n=A.audit.filter(x=>x.user_id===id).length;
+      return`<div class="mem${b?" banned":""}">${avatar(id)}<span><b>${esc(who(id))}${ad?" 🛡️":""}</b><small class="meta">${b?"🚫 zablokovaný · ":""}${n} ${n===1?"změna":n>1&&n<5?"změny":"změn"} v historii</small></span>${ad?"":`<button class="btn sm${b?"":" ghost"}" data-act="aban" data-id="${esc(id)}" data-on="${b?0:1}">${b?"Odblokovat":"Zablokovat"}</button>`}</div>`}).join("")}</div>`;
+  }
+  if(t==="rec"){
+    if(!A.hidden.length)return head+`<p class="meta">Žádné skryté rekordy. Rekord skryješ v žebříčku u stroje tlačítkem 🚫.</p>`;
+    return head+`<div class="members">${A.hidden.map(h=>{const m=S.machines.find(x=>x.id===h.machine_id);return`<div class="mem">${avatar(h.user_id)}<span><b>${esc(who(h.user_id))}</b><small class="meta">${esc(m?m.name:h.machine_id)}${h.grip?` · ${esc(h.grip)}`:""}</small></span><button class="btn sm" data-act="ahide" data-u="${esc(h.user_id)}" data-m="${esc(h.machine_id)}" data-g="${esc(h.grip)}" data-on="0">Vrátit</button></div>`}).join("")}</div>`;
+  }
+  const f=S.afilter||"";const list=A.audit.filter(a=>!f||a.user_id===f);
+  return head+`<p class="meta" style="margin-top:0">Posledních ${A.audit.length} změn. Klikni na změnu pro detail a vrácení.${f?` Filtr: <b>${esc(who(f))}</b> <button class="lnk" data-act="afilter" data-id="">zrušit</button>`:""}</p>
+  ${list.map(a=>`<details class="aud a-${a.action}"${a.undone?" data-undone":""}><summary>${a.user_id?avatar(a.user_id):`<span class="av">⚙︎</span>`}<span><b>${esc(a.user_id?who(a.user_id):"Systém")}</b> ${esc(ACT[a.action]||a.action)} ${esc(auditName(a))}<small class="meta">${esc(ago(a.at))}${a.undone?" · vráceno":""}</small></span></summary>
+   ${auditBody(a)}<div class="actions" style="justify-content:space-between">${a.user_id?`<button type="button" class="lnk" data-act="afilter" data-id="${esc(a.user_id)}">Jen změny od ${esc(who(a.user_id))}</button>`:"<span></span>"}${a.undone?"":`<button type="button" class="btn sm red" data-act="aundo" data-id="${a.id}">↩︎ Vrátit</button>`}</div></details>`).join("")||`<p class="meta">Zatím žádné změny.</p>`}`;
+}
 
 /* ---------- push notifikace ---------- */
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -548,7 +600,7 @@ function bestOf(e){let b=null;for(const x of [...(e.sets||[]),e.drop].filter(Boo
 const visible=p=>p.id===S.me||!p.hidden;
 const bkey=(mid,g)=>mid+"|"+(g||"");
 const pick=(best,mid,g)=>best&&(best[bkey(mid,g)]||(!g?best[mid]:null));
-function board(mid,g){return S.prs.filter(visible).map(p=>({uid:p.id,hidden:p.hidden,...pick(p.best,mid,g)})).filter(x=>e1(x)>0).sort((a,b)=>e1(b)-e1(a)||b.w-a.w)}
+function board(mid,g){return S.prs.filter(visible).map(p=>({uid:p.id,hidden:p.hidden,mid,gg:g,...pick(p.best,mid,g)})).filter(x=>e1(x)>0).sort((a,b)=>e1(b)-e1(a)||b.w-a.w)}
 function gripsOf(mid){const set=new Set();for(const p of S.prs.filter(visible))for(const k of Object.keys(p.best||{})){const [m,g]=k.split("|");if(m===mid)set.add(g||"")}
   const m=S.machines.find(x=>x.id===mid),order=(m&&m.grips)||[];return[...set].sort((a,b)=>(order.indexOf(a)+1||99)-(order.indexOf(b)+1||99))}
 const gripLabel=g=>g?g+" úchop":"Bez úchopu";
@@ -570,7 +622,7 @@ function summarize(entries,prev){
   return{best,days:[...days].sort().slice(-200)};
 }
 function lbRows(rows,u,limit){
-  return`<div class="lb">${rows.slice(0,limit).map((x,i)=>`<div class="r${i===0?" first":""}${x.uid===S.me?" me":""}"><span class="n">${i+1}</span><span class="who">${person(x.uid,x.uid===S.me&&x.hidden?` <small class="meta">(skrytý)</small>`:"")}</span><span class="v">≈ ${esc(fmt(e1(x)))} ${esc(u)} <small>${esc(fmt(x.w))}×${esc(x.r)} · ${esc(dcz(x.date))}</small></span></div>`).join("")}</div>`;
+  return`<div class="lb">${rows.slice(0,limit).map((x,i)=>`<div class="r${i===0?" first":""}${x.uid===S.me?" me":""}"><span class="n">${i+1}</span><span class="who">${person(x.uid,x.uid===S.me&&x.hidden?` <small class="meta">(skrytý)</small>`:"")}</span><span class="v">≈ ${esc(fmt(e1(x)))} ${esc(u)} <small>${esc(fmt(x.w))}×${esc(x.r)} · ${esc(dcz(x.date))}</small></span>${S.admin&&x.mid?`<button class="lnk" title="Skrýt rekord" data-act="ahide" data-u="${esc(x.uid)}" data-m="${esc(x.mid)}" data-g="${esc(x.gg||"")}" data-on="1">🚫</button>`:""}</div>`).join("")}</div>`;
 }
 const dcz=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||"");return m?`${+m[3]}. ${+m[2]}.`:""};
 const setTxt=x=>x&&x.w?`${fmt(x.w)}×${x.r||"–"}`:"";
@@ -896,7 +948,7 @@ function commView(){
   const now=Date.now()-6*3600e3;
   const forMe=S.posts.filter(p=>p.kind==="invite"&&p.toUser===S.me&&(!p.whenAt||new Date(p.whenAt)>now));
   const feed=S.posts.filter(p=>!forMe.includes(p));
-  return head+`${S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="newpost">+ Přidat příspěvek</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a přidej příspěvek</button>`}
+  return head+`${S.banned?`<div class="note">Tvůj účet je zablokovaný správcem. Můžeš si zapisovat cvičení, ale nemůžeš přidávat příspěvky ani upravovat stroje.</div>`:S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="newpost">+ Přidat příspěvek</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a přidej příspěvek</button>`}
    ${forMe.length?`<h3 style="margin:4px 0 8px">Pozvánky pro tebe</h3>${forMe.map(postCard).join("")}<h3 style="margin:18px 0 8px">Všechny příspěvky</h3>`:""}
    ${feed.length?feed.map(postCard).join(""):`<div class="empty"><h2>Zatím je tu ticho</h2><p class="lead">Pozvi ostatní na trénink, sdílej rekord nebo vyhlas výzvu týdne.</p></div>`}`;
 }
@@ -1054,10 +1106,10 @@ function unread(){if(!S.me)return 0;const t=seenAt(),mine=new Set(S.posts.filter
 function render(){
   const app=$("#app");
   if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v:"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app.dataset.wk=key}}
-  else{app.dataset.wk="";app.innerHTML=S.view==="comm"?commView():S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home()}
+  else{app.dataset.wk="";app.innerHTML=S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home()}
   if(S.view==="comm"&&S.cmOk)try{localStorage.setItem(SEENK,new Date().toISOString())}catch(e){}
   const nb=S.view==="comm"?0:unread();
-  $("#barNav").innerHTML=`<button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita${nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:""}</button>`;
+  $("#barNav").innerHTML=`<button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita${nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:""}</button>${S.admin?`<button class="nb${S.view==="admin"?" on":""}" data-act="goadmin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Admin</button>`:""}`;
   document.title=nb?`(${nb}) Gymapp`:"Gymapp";try{nb?navigator.setAppBadge&&navigator.setAppBadge(nb):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   $("#barRight").innerHTML=(S.me&&db?`<button class="pbtn" data-act="profile" aria-label="Můj profil">${avatar(S.me)}</button>`:(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:""));
   const sh=S.sheet,box=$("#sheet");
@@ -1119,6 +1171,16 @@ document.addEventListener("click",async e=>{
   if(a==="wzpick"){const w=S.wiz,i=w.ids.indexOf(id);if(i>=0)w.ids.splice(i,1);else w.ids.push(id);
     document.querySelectorAll("[data-act=wzpick]").forEach(b=>{const k=w.ids.indexOf(b.dataset.id);b.classList.toggle("on",k>=0);b.querySelector("b").textContent=k>=0?k+1:""});return}
   if(a==="trtoday"){const ov=ls.get("gymapp-today"),cur=ov&&ov.date===todayStr()?ov.tid:undefined;ls.set("gymapp-today",{date:todayStr(),tid:cur===id?"":id});render();return}
+  if(a==="goadmin"){S.view="admin";closeSheet();scrollTo(0,0);adminLoad();return}
+  if(a==="atab"){S.atab=t.dataset.t;render();return}
+  if(a==="afilter"){S.afilter=t.dataset.id;S.atab="log";render();scrollTo(0,0);return}
+  if(a==="aundo"){const x=S.adm&&S.adm.audit.find(z=>String(z.id)===t.dataset.id);if(!x)return;
+    if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Opravdu vrátit?";return}
+    t.disabled=true;window.gymBackend.admin.undo(x).then(()=>{x.undone=true;toast("Vráceno");render();setTimeout(adminLoad,800)}).catch(e=>{t.disabled=false;toast("Nepovedlo se: "+(e.message||e))});return}
+  if(a==="aban"){const on=t.dataset.on==="1",id=t.dataset.id;if(on&&t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Opravdu?";return}
+    window.gymBackend.admin.ban(id,on).then(()=>{toast(on?"Zablokováno":"Odblokováno");adminLoad()}).catch(e=>toast("Nepovedlo se: "+(e.message||e)));return}
+  if(a==="ahide"){const on=t.dataset.on==="1";if(on&&t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Skrýt?";return}
+    window.gymBackend.admin.hideRecord(t.dataset.u,t.dataset.m,t.dataset.g,on).then(()=>{toast(on?"Rekord skrytý":"Rekord vrácen");if(S.view==="admin")adminLoad()}).catch(e=>toast("Nepovedlo se: "+(e.message||e)));return}
   if(a==="pushon"){pushOn();return}
   if(a==="pushoff"){pushOff();return}
   if(a==="gocomm"){S.view="comm";closeSheet();scrollTo(0,0);return}

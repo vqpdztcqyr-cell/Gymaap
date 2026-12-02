@@ -115,8 +115,39 @@
     async profiles() { return {}; },
   };
 
+  /* ---------- admin (práva hlídá databáze, tohle jen volá) ---------- */
+  const admin = {
+    async status() {
+      await ready; if (!me) return {};
+      const [a, b] = await Promise.all([sb.from('admins').select('user_id').eq('user_id', me), sb.from('banned').select('user_id').eq('user_id', me)]);
+      return { admin: !!(a.data && a.data.length), banned: !!(b.data && b.data.length) };
+    },
+    async load() {
+      const [au, bn, ad, hr] = await Promise.all([
+        sb.from('audit').select('*').order('at', { ascending: false }).limit(150),
+        sb.from('banned').select('*'), sb.from('admins').select('user_id'), sb.from('hidden_records').select('*').order('at', { ascending: false }),
+      ]);
+      if (au.error) throw au.error;
+      return { audit: au.data || [], banned: (bn.data || []).map(x => x.user_id), admins: (ad.data || []).map(x => x.user_id), hidden: hr.data || [] };
+    },
+    async undo(a) {
+      const t = sb.from(a.tbl);
+      const r = a.action === 'insert' ? await t.delete().eq('id', a.row_id) : a.action === 'update' ? await t.update(a.old).eq('id', a.row_id) : await t.insert(a.old);
+      if (r.error) throw r.error;
+      const k = a.tbl === 'profiles' ? 'profiles' : a.tbl; refresh(k); if (a.tbl === 'machines') refresh('prs');
+    },
+    async ban(uid, on) {
+      const r = on ? await sb.from('banned').upsert({ user_id: uid }) : await sb.from('banned').delete().eq('user_id', uid);
+      if (r.error) throw r.error;
+    },
+    async hideRecord(uid, mid, grip, on) {
+      const r = on ? await sb.from('hidden_records').upsert({ user_id: uid, machine_id: mid, grip: grip || '' }) : await sb.from('hidden_records').delete().eq('user_id', uid).eq('machine_id', mid).eq('grip', grip || '');
+      if (r.error) throw r.error; refresh('prs');
+    },
+  };
+
   window.gymBackend = {
-    sb,
+    sb, admin,
     async use(name) {
       await ready;
       if (name === 'db') return db;
