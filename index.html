@@ -354,6 +354,25 @@ main{padding-bottom:24px}
 .pn,.pv{display:flex;flex-direction:column;min-width:0}.pv{align-items:flex-end;text-align:right;flex:none}.pv.hs{flex:0 1 auto;font-size:14px}
 .prec{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
 .prec:last-child{border-bottom:0}.prec small{grid-column:2;text-align:right}
+.big3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.b3{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+.b3 b{font-size:22px;line-height:1.1}.b3>small:first-child{font-weight:700;font-size:12px}.b3.tot{background:var(--ink);color:var(--bg);border-color:var(--ink)}.b3.tot .meta{color:inherit;opacity:.7}
+.badges{display:flex;flex-wrap:wrap;gap:6px}.badge{border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-weight:700;font-size:14px;background:var(--panel)}
+.titles{display:grid;gap:8px}.ttl{display:flex;align-items:center;gap:10px}.ttl .ti{font-size:28px;flex:none}.ttl>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}.tav{display:flex;flex:none}.tav .av{width:28px;height:28px;font-size:12px;margin-left:-6px;border:2px solid var(--bg)}
+.chk{border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:12px}.chkh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chkl{display:flex;gap:12px;overflow-x:auto;padding-top:8px}.chki{display:flex;align-items:center;gap:8px;flex:none}.chki>span{display:flex;flex-direction:column}.chki .av{flex:none}
+.cms{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.cm{display:flex;gap:8px;align-items:flex-start;font-size:15px}.cm .av{width:28px;height:28px;font-size:12px;flex:none}.cm>div{overflow-wrap:anywhere}
+.cmf{display:flex;gap:6px}.cmf input{flex:1;min-width:0}
+.poll{display:grid;gap:6px}.pq{font-size:18px}.popt{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;padding:10px 12px;text-align:left}
+.popt i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--red) 14%,var(--bg));z-index:0}.popt span,.popt b{position:relative;z-index:1}.popt.on{border-color:var(--red);font-weight:700}
+.duel{background:var(--panel);border-radius:12px;padding:12px;display:grid;gap:8px}.dm{font-weight:700}.dvs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.dside{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:8px;border-radius:12px}.dside.lead{background:color-mix(in srgb,var(--red) 12%,var(--bg))}.dside span{font-weight:700}
+.vs{font-weight:900;color:var(--red);font-size:20px}.dwin{font-weight:800;text-align:center}
+.mhead{display:flex;gap:14px;align-items:center;margin-bottom:6px}.mhead .av{flex:none}
+.memb{display:flex;align-items:center;gap:12px;flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0}.memb>span{display:flex;flex-direction:column;min-width:0}.memb .av{flex:none}
+.b3t{display:grid;gap:2px}.b3r{display:grid;grid-template-columns:30px minmax(0,1fr) 44px 44px 44px 52px;align-items:center;gap:4px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;padding:8px 0;text-align:right}
+.b3r>span:nth-child(1),.b3r .nm{text-align:left}.b3r .nm{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}.b3r .nm .av{width:26px;height:26px;font-size:11px;flex:none}
+.b3r.hd{font-size:12px;color:var(--mute);font-weight:700}.b3r.me{background:color-mix(in srgb,var(--red) 6%,var(--bg))}
 .nb{position:relative}.bdg{position:absolute;top:0;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:18px;text-align:center}
 .nb{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:600;padding:4px 8px;border-radius:10px;min-height:44px;justify-content:center}
 .nb svg{width:22px;height:22px}
@@ -429,7 +448,7 @@ const splitOf=c=>(SPLITS.find(x=>x.cats.includes(c))||SPLITS[3]).id;
 const splitById=id=>SPLITS.find(x=>x.id===id);
 const GRIPS=["Úzký","Široký","Střední","Neutrální","Nadhmat","Podhmat","Jednoruč"];
 const LOADS={plates:"Kotouče",stack:"Závaží na bloku",cable:"Kladka",free:"Volná váha",body:"Vlastní váha"};
-const S={open:{},trainings:[],posts:[],reacts:[],ctab:"feed",plans:[],wo:null,timer:null,restSec:(()=>{try{return +localStorage.getItem("gymapp-rest")||90}catch(e){return 90}})(),chartGrip:{},profiles:{},me:null,canWrite:null,prs:[],myLogs:[],names:{},tab:"machines",gyms:[],machines:[],ready:{gyms:false,machines:false},mode:"loading",view:"home",gymId:null,cat:"Vše",sheet:null};
+const S={open:{},trainings:[],posts:[],reacts:[],comments:[],checkins:[],st:null,cmOpen:{},ctab:"feed",plans:[],wo:null,timer:null,restSec:(()=>{try{return +localStorage.getItem("gymapp-rest")||90}catch(e){return 90}})(),chartGrip:{},profiles:{},me:null,canWrite:null,prs:[],myLogs:[],names:{},tab:"machines",gyms:[],machines:[],ready:{gyms:false,machines:false},mode:"loading",view:"home",gymId:null,cat:"Vše",sheet:null};
 let db=null,assets=null,user=null;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -478,6 +497,8 @@ async function boot(){
   S.trOk=null;db.collection("trainings").onSnapshot(s=>{S.trainings=s.docs.map(d=>({...d.data(),id:d.id}));S.trOk=true;render()},e=>{S.trOk=false;render()});
   S.cmOk=null;db.collection("posts").onSnapshot(s=>{S.posts=s.docs.map(d=>({...d.data(),id:d.id}));S.cmOk=true;render()},e=>{S.cmOk=false;render()});
   db.collection("reactions").onSnapshot(s=>{S.reacts=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>{});
+  db.collection("comments").onSnapshot(s=>{S.comments=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>{});
+  db.collection("checkins").onSnapshot(s=>{S.checkins=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>{});
   const unsubP=db.collection("prs").onSnapshot(s=>{S.prs=s.docs.map(d=>({...d.data(),id:d.id}));loadNames();render()},e=>{});
   if(S.me){const unsubU=db.collection("data/users/"+S.me).onSnapshot(s=>{S.plans=s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.type==="plan");render()},e=>{})}
   if(S.me){const unsubL=db.collection("logs/"+S.me+"/entries").onSnapshot(s=>{S.myLogs=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>{})}
@@ -512,6 +533,7 @@ function profileForm(){
    <label class="f">Jméno nebo přezdívka<input type="text" id="p_nick" maxlength="30" value="${esc(p.nick)}" placeholder="Tvoje jméno" required></label>
    <label class="f">Popisek <small>ukáže se pod jménem v žebříčku</small><input type="text" id="p_bio" maxlength="60" value="${esc(p.bio)}" placeholder="např. Iron Gym, cíl 100 kg na bench"></label>
    <div class="f"><span>Pauza po zapsání série</span><div class="rest" style="margin-top:6px">${[60,90,120,180].map(v=>`<button type="button" class="chip${S.restSec===v?" on":""}" data-act="rest" data-v="${v}">${v} s</button>`).join("")}</div></div>
+   <label class="chip" style="margin:4px 0 14px"><input type="checkbox" id="p_autopr"${(()=>{try{return localStorage.getItem("gymapp-autopr")!=="0"}catch(e){return true}})()?" checked":""}>🏆 Sdílet moje nové rekordy do komunity</label>
    <div class="f"><span>Upozornění na telefon</span><div id="pushBox" style="margin-top:6px">${pushHtml()}</div></div>
    <div class="actions"><button type="button" class="btn" data-act="logout">Odhlásit</button><button class="btn red" type="submit">Uložit profil</button></div>
    <p class="meta">Profil vidí všichni, kdo aplikaci používají.</p>
@@ -538,7 +560,7 @@ function progView(){
     const recent=[...items].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
     const row=b=>{const m=mOf(b.mid),last=lastFor(b.mid,b.grip),ls=last?setsOf(last).filter(x=>x.w>0||x.r>0):[],top=ls.reduce((a,x)=>x.w>(a?a.w:-1)?x:a,null);
       return`<button class="prow" data-act="open" data-id="${esc(b.mid)}"><span class="pn"><b>${esc(m.name)}</b><small class="meta">${b.grip?esc(b.grip)+" · ":""}naposledy ${top?`${esc(fmt(top.w))} kg × ${esc(top.r)}`:"–"}${last?` · ${esc(daysAgo(last.date))}`:""}</small></span><span class="pv"><b>${esc(fmt(b.w))} kg × ${esc(b.r)}</b><small class="meta">≈ ${esc(fmt(b.e))} kg 1RM</small></span></button>`};
-    return head+`<section class="sec"><h2 style="margin-bottom:6px">🏆 Nejnovější rekordy</h2><div class="plist">${recent.map(b=>`<div class="prec"><span>${esc(mOf(b.mid).name)}${b.grip?` <small class="meta">${esc(b.grip)}</small>`:""}</span><b>${esc(fmt(b.w))} kg × ${esc(b.r)}</b><small class="meta">${esc(dcz(b.date))}</small></div>`).join("")}</div></section>
+    return head+`<section class="sec"><h2 style="margin-bottom:6px">🏋️ Big 3</h2>${big3Card(S.me)}</section><section class="sec"><h2 style="margin-bottom:6px">🎖️ Moje odznaky</h2>${badgeHtml(badgesOf(S.me))}</section><section class="sec"><h2 style="margin-bottom:6px">🏆 Nejnovější rekordy</h2><div class="plist">${recent.map(b=>`<div class="prec"><span>${esc(mOf(b.mid).name)}${b.grip?` <small class="meta">${esc(b.grip)}</small>`:""}</span><b>${esc(fmt(b.w))} kg × ${esc(b.r)}</b><small class="meta">${esc(dcz(b.date))}</small></div>`).join("")}</div></section>
      <h2 style="margin:18px 0 8px">Váhy podle partií</h2>
      ${CATS.map(c=>{const rs=items.filter(b=>inCat(mOf(b.mid),c)).sort((a,b)=>b.e-a.e);if(!rs.length)return"";
        return fold("pg-"+c,`${esc(c)}`,`<div class="plist">${rs.map(row).join("")}</div>`,false,`${rs.length} · max ${esc(fmt(Math.max(...rs.map(b=>b.w))))} kg`)}).join("")}`;
@@ -564,6 +586,87 @@ function progView(){
     return fold("ph-"+d,`${esc(dczy(d))}${g?` <small class="meta">${esc(g.name)}</small>`:""}`,`<div class="plist">${ls.map(l=>{const m=mOf(l.machineId);return`<button class="prow" data-act="open" data-id="${esc(l.machineId)}"><span class="pn"><b>${esc(m?m.name:"Smazaný stroj")}</b><small class="meta">${l.grip?esc(l.grip):""}</small></span><span class="pv hs">${esc(entryTxt(l))}</span></button>`}).join("")}</div>`,i===0,`${ls.length} ${ls.length===1?"cvik":ls.length<5?"cviky":"cviků"} · ${ns} sérií`)}).join("")
    +(ds.length>n?`<button class="btn" style="width:100%" data-act="histmore">Zobrazit starší</button>`:"");
 }
+
+/* ---------- komunita+: statistiky, Big 3, tituly, odznaky, check-in, komentáře ---------- */
+const BIG3=[["ex-bench-press","Bench"],["ex-drep","Dřep"],["ex-mrtvy-tah","Mrtvý tah"]];
+async function loadStats(){const C=window.gymBackend;if(!C||!C.stats)return;try{S.st=await C.stats();S.stErr=null}catch(e){S.stErr=String(e&&e.message||e)}render()}
+function big3Of(uid){const r={};if(uid===S.me){for(const [id] of BIG3){let b=null;for(const l of S.myLogs)if(l.machineId===id)for(const x of setsOf(l))if(x.w>0&&x.r>=1&&(!b||x.w>b.w))b={w:x.w,r:x.r,date:l.date};if(b)r[id]=b}}
+  else if(S.st)for(const x of S.st.big3)if(x.user_id===uid)r[x.machine_id]={w:+x.w,r:x.r,date:x.date};
+  r.total=BIG3.reduce((n,[id])=>n+(r[id]?r[id].w:0),0);return r}
+function big3Card(uid){const b=big3Of(uid);
+  return`<div class="big3">${BIG3.map(([id,l])=>`<button class="b3" data-act="open" data-id="${id}"><small>${l}</small><b>${b[id]?esc(fmt(b[id].w)):"–"}</b><small class="meta">${b[id]?`kg${b[id].r>1?" × "+b[id].r:""}`:"zatím nic"}</small></button>`).join("")}<div class="b3 tot"><small>Celkem</small><b>${b.total?esc(fmt(b.total)):"–"}</b><small class="meta">kg</small></div></div>`}
+function streakOf(days){const ws=new Set((days||[]).map(wk));let n=0;const d=new Date(todayStr()+"T12:00:00");if(!ws.has(wk(todayStr())))d.setDate(d.getDate()-7);while(ws.has(wk(d.toISOString().slice(0,10)))){n++;d.setDate(d.getDate()-7)}return n}
+function crownsOf(uid){let n=0;for(const m of S.machines)for(const g of gripsOf(m.id)){const b=board(m.id,g);if(b[0]&&b[0].uid===uid)n++}return n}
+function badgesOf(uid){
+  const u=(S.st&&S.st.users.find(x=>x.user_id===uid))||{},pr=S.prs.find(x=>x.id===uid)||{},out=[];
+  const days=+u.days_total||[...new Set(pr.days||[])].length,mw=+u.max_w||0,b3=big3Of(uid).total,st=streakOf(pr.days),cr=crownsOf(uid);
+  if(days>=100)out.push(["💯","100 tréninků"]);else if(days>=50)out.push(["🎖️","50 tréninků"]);else if(days>=10)out.push(["🎖️","10 tréninků"]);else if(days>=1)out.push(["🐣","První trénink"]);
+  if(st>=4)out.push(["🔥",`${st} týdnů v řadě`]);
+  if(mw>=200)out.push(["🦍","200 kg club"]);else if(mw>=100)out.push(["🏋️","100 kg club"]);
+  if(b3>=500)out.push(["🏆","Big 3: 500 club"]);else if(b3>=300)out.push(["🥉","Big 3: 300 club"]);
+  if(cr>=1)out.push(["👑",cr===1?"Král 1 stroje":`Král ${cr} strojů`]);
+  if(+u.early_days>=3)out.push(["🐦","Ranní ptáče"]);
+  if(+u.late_days>=3)out.push(["🦉","Noční můra"]);
+  if(+u.volume>=1e6)out.push(["🏗️","Objem 1000 t"]);else if(+u.volume>=1e5)out.push(["🏗️","Objem 100 t"]);
+  return out}
+const badgeHtml=bs=>bs.length?`<div class="badges">${bs.map(([i,t])=>`<span class="badge">${i} ${esc(t)}</span>`).join("")}</div>`:`<p class="meta">Zatím žádné odznaky. Trénuj a přibudou 💪</p>`;
+function monday(d){const t=new Date(d+"T12:00:00");t.setDate(t.getDate()-((t.getDay()+6)%7));return t.toISOString().slice(0,10)}
+function titlesHtml(){
+  if(!S.st||!S.st.weeks.length)return"";
+  const lw=(()=>{const t=new Date(monday(todayStr())+"T12:00:00");t.setDate(t.getDate()-7);return t.toISOString().slice(0,10)})();
+  const end=(()=>{const t=new Date(lw+"T12:00:00");t.setDate(t.getDate()+6);return t.toISOString().slice(0,10)})();
+  const W=S.st.weeks.map(x=>({...x,week:String(x.week).slice(0,10),days:+x.days,sets:+x.sets,leg:+x.leg_sets}));
+  const last=W.filter(x=>x.week===lw),named=id=>prof(id).nick;
+  const out=[];
+  const rat=[...last].filter(x=>named(x.user_id)).sort((a,b)=>b.days-a.days||b.sets-a.sets)[0];
+  if(rat&&rat.days)out.push(["🐀","Gym krysa týdne",[rat.user_id],`${rat.days}× v gymu`]);
+  const rc={};for(const p of S.prs)for(const v of Object.values(p.best||{}))if(v&&v.date>=lw&&v.date<=end)rc[p.id]=(rc[p.id]||0)+1;
+  const king=Object.entries(rc).filter(([id])=>named(id)).sort((a,b)=>b[1]-a[1])[0];
+  if(king)out.push(["👑","Král rekordů",[king[0]],`${king[1]} ${king[1]===1?"rekord":king[1]<5?"rekordy":"rekordů"}`]);
+  const skip=last.filter(x=>x.days>=2&&x.leg===0&&named(x.user_id)).map(x=>x.user_id);
+  if(skip.length)out.push(["🍗","Skipnul nohy",skip,"0 sérií na nohy"]);
+  const before=new Set(W.filter(x=>x.week<lw&&x.week>=(()=>{const t=new Date(lw+"T12:00:00");t.setDate(t.getDate()-28);return t.toISOString().slice(0,10)})()).map(x=>x.user_id));
+  const lazy=[...before].filter(id=>!last.some(x=>x.user_id===id)&&named(id));
+  if(lazy.length)out.push(["🛌","Gaučák týdne",lazy,"ani jednou v gymu"]);
+  if(!out.length)return"";
+  return fold("titles",`🏅 Tituly minulého týdne`,`<div class="titles">${out.map(([i,t,ids,d])=>`<div class="ttl"><span class="ti">${i}</span><span><b>${esc(t)}</b><small class="meta">${esc(ids.map(who).join(", "))} · ${esc(d)}</small></span><span class="tav">${ids.slice(0,3).map(id=>avatar(id)).join("")}</span></div>`).join("")}</div>`,true,`${dcz(lw)}–${dcz(end)}`);
+}
+const CHK_MS=2*3600e3;
+function checkinHtml(){
+  const act=S.checkins.filter(c=>Date.now()-new Date(c.at)<CHK_MS).sort((a,b)=>String(b.at).localeCompare(a.at)),mine=act.find(c=>c.userId===S.me);
+  return`<div class="chk"><div class="chkh"><b>📍 Teď v gymu</b>${S.me&&!S.banned?(mine?`<button class="btn sm" data-act="checkout">Odcházím</button>`:`<button class="btn sm red" data-act="checkin">📍 Jsem v gymu</button>`):""}</div>
+   ${act.length?`<div class="chkl">${act.map(c=>{const g=S.gyms.find(x=>x.id===c.gymId);return`<div class="chki">${avatar(c.userId)}<span><b>${esc(who(c.userId))}</b><small class="meta">${esc(g?g.name:"")} · ${esc(ago(c.at))}</small></span></div>`}).join("")}</div>`:`<p class="meta" style="margin:4px 0 0">Nikdo se zrovna nehlásil. Jdeš? Dej vědět ostatním.</p>`}</div>`}
+function checkinSheet(){return`<div class="top"><h2>📍 Ve kterém jsi gymu?</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div><div class="kinds">${S.gyms.map(g=>`<button class="kind" data-act="checkgym" data-id="${esc(g.id)}">${logo(g)?`<img src="${esc(logo(g))}" alt="" style="max-height:44px;max-width:100%;background:#161616;border-radius:8px;padding:4px">`:"🏋️"}${esc(g.name)}</button>`).join("")}</div>`}
+async function doCheckin(gid){if(!db||!S.me)return;try{const d={gymId:gid,at:new Date().toISOString()};await db.doc("checkins/"+S.me).set(d);S.checkins=[...S.checkins.filter(c=>c.userId!==S.me),{...d,id:S.me,userId:S.me}];closeSheet();toast("Ostatní vidí, že jsi v gymu 💪")}catch(e){toast(/checkins/.test(String(e&&e.message))?"V databázi chybí 10-komunita-plus.sql":"Nepovedlo se")}}
+function commentsHtml(p){
+  const cs=S.comments.filter(c=>c.postId===p.id);if(!S.cmOpen[p.id])return"";
+  return`<div class="cms">${cs.map(c=>`<div class="cm">${avatar(c.userId)}<div><b>${esc(who(c.userId))}</b> ${esc(c.text)}<small class="meta"> · ${esc(ago(c.createdAt))}${c.userId===S.me||S.admin?` · <button class="lnk" data-act="delcm" data-id="${esc(c.id)}">smazat</button>`:""}</small></div></div>`).join("")}
+   ${S.me&&!S.banned?`<form class="cmf" data-id="${esc(p.id)}"><input name="t" maxlength="500" placeholder="Napiš komentář…" autocomplete="off" required><button class="btn sm red" type="submit">Poslat</button></form>`:""}</div>`}
+function pollHtml(p){const os=(p.extra&&p.extra.options)||[],votes=os.map((o,i)=>rx(p.id,"v:"+i)),tot=votes.reduce((n,v)=>n+v.length,0),mine=os.findIndex((o,i)=>myRx(p.id,"v:"+i));
+  return`<div class="poll"><b class="pq">${esc(p.text)}</b>${os.map((o,i)=>{const n=votes[i].length,pc=tot?Math.round(n/tot*100):0;return`<button class="popt${mine===i?" on":""}" data-act="vote" data-id="${esc(p.id)}" data-i="${i}"${S.me?"":" disabled"}><i style="width:${pc}%"></i><span>${esc(o)}</span><b>${tot?pc+" %":""}</b></button>`}).join("")}<small class="meta">${tot} ${tot===1?"hlas":tot>1&&tot<5?"hlasy":"hlasů"}${mine<0&&S.me?" · klepni a hlasuj":""}</small></div>`}
+function duelHtml(p,m){const x=p.extra||{},opp=x.opponent,acc=rx(p.id,"going").some(r=>r.userId===opp),until=x.until||"",over=until&&todayStr()>until;
+  const sc=id=>{const r=S.st&&S.st.duels.find(d=>d.post_id===p.id&&d.user_id===id);return r&&r.e1!=null?+r.e1:null};
+  const a=sc(p.userId),b=sc(opp),lead=a!=null&&(b==null||a>b)?p.userId:b!=null&&(a==null||b>a)?opp:null;
+  const side=id=>{const v=sc(id);return`<div class="dside${lead===id?" lead":""}">${avatar(id)}<b>${esc(who(id))}</b><span>${v!=null?`≈ ${esc(fmt(v))} kg`:"zatím nic"}</span></div>`};
+  return`<div class="duel"><div class="dm">⚔️ ${esc(m?m.name:"Stroj")} · ${over?"skončil":"do "+esc(dcz(until))}</div><div class="dvs">${side(p.userId)}<span class="vs">VS</span>${side(opp)}</div>
+   ${over&&lead?`<div class="dwin">🏆 Vyhrál ${esc(who(lead))}! ${esc(who(lead===opp?p.userId:opp))} musí postnout meme 😂</div>`:over?`<div class="dwin">🤝 Remíza nebo nikdo nezvedal</div>`:!acc?`<small class="meta">Čeká, až ${esc(who(opp))} výzvu přijme.</small>`:`<small class="meta">Počítá se nejlepší série (odhad 1RM) zapsaná během duelu.</small>`}
+   ${!acc&&!over&&opp===S.me?`<button class="btn red" data-act="react" data-id="${esc(p.id)}" data-k="going">⚔️ Přijímám</button>`:""}</div>`}
+async function autoPrPost(m,entry,b){
+  try{if(!db||!S.me||S.banned||S.cmOk!==true)return;let on=true;try{on=localStorage.getItem("gymapp-autopr")!=="0"}catch(e){}if(!on)return;
+    const now=new Date().toISOString(),data={kind:"pr",text:"",machineId:m.id,gymId:m.gymId||null,extra:{w:b.w,r:b.r,grip:entry.grip||"",date:entry.date,name:m.name,auto:true},createdAt:now,updatedAt:now};
+    const id=uid();await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me})}catch(e){}
+}
+function memberSheet(id){const p=prof(id),pr=S.prs.find(x=>x.id===id)||{},n=[...new Set(pr.days||[])].filter(d=>wk(d)===wk(todayStr())).length;
+  return`<div class="top"><h2>${esc(who(id))}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+   <div class="mhead">${avatar(id,true)}<div>${p.bio?`<p style="margin:0 0 4px">${esc(p.bio)}</p>`:""}<small class="meta">${n}× v gymu tento týden${streakOf(pr.days)?` · ${streakOf(pr.days)} týdnů v řadě`:""}</small></div></div>
+   <h3 class="emh">Odznaky</h3>${badgeHtml(badgesOf(id))}
+   <h3 class="emh">Big 3</h3>${big3Card(id)}
+   ${id!==S.me&&S.me&&!S.banned?`<div class="actions"><button class="btn" data-act="duelwith" data-id="${esc(id)}">⚔️ Duel</button><button class="btn red" data-act="invite" data-id="${esc(id)}">Pozvat na trénink</button></div>`:""}`}
+function big3Board(){
+  const ids=new Set([...(S.st?S.st.big3.map(x=>x.user_id):[]),...(S.myLogs.some(l=>BIG3.some(([id])=>id===l.machineId))?[S.me]:[])]);
+  const rows=[...ids].filter(id=>prof(id).nick||id===S.me).map(id=>({id,b:big3Of(id)})).filter(x=>x.b.total>0).sort((a,b)=>b.b.total-a.b.total);
+  if(!rows.length)return`<p class="meta">Zatím nikdo nezapsal bench, dřep ani mrtvý tah. Zapisuj je u cviků „Bench press s velkou činkou“, „Dřep s velkou činkou“ a „Mrtvý tah“.</p>`;
+  return`<p class="meta" style="margin-top:0">Nejtěžší zvednutá váha (aspoň 1 opakování). Celkem = součet všech tří.</p><div class="b3t"><div class="b3r hd"><span>#</span><span></span><span>B</span><span>D</span><span>MT</span><span>Σ</span></div>${rows.map((x,i)=>`<button class="b3r${x.id===S.me?" me":""}" data-act="member" data-id="${esc(x.id)}"><span>${i<3?["🥇","🥈","🥉"][i]:i+1}</span><span class="nm">${avatar(x.id)}${esc(who(x.id))}</span>${BIG3.map(([k])=>`<span>${x.b[k]?esc(fmt(x.b[k].w)):"–"}</span>`).join("")}<b>${esc(fmt(x.b.total))}</b></button>`).join("")}</div>`}
 
 /* ---------- admin ---------- */
 const TBL={gyms:"gym",machines:"stroj",posts:"příspěvek",profiles:"profil",trainings:"trénink"};
@@ -983,7 +1086,7 @@ function banner(){
   return"";
 }
 /* ---------- komunita ---------- */
-const PKINDS={invite:["🏋️","Pozvánka na trénink"],photo:["📸","Fotka z gymu"],meme:["😂","Meme"],beforeafter:["⏳","Před a po"],challenge:["🔥","Výzva týdne"],pr:["🏆","Nový rekord"]};
+const PKINDS={invite:["🏋️","Pozvánka na trénink"],photo:["📸","Fotka z gymu"],meme:["😂","Meme"],beforeafter:["⏳","Před a po"],challenge:["🔥","Výzva týdne"],pr:["🏆","Nový rekord"],poll:["📊","Anketa"],duel:["⚔️","Duel 1 na 1"]};
 function ago(t){const d=(Date.now()-new Date(t))/1000;if(!(d>=0))return"";if(d<60)return"teď";if(d<3600)return Math.floor(d/60)+" min";if(d<86400)return Math.floor(d/3600)+" h";const n=Math.floor(d/86400);return n===1?"včera":n<7?`před ${n} dny`:dcz(String(t).slice(0,10))}
 function whenTxt(t){const d=new Date(t);if(isNaN(d))return"";return["ne","po","út","st","čt","pá","so"][d.getDay()]+" "+d.getDate()+". "+(d.getMonth()+1)+". "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 const EMO=[
@@ -1004,7 +1107,9 @@ function postCard(p){
   if(p.kind==="challenge")body=`<div class="pch">${esc(p.text)}</div>`;
   if(p.kind==="beforeafter")body=`<div class="pba"><figure>${img(p.photoUrl)}<figcaption>Před</figcaption></figure><figure>${img(p.photo2Url)}<figcaption>Po</figcaption></figure></div>`;
   if(p.kind==="photo"||p.kind==="meme")body=img(p.photoUrl,"pimg");
-  const txt=p.kind!=="challenge"&&p.text?`<p class="ptx">${esc(p.text)}</p>`:"";
+  if(p.kind==="poll")body=pollHtml(p);
+  if(p.kind==="duel")body=duelHtml(p,m);
+  const txt=p.kind!=="challenge"&&p.kind!=="poll"&&p.text?`<p class="ptx">${esc(p.text)}</p>`:"";
   const likes=rx(p.id,"like").length,going=rx(p.id,"going"),ng=rx(p.id,"notgoing");
   const act=p.kind==="invite"?`<button class="rbtn${myRx(p.id,"going")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="going">✓ Jdu${going.length?" "+going.length:""}</button><button class="rbtn${myRx(p.id,"notgoing")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="notgoing">Nejdu${ng.length?" "+ng.length:""}</button>`
     :p.kind==="challenge"?`<button class="rbtn${myRx(p.id,"going")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="going">🔥 Beru výzvu${going.length?" "+going.length:""}</button>`
@@ -1012,21 +1117,24 @@ function postCard(p){
   const emos=emoOf(p.id).map(([e,us])=>`<button class="rbtn${us.includes(S.me)?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="${esc("e:"+e)}" title="${esc(us.map(who).join(", "))}">${esc(e)} ${us.length}</button>`).join("");
   const emoAdd=S.me?`<button class="rbtn add" data-act="emopick" data-id="${esc(p.id)}" aria-label="Přidat reakci">😀+</button>`:"";
   const goers=(p.kind==="invite"||p.kind==="challenge")&&going.length?`<div class="goers">${going.slice(0,8).map(r=>avatar(r.userId)).join("")}<small class="meta">${esc(going.map(r=>who(r.userId)).slice(0,3).join(", "))}${going.length>3?" a další":""}</small></div>`:"";
-  return`<article class="post"><header>${avatar(p.userId)}<span><b>${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}<footer>${S.me?act:""}${emos}${emoAdd}</footer></article>`;
+  return`<article class="post"><header>${avatar(p.userId)}<span><b>${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)}${p.extra&&p.extra.auto?" (automaticky)":""}${p.kind==="duel"&&p.extra?` s ${esc(who(p.extra.opponent))}`:""} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}<footer>${S.me&&p.kind!=="poll"&&p.kind!=="duel"?act:""}${emos}${emoAdd}<button class="rbtn${S.cmOpen[p.id]?" on":""}" data-act="cmtoggle" data-id="${esc(p.id)}">💬 ${S.comments.filter(c=>c.postId===p.id).length||""}</button></footer>${commentsHtml(p)}</article>`;
 }
 function commView(){
-  const head=`<h1 style="margin-bottom:10px">Komunita</h1><div class="tabs">${[["feed","Příspěvky"],["members","Členové"]].map(([k,v])=>`<button class="tab${S.ctab===k?" on":""}" data-act="ctab" data-t="${k}">${v}</button>`).join("")}</div>`;
+  const head=`<h1 style="margin-bottom:10px">Komunita</h1><div class="tabs">${[["feed","Příspěvky"],["members","Členové"],["big3","Big 3"]].map(([k,v])=>`<button class="tab${S.ctab===k?" on":""}" data-act="ctab" data-t="${k}">${v}</button>`).join("")}</div>`;
   if(S.cmOk===false)return head+`<div class="note">Komunita ještě není zapnutá v databázi. Je potřeba jednou spustit soubor 5-komunita.sql v Supabase.</div>`;
+  if(S.ctab==="big3")return head+big3Board();
   if(S.ctab==="members"){
     const ids=Object.keys(S.profiles).filter(id=>prof(id).nick).sort((a,b)=>(b===S.me)-(a===S.me)||who(a).localeCompare(who(b),"cs"));
     return head+`<p class="meta" style="margin-top:0">${ids.length} ${ids.length===1?"člen":ids.length<5?"členové":"členů"}</p><div class="members">${ids.map(id=>{const pr=S.prs.find(x=>x.id===id),wk0=wk(todayStr()),n=pr?[...new Set(pr.days||[])].filter(d=>wk(d)===wk0).length:0;
-      return`<div class="mem">${avatar(id)}<span><b>${esc(who(id))}${id===S.me?" (ty)":""}</b><small class="meta">${esc(prof(id).bio||"")}${n?`${prof(id).bio?" · ":""}${n}× tento týden`:""}</small></span>${id!==S.me&&S.me?`<button class="btn sm" data-act="invite" data-id="${esc(id)}">Pozvat</button>`:""}</div>`}).join("")}</div>`;
+      const bs=badgesOf(id).slice(0,4).map(b=>b[0]).join("");
+      return`<div class="mem"><button class="memb" data-act="member" data-id="${esc(id)}">${avatar(id)}<span><b>${esc(who(id))}${id===S.me?" (ty)":""} <small>${bs}</small></b><small class="meta">${esc(prof(id).bio||"")}${n?`${prof(id).bio?" · ":""}${n}× tento týden`:""}</small></span></button>${id!==S.me&&S.me?`<button class="btn sm" data-act="invite" data-id="${esc(id)}">Pozvat</button>`:""}</div>`}).join("")}</div>`;
   }
   const now=Date.now()-6*3600e3;
   const forMe=S.posts.filter(p=>p.kind==="invite"&&p.toUser===S.me&&(!p.whenAt||new Date(p.whenAt)>now));
   const sent=S.posts.filter(p=>p.toUser&&p.userId===S.me&&(!p.whenAt||new Date(p.whenAt)>now));
   const feed=S.posts.filter(p=>!p.toUser);
   return head+`${S.banned?`<div class="note">Tvůj účet je zablokovaný správcem. Můžeš si zapisovat cvičení, ale nemůžeš přidávat příspěvky ani upravovat stroje.</div>`:S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="newpost">+ Přidat příspěvek</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a přidej příspěvek</button>`}
+   ${checkinHtml()}${titlesHtml()}
    ${forMe.length?`<h3 style="margin:4px 0 8px">🔒 Pozvánky pro tebe</h3>${forMe.map(postCard).join("")}`:""}
    ${sent.length?fold("sentinv",`🔒 Moje soukromé pozvánky`,sent.map(postCard).join(""),false,`${sent.length}`):""}
    ${forMe.length||sent.length?`<h3 style="margin:18px 0 8px">Všechny příspěvky</h3>`:""}
@@ -1049,8 +1157,13 @@ function postForm(k){
      <label class="f">Kdy<input type="datetime-local" id="po_when" value="${dv}" required></label>`:""}
    ${k==="pr"?(recs.length?`<fieldset><legend>Který rekord</legend><div class="wzlist">${recs.slice(0,30).map((r,i)=>`<label class="wzi prpick"><input type="radio" name="po_pr" value="${esc(r.key)}"${i===0?" checked":""}><span>${esc(r.m.name)}${r.grip?` <small class="meta">${esc(r.grip)}</small>`:""}</span><b class="prv">${esc(fmt(r.w))}×${esc(r.r)}</b></label>`).join("")}</div></fieldset>`:`<p class="note">Zatím nemáš žádný zapsaný výkon.</p>`):""}
    ${k==="photo"||k==="meme"?file("po_f1",k==="meme"?"Obrázek":"Fotka",true):""}
+   ${k==="poll"?`<label class="f">Otázka<input type="text" id="po_q" maxlength="140" required placeholder="např. Kdo vyhraje bench battle?"></label><fieldset><legend>Možnosti</legend>${[1,2,3,4,5,6].map(i=>`<input type="text" class="po_o" maxlength="60" placeholder="Možnost ${i}${i>2?" (nepovinné)":""}"${i<=2?" required":""} style="margin-bottom:6px">`).join("")}</fieldset>`:""}
+   ${k==="duel"?`<label class="f">Koho vyzýváš<select id="po_opp" required>${Object.keys(S.profiles).filter(id=>id!==S.me&&prof(id).nick).map(id=>`<option value="${esc(id)}"${id===S.duelWith?" selected":""}>${esc(who(id))}</option>`).join("")}</select></label>
+     <label class="f">Na čem<select id="po_dm" required>${BIG3.map(([id,l])=>{const m=S.machines.find(x=>x.id===id);return m?`<option value="${id}">${esc(m.name)}</option>`:""}).join("")}<optgroup label="Další cviky">${exercises().filter(m=>!BIG3.some(([id])=>id===m.id)).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</optgroup>${S.gyms.map(gg=>{const ms=machinesOf(gg.id);return ms.length?`<optgroup label="${esc(gg.name)}">${ms.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</optgroup>`:""}).join("")}</select></label>
+     <label class="f">Jak dlouho<select id="po_days"><option value="3">3 dny</option><option value="7" selected>týden</option><option value="14">14 dní</option></select></label>
+     <p class="meta" style="margin:0">Vyhrává nejlepší série (odhad 1RM), kterou si během duelu zapíšete. Poražený postuje meme 😂</p>`:""}
    ${k==="beforeafter"?file("po_f1","Fotka před",true)+file("po_f2","Fotka po",true):""}
-   <label class="f">${k==="challenge"?"Jaká je výzva?":"Text"}<textarea id="po_text" rows="3"${k==="challenge"?' required placeholder="např. 100 kliků denně celý týden"':k==="invite"?' placeholder="např. Jdu na nohy, kdo jde se mnou?"':""}></textarea></label>
+   ${k==="poll"?"":`<label class="f">${k==="challenge"?"Jaká je výzva?":k==="duel"?"Hláška pro soupeře":"Text"}<textarea id="po_text" rows="3"${k==="challenge"?' required placeholder="např. 100 kliků denně celý týden"':k==="invite"?' placeholder="např. Jdu na nohy, kdo jde se mnou?"':k==="duel"?' placeholder="např. Připrav se na porážku 😤"':""}></textarea></label>`}
    <div class="actions"><span></span><button class="btn red" type="submit">Zveřejnit</button></div>
   </form>`;
 }
@@ -1182,7 +1295,8 @@ function machineForm(m){
 const SEENK="gymapp-comm-seen";
 function seenAt(){let v="";try{v=localStorage.getItem(SEENK)||""}catch(e){}if(!v){v=new Date().toISOString();try{localStorage.setItem(SEENK,v)}catch(e){}}return v}
 function unread(){if(!S.me)return 0;const t=seenAt(),mine=new Set(S.posts.filter(p=>p.userId===S.me).map(p=>p.id));
-  return S.posts.filter(p=>p.userId!==S.me&&(p.createdAt||"")>t).length+S.reacts.filter(r=>r.userId!==S.me&&mine.has(r.postId)&&(r.createdAt||"")>t).length}
+  const myC=new Set(S.comments.filter(c=>c.userId===S.me).map(c=>c.postId));
+  return S.posts.filter(p=>p.userId!==S.me&&(p.createdAt||"")>t).length+S.comments.filter(c=>c.userId!==S.me&&(mine.has(c.postId)||myC.has(c.postId))&&(c.createdAt||"")>t).length+S.reacts.filter(r=>r.userId!==S.me&&mine.has(r.postId)&&(r.createdAt||"")>t).length}
 function render(){
   const app=$("#app");
   if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v:"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app.dataset.wk=key}}
@@ -1206,6 +1320,8 @@ function render(){
   if(sh.type==="newpost")inner=newPostSheet();
   if(sh.type==="post")inner=postForm(sh.id);
   if(sh.type==="emo")inner=emoSheet(sh.id);
+  if(sh.type==="member")inner=memberSheet(sh.id);
+  if(sh.type==="checkin")inner=checkinSheet();
   if(sh.type==="profile")inner=profileForm();
   if(sh.type==="login")inner=loginForm();
   if(sh.type==="edit")inner=machineForm(sh.id?S.machines.find(x=>x.id===sh.id):null);
@@ -1252,7 +1368,7 @@ document.addEventListener("click",async e=>{
   if(a==="wzpick"){const w=S.wiz,i=w.ids.indexOf(id);if(i>=0)w.ids.splice(i,1);else w.ids.push(id);
     document.querySelectorAll("[data-act=wzpick]").forEach(b=>{const k=w.ids.indexOf(b.dataset.id);b.classList.toggle("on",k>=0);b.querySelector("b").textContent=k>=0?k+1:""});return}
   if(a==="trtoday"){const ov=ls.get("gymapp-today"),cur=ov&&ov.date===todayStr()?ov.tid:undefined;ls.set("gymapp-today",{date:todayStr(),tid:cur===id?"":id});render();return}
-  if(a==="goprog"){S.view="prog";closeSheet();scrollTo(0,0);return}
+  if(a==="goprog"){S.view="prog";closeSheet();scrollTo(0,0);loadStats();return}
   if(a==="ptab"){S.ptab=t.dataset.t;render();return}
   if(a==="histmore"){S.histN=(S.histN||15)+15;render();return}
   if(a==="goadmin"){S.view="admin";closeSheet();scrollTo(0,0);adminLoad();return}
@@ -1267,11 +1383,22 @@ document.addEventListener("click",async e=>{
     window.gymBackend.admin.hideRecord(t.dataset.u,t.dataset.m,t.dataset.g,on).then(()=>{toast(on?"Rekord skrytý":"Rekord vrácen");if(S.view==="admin")adminLoad()}).catch(e=>toast("Nepovedlo se: "+(e.message||e)));return}
   if(a==="pushon"){pushOn();return}
   if(a==="pushoff"){pushOff();return}
-  if(a==="gocomm"){S.view="comm";closeSheet();scrollTo(0,0);return}
+  if(a==="gocomm"){S.view="comm";closeSheet();scrollTo(0,0);loadStats();return}
   if(a==="ctab"){S.ctab=t.dataset.t;render();return}
   if(a==="newpost"){S.inviteTo="";openSheet("newpost",null);return}
   if(a==="postkind"){openSheet("post",t.dataset.k);return}
   if(a==="invite"){if(!S.me){openSheet("login",null);return}S.inviteTo=id;openSheet("post","invite");return}
+  if(a==="cmtoggle"){S.cmOpen[id]=!S.cmOpen[id];render();if(S.cmOpen[id])setTimeout(()=>{const i=document.querySelector(`.cmf[data-id="${CSS.escape(id)}"] input`);if(i)i.focus()},50);return}
+  if(a==="delcm"){if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="opravdu?";return}try{await db.doc("comments/"+id).delete();S.comments=S.comments.filter(c=>c.id!==id);render()}catch(e){toast("Nepovedlo se")}return}
+  if(a==="vote"){if(!S.me||!db)return;const k="v:"+t.dataset.i,had=myRx(id,k);
+    try{for(const r of S.reacts.filter(r=>r.postId===id&&r.userId===S.me&&/^v:/.test(r.kind))){await db.doc("reactions/"+r.id).delete()}
+      S.reacts=S.reacts.filter(r=>!(r.postId===id&&r.userId===S.me&&/^v:/.test(r.kind)));
+      if(!had){const rid=id+":"+S.me+":"+k;await db.doc("reactions/"+rid).set({postId:id,kind:k});S.reacts.push({id:rid,postId:id,userId:S.me,kind:k})}render()}catch(e){toast("Nepovedlo se")}return}
+  if(a==="checkin"){if(!S.me){openSheet("login",null);return}const ok=S.gymId&&S.gyms.some(g=>g.id===S.gymId);if(ok)doCheckin(S.gymId);else openSheet("checkin",null);return}
+  if(a==="checkgym"){doCheckin(id);return}
+  if(a==="checkout"){try{await db.doc("checkins/"+S.me).delete();S.checkins=S.checkins.filter(c=>c.userId!==S.me);render();toast("Tak zase příště 👋")}catch(e){toast("Nepovedlo se")}return}
+  if(a==="member"){openSheet("member",id);if(!S.st)loadStats();return}
+  if(a==="duelwith"){S.duelWith=id;openSheet("post","duel");return}
   if(a==="emopick"){if(!S.me){openSheet("login",null);return}openSheet("emo",id);return}
   if(a==="react"){if(!S.me||!db)return;if(t.dataset.close)closeSheet();const k=t.dataset.k,rid=id+":"+S.me+":"+k,has=myRx(id,k);
     try{if(has){await db.doc("reactions/"+rid).delete();S.reacts=S.reacts.filter(r=>r.id!==rid)}
@@ -1370,14 +1497,24 @@ document.addEventListener("submit",async e=>{
     }
     if(f.id==="profForm"){
       if(!db||!S.me)throw{code:"offline"};
+      try{const ap=$("#p_autopr");if(ap)localStorage.setItem("gymapp-autopr",ap.checked?"1":"0")}catch(e){}
       const old=prof(S.me),data={...old,nick:$("#p_nick").value.trim().slice(0,30),bio:$("#p_bio").value.trim().slice(0,60),updatedAt:new Date().toISOString()};
       const pf=$("#p_photo")&&$("#p_photo").files&&$("#p_photo").files[0];
       if(pf){btn.textContent="Nahrávám fotku…";const sq=await square(pf);const r=await assets.upload(sq,{type:"image/jpeg"});if(old.photoId&&old.photoId!==r.id)dropPhoto(old.photoId);data.photoId=r.id;data.photoUrl=r.url}
       await db.doc("profiles/"+S.me).set(data);S.profiles[S.me]=data;closeSheet();toast("Profil uložen");
     }
+    if(f.classList.contains("cmf")){
+      btn.classList.remove("busy");const pid=f.dataset.id,inp=f.querySelector("input[name=t]"),t=inp.value.trim();if(!t||!db||!S.me)return;
+      const id=uid(),now=new Date().toISOString();
+      try{await db.doc("comments/"+id).set({postId:pid,text:t.slice(0,500),createdAt:now});S.comments.push({id,postId:pid,userId:S.me,text:t,createdAt:now});render()}
+      catch(e){toast(/comments/.test(String(e&&e.message))?"V databázi chybí 10-komunita-plus.sql":"Komentář se nepovedlo poslat")}
+      return;
+    }
     if(f.id==="postForm"){
       if(!db||!S.me)throw{code:"offline"};
-      const k=f.dataset.k,now=new Date().toISOString(),data={kind:k,text:$("#po_text").value.trim(),createdAt:now,updatedAt:now};
+      const k=f.dataset.k,now=new Date().toISOString(),data={kind:k,text:k==="poll"?$("#po_q").value.trim():$("#po_text").value.trim(),createdAt:now,updatedAt:now};
+      if(k==="poll"){const os=[...f.querySelectorAll(".po_o")].map(x=>x.value.trim()).filter(Boolean);if(os.length<2){btn.classList.remove("busy");toast("Zadej aspoň 2 možnosti");return}data.extra={options:os}}
+      if(k==="duel"){const opp=$("#po_opp").value;if(!opp){btn.classList.remove("busy");toast("Vyber soupeře");return}const t=new Date(todayStr()+"T12:00:00");t.setDate(t.getDate()+(+$("#po_days").value||7));data.machineId=$("#po_dm").value;data.extra={opponent:opp,until:t.toISOString().slice(0,10)}}
       if(k==="invite"){data.toUser=$("#po_to").value||null;data.gymId=$("#po_gym").value||null;const w=$("#po_when").value;data.whenAt=w?new Date(w).toISOString():null}
       if(k==="pr"){const r=f.querySelector("input[name=po_pr]:checked");if(!r){btn.classList.remove("busy");toast("Nejdřív zapiš nějaký výkon");return}
         const [mid,gr]=r.value.split("|"),v=((S.prs.find(p=>p.id===S.me)||{}).best||{})[r.value]||{},m=S.machines.find(x=>x.id===mid);
@@ -1434,6 +1571,7 @@ document.addEventListener("submit",async e=>{
       const pr=!eid&&!!(b&&better(b,cur));
       const i=S.myLogs.findIndex(l=>l.id===id);if(i<0)S.myLogs.push({...entry,id});else S.myLogs[i]={...entry,id};
       await rebuildPrs();
+      if(pr&&cur&&e1(cur)>0)autoPrPost(m,entry,b);
       if(S.view==="workout"&&S.wo){S.wo.done[mid]=true;if(pr)S.wo.prs++;S.wo.idx++;S.wo.v++;render();scrollTo(0,0);startTimer(S.restSec)}
       else if(S.view==="gym"&&S.tab==="train"){closeSheet();startTimer(S.restSec)}
       else openSheet("machine",mid);

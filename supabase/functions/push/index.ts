@@ -112,13 +112,20 @@ Deno.serve(async (req) => {
         const where = [gym, r.when_at ? when(r.when_at) : ""].filter(Boolean).join(" · ");
         msg = { title: r.to_user ? `🏋️ ${n} tě zve na trénink` : `🏋️ ${n} zve na trénink`, body: [where, cut(r.text)].filter(Boolean).join("\n"), url, tag: "p-" + r.id };
         to = r.to_user ? [r.to_user] : "all";
+      } else if (r.kind === "duel") {
+        const x = r.extra || {};
+        let mach = "";
+        if (r.machine_id) { const [m] = await db(`machines?id=eq.${encodeURIComponent(r.machine_id)}&select=name`); mach = m ? m.name : ""; }
+        msg = { title: `⚔️ ${n} tě vyzval(a) na duel`, body: [mach, cut(r.text)].filter(Boolean).join("\n"), url, tag: "p-" + r.id };
+        to = x.opponent ? [x.opponent] : [];
       } else {
         const x = r.extra || {};
+        if (r.kind === "pr" && x.auto) return new Response("skip"); // automatické rekordy bez notifikace
         let mach = "";
         if (r.kind === "pr" && r.machine_id) { const [m] = await db(`machines?id=eq.${encodeURIComponent(r.machine_id)}&select=name`); mach = m ? m.name : ""; }
         const t: Record<string, string> = {
           photo: `📸 Nová fotka od ${n}`, meme: `😂 ${n} sdílí meme`, beforeafter: `⏳ ${n}: před a po`,
-          challenge: `🔥 Výzva týdne od ${n}`, pr: `🏆 ${n} má nový rekord`,
+          challenge: `🔥 Výzva týdne od ${n}`, pr: `🏆 ${n} má nový rekord`, poll: `📊 ${n} se ptá`,
         };
         const b = r.kind === "pr" && x.w != null ? `${mach} ${x.w} kg × ${x.r}${r.text ? "\n" + cut(r.text) : ""}` : cut(r.text);
         msg = { title: t[r.kind] || `Nový příspěvek od ${n}`, body: b, url, tag: "p-" + r.id };
@@ -126,17 +133,36 @@ Deno.serve(async (req) => {
       }
     } else if (table === "reactions") {
       const [p] = await db(`posts?id=eq.${encodeURIComponent(r.post_id)}&select=user_id,kind,text`);
-      if (!p || p.user_id === r.user_id) return new Response("skip");
+      if (!p || p.user_id === r.user_id || String(r.kind).startsWith("v:")) return new Response("skip");
       author = r.user_id;
       const n = await nick(r.user_id);
       const t: Record<string, string> = {
-        going: `✅ ${n} jde na tvůj trénink`, notgoing: `❌ ${n} na trénink nejde`,
+        going: p.kind === "challenge" ? `🔥 ${n} bere tvou výzvu` : p.kind === "duel" ? `⚔️ ${n} přijal(a) tvůj duel` : `✅ ${n} jde na tvůj trénink`, notgoing: `❌ ${n} na trénink nejde`,
         like: p.kind === "challenge" ? `🔥 ${n} bere tvou výzvu` : `💪 ${n} dal(a) 💪 tvému příspěvku`,
       };
       const emo = String(r.kind || "").startsWith("e:") ? r.kind.slice(2) : "";
       msg = { title: t[r.kind] || (emo ? `${n} reaguje ${emo}` : `${n} reagoval(a)`), body: cut(p.text, 80), url: APP + "#komunita", tag: "r-" + r.post_id };
       to = [p.user_id];
+    } else if (table === "comments") {
+      const [p] = await db(`posts?id=eq.${encodeURIComponent(r.post_id)}&select=user_id,to_user`);
+      if (!p) return new Response("skip");
+      author = r.user_id;
+      const n = await nick(r.user_id);
+      const others = (await db(`comments?post_id=eq.${encodeURIComponent(r.post_id)}&select=user_id`)).map((c: { user_id: string }) => c.user_id);
+      const ids = new Set([p.user_id, ...others]);
+      ids.delete(r.user_id);
+      // u soukromé pozvánky jen ti dva
+      to = [...ids].filter((id) => !p.to_user || id === p.user_id || id === p.to_user);
+      msg = { title: `💬 ${n} komentuje`, body: cut(r.text, 140), url: APP + "#komunita", tag: "c-" + r.post_id };
+    } else if (table === "checkins") {
+      author = r.user_id;
+      const n = await nick(r.user_id);
+      let gym = "";
+      if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
+      msg = { title: `📍 ${n} je teď v gymu`, body: gym ? `${gym} · přidáš se?` : "Přidáš se?", url: APP + "#komunita", tag: "ch-" + r.user_id };
+      to = "all";
     } else return new Response("skip");
+    if (Array.isArray(to) && !to.length) return new Response("skip");
 
     const q = to === "all" ? `push_subs?user_id=neq.${author}&select=*` : `push_subs?user_id=in.(${to.join(",")})&select=*`;
     const subs = (await db(q)) as Sub[];

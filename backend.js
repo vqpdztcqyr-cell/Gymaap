@@ -17,6 +17,8 @@
     trainings: { userId: 'user_id', gymId: 'gym_id', name: 'name', cats: 'cats', days: 'days', machineIds: 'machine_ids', public: 'public', sourceId: 'source_id', createdAt: 'created_at', updatedAt: 'updated_at' },
     posts: { userId: 'user_id', kind: 'kind', text: 'text', gymId: 'gym_id', machineId: 'machine_id', whenAt: 'when_at', toUser: 'to_user', photoId: 'photo_path', photoUrl: 'photo_url', photo2Id: 'photo2_path', photo2Url: 'photo2_url', extra: 'extra', createdAt: 'created_at', updatedAt: 'updated_at' },
     reactions: { postId: 'post_id', userId: 'user_id', kind: 'kind', createdAt: 'created_at' },
+    comments: { postId: 'post_id', userId: 'user_id', text: 'text', createdAt: 'created_at' },
+    checkins: { userId: 'user_id', gymId: 'gym_id', at: 'at' },
     profiles: { nick: 'nick', bio: 'bio', photoId: 'photo_path', photoUrl: 'photo_url', hidden: 'hidden', updatedAt: 'updated_at' },
   };
   const toRow = (t, d) => { const m = TABLES[t], r = {}; for (const k in m) if (d[k] !== undefined) r[m[k]] = d[k] === '' && (k === 'step' || k === 'base') ? null : d[k]; return r; };
@@ -25,7 +27,7 @@
   /* ---------- napodobení "kolekcí" s živým odběrem ---------- */
   const listeners = {};            // klíč -> [fn]
   const keyOf = (path) => {
-    if (path === 'gyms' || path === 'machines' || path === 'profiles' || path === 'prs' || path === 'trainings' || path === 'posts' || path === 'reactions') return path;
+    if (path === 'gyms' || path === 'machines' || path === 'profiles' || path === 'prs' || path === 'trainings' || path === 'posts' || path === 'reactions' || path === 'comments' || path === 'checkins') return path;
     if (/^logs\/[^/]+\/entries$/.test(path)) return 'logs';
     if (/^data\/users\/[^/]+$/.test(path)) return 'plans';
     return null;
@@ -34,6 +36,14 @@
   async function fetchKey(k) {
     if (k === 'posts') {
       const { data, error } = await sb.from('posts').select('*').order('created_at', { ascending: false }).limit(200); if (error) throw error;
+      return data.map(r => [r.id, fromRow(k, r)]);
+    }
+    if (k === 'comments') {
+      const { data, error } = await sb.from('comments').select('*').order('created_at', { ascending: true }).limit(1000); if (error) throw error;
+      return data.map(r => [r.id, fromRow(k, r)]);
+    }
+    if (k === 'checkins') {
+      const { data, error } = await sb.from('checkins').select('*').gte('at', new Date(Date.now() - 3 * 3600e3).toISOString()); if (error) throw error;
       return data.map(r => [r.id, fromRow(k, r)]);
     }
     if (k === 'gyms' || k === 'machines' || k === 'profiles' || k === 'trainings' || k === 'reactions') {
@@ -84,7 +94,7 @@
           refresh('prs'); return;
         }
         const row = { id, ...toRow(k, data) };
-        if (k === 'logs' || k === 'plans' || k === 'trainings' || k === 'posts' || k === 'reactions') row.user_id = me;
+        if (k === 'logs' || k === 'plans' || k === 'trainings' || k === 'posts' || k === 'reactions' || k === 'comments' || k === 'checkins') row.user_id = me;
         let { error } = await sb.from(k).upsert(row);
         // starší databáze bez sloupce cats (9-vice-partii.sql ještě nespuštěn): ulož bez něj
         if (error && k === 'machines' && 'cats' in row && /cats/.test(error.message || '')) { delete row.cats; ({ error } = await sb.from(k).upsert(row)); }
@@ -118,6 +128,13 @@
     async profiles() { return {}; },
   };
 
+  /* ---------- souhrny pro komunitu (Big 3, odznaky, tituly, duely) ---------- */
+  async function stats() {
+    const q = async (t) => { const { data, error } = await sb.from(t).select('*'); if (error) throw error; return data || []; };
+    const [big3, users, weeks, duels] = await Promise.all([q('big3'), q('user_stats'), q('week_stats'), q('duel_results')]);
+    return { big3, users, weeks, duels };
+  }
+
   /* ---------- admin (práva hlídá databáze, tohle jen volá) ---------- */
   const admin = {
     async status() {
@@ -150,7 +167,7 @@
   };
 
   window.gymBackend = {
-    sb, admin,
+    sb, admin, stats,
     async use(name) {
       await ready;
       if (name === 'db') return db;
