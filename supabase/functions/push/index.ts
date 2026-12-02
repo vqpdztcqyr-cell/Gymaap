@@ -88,6 +88,10 @@ async function send(cfg: Cfg, s: Sub, msg: Record<string, string>) {
 
 const when = (t: string) =>
   new Intl.DateTimeFormat("cs-CZ", { timeZone: "Europe/Prague", weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(t));
+// vtipné přezdívky: GOOD pro ty, co chodí, BAD pro ty, co vynechávají
+const GOOD = ["gym king", "sigma", "skibidi sigma", "real king", "ministr sýpání", "grznár junior"];
+const BAD = ["maštizmrd", "plešatý zmrd", "skipman"];
+const any = (a: string[]) => a[Math.floor(Math.random() * a.length)];
 const cut = (t: string, n = 120) => (t && t.length > n ? t.slice(0, n - 1) + "…" : t || "");
 
 Deno.serve(async (req) => {
@@ -159,7 +163,7 @@ Deno.serve(async (req) => {
       const n = await nick(r.user_id);
       let gym = "";
       if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
-      msg = { title: `📍 ${n} je teď v gymu`, body: gym ? `${gym} · přidáš se?` : "Přidáš se?", url: APP + "#komunita", tag: "ch-" + r.user_id };
+      msg = { title: `📍 ${n} je teď v gymu, ${any(GOOD)} 💪`, body: gym ? `${gym} · přidáš se?` : "Přidáš se?", url: APP + "#komunita", tag: "ch-" + r.user_id };
       to = "all";
     } else if (table === "titles_runs") {
       // tituly minulého týdne (stejná pravidla jako v aplikaci v Komunitě)
@@ -177,17 +181,17 @@ Deno.serve(async (req) => {
       const last = weeks.filter((x) => x.week === lw && nm(x.user_id));
       const lines: string[] = [];
       const rat = [...last].sort((a, b) => b.days - a.days || b.sets - a.sets)[0];
-      if (rat && rat.days) lines.push(`🐀 Gym krysa: ${nm(rat.user_id)} (${rat.days}× v gymu)`);
+      if (rat && rat.days) lines.push(`🐀 Gym krysa: ${nm(rat.user_id)} (${rat.days}× v gymu) – ${any(GOOD)}`);
       const recs = (await db(`records?select=user_id&date=gte.${lw}&date=lte.${end}`)) as { user_id: string }[];
       const rc: Record<string, number> = {};
       for (const r of recs) if (nm(r.user_id)) rc[r.user_id] = (rc[r.user_id] || 0) + 1;
       const king = Object.entries(rc).sort((a, b) => b[1] - a[1])[0];
-      if (king) lines.push(`👑 Král rekordů: ${nm(king[0])} (${king[1]})`);
+      if (king) lines.push(`👑 Král rekordů: ${nm(king[0])} (${king[1]}) – ${any(GOOD)}`);
       const skip = last.filter((x) => x.days >= 2 && x.leg_sets === 0).map((x) => nm(x.user_id));
-      if (skip.length) lines.push(`🍗 Skipnul nohy: ${skip.join(", ")}`);
+      if (skip.length) lines.push(`🍗 Skipnul nohy: ${skip.join(", ")} – ${any(BAD)}`);
       const before = new Set(weeks.filter((x) => x.week < lw && x.week >= from).map((x) => x.user_id));
       const lazy = [...before].filter((id) => nm(id) && !last.some((x) => x.user_id === id)).map(nm);
-      if (lazy.length) lines.push(`🛌 Gaučák: ${lazy.join(", ")}`);
+      if (lazy.length) lines.push(`🛌 Gaučák: ${lazy.join(", ")} – ${any(BAD)}`);
       if (!lines.length) return new Response("skip");
       msg = { title: "🏅 Tituly minulého týdne", body: lines.join("\n"), url: APP + "#komunita", tag: "titles-" + lw };
       to = "all";
