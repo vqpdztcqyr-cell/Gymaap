@@ -61,7 +61,7 @@ main{padding-block:20px 80px}
 .gym .strip .lg.nm{color:#fff;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:34px;text-align:center}
 .gym .strip.haslogo img{filter:brightness(.45)}
 .gym .strip .lg{position:absolute;inset:0;display:grid;place-items:center;padding:14px 20px;filter:none}
-.gym .strip .lg img{filter:none;width:auto;height:auto;max-width:78%;max-height:100%;object-fit:contain}
+.gym .strip .lg img{filter:none;width:auto;height:auto;max-width:78%;max-height:92px;object-fit:contain}
 .logoband{background:#161616;border-radius:14px;display:grid;place-items:center;padding:18px 20px;margin-bottom:14px}
 .logoband img{max-height:110px;max-width:100%;object-fit:contain}
 .logoprev{background:#161616;border-radius:10px;display:grid;place-items:center;min-height:70px;padding:10px;color:#9a9da2}
@@ -235,6 +235,9 @@ main{padding-bottom:24px}
 .pubt{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:grid;gap:6px;justify-items:start}
 .pubt .ph1{display:flex;gap:10px;align-items:center}
 .pubt strong{display:block;font-size:17px}
+.lnk{border:0;background:none;padding:0;color:var(--red);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.favb{border:1px solid var(--line);border-radius:999px;background:var(--bg);padding:0 14px;min-height:38px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.favb.on{background:var(--red);border-color:var(--red);color:#fff}
 .addrow{display:flex;gap:8px;margin-bottom:14px}.addrow .btn{flex:1}
 .split.next::after{content:"Na řadě";position:absolute;top:-10px;right:14px;background:var(--sc);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px}
 .btn.sc{background:var(--sc);border-color:var(--sc);color:#fff}
@@ -269,6 +272,10 @@ main{padding-bottom:24px}
 .who .bio{font-size:13px;color:var(--mute);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb .r{align-items:center}
 #barRight{display:flex;gap:8px;align-items:center}
+#barNav{flex:1;display:flex;justify-content:center;gap:4px;min-width:0}
+.nb{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:600;padding:4px 8px;border-radius:10px;min-height:44px;justify-content:center}
+.nb svg{width:22px;height:22px}
+.nb.on{color:var(--red)}
 .pbtn{border:0;background:none;padding:0;border-radius:50%;min-width:44px;min-height:44px;display:grid;place-items:center}
 .sug{border:2px solid var(--red);border-radius:12px;padding:10px 14px;margin:10px 0}
 .sug b{font-family:"Barlow Condensed",sans-serif;font-size:26px;display:block;line-height:1.1}
@@ -310,6 +317,7 @@ main{padding-bottom:24px}
 
 <div class="bar"><div class="wrap">
   <button class="logo" data-act="home"><i></i>Gymapp</button>
+  <nav id="barNav"></nav>
   <span id="barRight"></span>
 </div></div>
 <main class="wrap" id="app"><p class="lead">Načítám posilovny…</p></main>
@@ -606,7 +614,10 @@ function todayCats(){const t=ls.get("gymapp-today");return t&&t.date===todayStr(
 function setTodayCats(c){ls.set("gymapp-today",{date:todayStr(),cats:c})}
 const DAYS=["Po","Út","St","Čt","Pá","So","Ne"],DAYS_L=["Pondělí","Úterý","Středa","Čtvrtek","Pátek","Sobota","Neděle"];
 const dow=()=>((new Date().getDay()+6)%7)+1;
-const myTrainings=()=>S.trainings.filter(t=>t.userId===S.me).sort((a,b)=>(Math.min(...(a.days||[]),9)-Math.min(...(b.days||[]),9))||String(a.name).localeCompare(b.name,"cs"));
+/* oblíbený veřejný trénink: název, partie a gym se propisují z originálu, dny má každý svoje */
+const srcOf=t=>t.sourceId?S.trainings.find(x=>x.id===t.sourceId&&x.public):null;
+const eff=t=>{const o=srcOf(t);return o?{...t,name:o.name,cats:o.cats,gymId:o.gymId,fav:true,author:o.userId}:{...t,fav:!!t.sourceId}};
+const myTrainings=(gid)=>S.trainings.filter(t=>t.userId===S.me).map(eff).filter(t=>gid===undefined||!t.gymId||t.gymId===gid).sort((a,b)=>(Math.min(...(a.days||[]),9)-Math.min(...(b.days||[]),9))||String(a.name).localeCompare(b.name,"cs"));
 const trName=t=>t.name||(t.cats||[]).join(" + ")||"Trénink";
 function trainingList(g,cats){
   const today=todayStr(),all=[...machinesOf(g.id),...exercises()].filter(m=>cats.includes(m.category));
@@ -624,7 +635,7 @@ function trainingList(g,cats){
 function trSetupNote(){return S.trOk===false?`<div class="note">Tréninky ještě nejsou zapnuté v databázi. Je potřeba jednou spustit soubor 4-treninky.sql v Supabase.</div>`:""}
 function trainView(g){
   if(!S.me||!db)return`<div class="empty"><h2>Tvůj trénink</h2><p class="lead">Přihlas se a nastav si, co budeš cvičit v jednotlivé dny.</p><button class="btn red" data-act="login">Přihlásit nebo registrovat</button></div>`;
-  const mine=myTrainings(),d=dow(),ov=ls.get("gymapp-today");
+  const mine=myTrainings(g.id),d=dow(),ov=ls.get("gymapp-today");
   const todayT=ov&&ov.date===todayStr()&&ov.tid!==undefined?(ov.tid?mine.find(t=>t.id===ov.tid):null):mine.find(t=>(t.days||[]).includes(d));
   const week=`<div class="week">${DAYS.map((x,i)=>{const ts=mine.filter(t=>(t.days||[]).includes(i+1));return`<div class="wd${i+1===d?" today":""}"><b>${x}</b><span>${ts.length?ts.map(t=>esc(trName(t))).join(", "):`<i>volno</i>`}</span></div>`}).join("")}</div>`;
   const pick=mine.length?`<div class="tpick">${mine.map(t=>`<button class="chip${todayT&&todayT.id===t.id?" on":""}" data-act="trtoday" data-id="${esc(t.id)}">${esc(trName(t))}</button>`).join("")}</div>`:"";
@@ -634,27 +645,38 @@ function trainView(g){
    ${todayT?trainingList(g,todayT.cats||[]):""}
    <h3 style="margin:22px 0 8px">Můj týden</h3>${week}
    <h3 style="margin:22px 0 8px">Moje tréninky</h3>
-   ${mine.map(t=>`<button class="trrow" data-act="edittr" data-id="${esc(t.id)}"><span><strong>${esc(trName(t))}</strong><small class="meta">${esc((t.cats||[]).join(", ")||"bez partií")}</small></span><span class="trd">${(t.days||[]).sort().map(x=>DAYS[x-1]).join(" ")||"—"}${t.public?`<small class="tag pub">veřejný</small>`:""}</span></button>`).join("")}
+   ${mine.map(t=>`<button class="trrow" data-act="edittr" data-id="${esc(t.id)}"><span><strong>${esc(trName(t))}</strong><small class="meta">${esc((t.cats||[]).join(", ")||"bez partií")}</small></span><span class="trd">${(t.days||[]).sort().map(x=>DAYS[x-1]).join(" ")||"—"}${t.public?`<small class="tag pub">veřejný</small>`:t.fav?`<small class="tag pub">★ oblíbený</small>`:""}</span></button>`).join("")}
    <button class="add" style="width:100%;margin-top:8px" data-act="newtr">+ Nový trénink</button>`;
 }
-function publicView(g){
-  const pub=S.trainings.filter(t=>t.public).sort((a,b)=>String(b.updatedAt||"").localeCompare(a.updatedAt||""));
-  const mineSrc=new Set(myTrainings().map(t=>t.sourceId).filter(Boolean));
-  if(S.trOk===false)return trSetupNote();
-  if(!pub.length)return`<div class="empty"><h2>Zatím žádné veřejné tréninky</h2><p class="lead">Když si v záložce Trénink nastavíš trénink jako veřejný, objeví se tady a ostatní si ho můžou přidat.</p></div>`;
-  return`<p class="meta" style="margin-top:0">Tréninky, které ostatní sdílí. Přidej si je k sobě a nastav, ve které dny je budeš cvičit.</p>
-   ${pub.map(t=>{const own=t.userId===S.me,has=mineSrc.has(t.id);return`<div class="pubt"><div class="ph1">${avatar(t.userId)}<span><strong>${esc(trName(t))}</strong><small class="meta">${esc(who(t.userId))}${own?" (ty)":""}</small></span></div>
-     <div class="meta">${esc((t.cats||[]).join(" · "))}</div>${(t.days||[]).length?`<div class="meta">Dny: ${(t.days||[]).sort().map(x=>DAYS[x-1]).join(" ")}</div>`:""}
-     ${own?`<button class="btn sm" data-act="edittr" data-id="${esc(t.id)}">Upravit</button>`:has?`<span class="meta">✓ Máš ho v tréninku</span>`:S.me?`<button class="btn sm red" data-act="adopttr" data-id="${esc(t.id)}">Přidat k sobě</button>`:`<button class="btn sm" data-act="login">Přihlas se a přidej</button>`}</div>`}).join("")}`;
+function publicView(){
+  const pub=S.trainings.filter(t=>t.public);
+  const gyms=S.gyms.filter(g=>pub.some(t=>t.gymId===g.id)).sort((a,b)=>String(a.name).localeCompare(b.name,"cs"));
+  let gid=S.pubGym&&gyms.some(g=>g.id===S.pubGym)?S.pubGym:(S.gymId&&gyms.some(g=>g.id===S.gymId)?S.gymId:(gyms[0]||{}).id);
+  const favOf=id=>S.trainings.find(t=>t.userId===S.me&&t.sourceId===id);
+  const list=pub.filter(t=>t.gymId===gid).sort((a,b)=>String(b.updatedAt||"").localeCompare(a.updatedAt||""));
+  const head=`<h1 style="margin-bottom:4px">Veřejné tréninky</h1><p class="lead" style="margin-top:0">Tréninky, které sdílí ostatní. Dej si je do oblíbených a objeví se ti v Tréninku dané posilovny.</p>`;
+  if(S.trOk===false)return head+trSetupNote();
+  if(!gyms.length)return`${head}<div class="empty"><h2>Zatím nic</h2><p class="lead">Když si v posilovně v záložce Trénink nastavíš trénink jako veřejný, objeví se tady.</p></div>`;
+  return`${head}<div class="chips">${gyms.map(g=>`<button class="chip${g.id===gid?" on":""}" data-act="pubgym" data-id="${esc(g.id)}">${esc(g.name)}</button>`).join("")}</div>
+   ${list.map(t=>{const own=t.userId===S.me,f=favOf(t.id);return`<div class="pubt"><div class="ph1">${avatar(t.userId)}<span><strong>${esc(trName(t))}</strong><small class="meta">${esc(who(t.userId))}${own?" (ty)":""}</small></span></div>
+     <div class="meta">${esc((t.cats||[]).join(" · "))}</div>${(t.days||[]).length?`<div class="meta">Autor cvičí: ${(t.days||[]).sort().map(x=>DAYS[x-1]).join(" ")}</div>`:""}
+     ${own?`<span class="meta">Tvůj trénink</span>`:S.me?`<button class="favb${f?" on":""}" data-act="favtr" data-id="${esc(t.id)}">${f?"★ V oblíbených":"☆ Do oblíbených"}</button>`:`<button class="btn sm" data-act="login">Přihlas se</button>`}</div>`}).join("")}`;
 }
 function trainingForm(t){
-  t=t||{name:"",cats:[],days:[],public:false};const isNew=!t.id;
+  const isNew=!t;t=t?eff(t):{name:"",cats:[],days:[],public:false};const g=gym();
+  if(t.fav)return`<div class="top"><h2>${esc(trName(t))}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+  <form id="trForm" data-id="${esc(t.id)}" data-fav="1">
+   <p class="meta" style="margin-top:0">Oblíbený trénink od ${esc(who(t.author||""))}. Název a partie se propisují od autora: ${esc((t.cats||[]).join(", "))}.</p>
+   <fieldset><legend>Ve které dny ho cvičíš ty</legend><div class="wrapchips">${DAYS.map((x,i)=>`<label class="chip"><input type="checkbox" name="tr_day" value="${i+1}"${(t.days||[]).includes(i+1)?" checked":""}>${x}</label>`).join("")}</div></fieldset>
+   <div class="actions"><button type="button" class="btn danger" data-act="deltr" data-id="${esc(t.id)}">Odebrat z oblíbených</button><button class="btn red" type="submit">Uložit</button></div>
+  </form>`;
   return`<div class="top"><h2>${isNew?"Nový trénink":"Upravit trénink"}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
   <form id="trForm" data-id="${esc(t.id||"")}">
+   ${g?`<p class="meta" style="margin-top:0">Posilovna: <b>${esc(g.name)}</b></p>`:""}
    <label class="f">Název<input type="text" id="tr_name" maxlength="40" value="${esc(t.name)}" placeholder="např. Nohy, Hrudník a ramena"></label>
    <fieldset><legend>Co budeš cvičit</legend><div class="wrapchips">${CATS.map(c=>`<label class="chip"><input type="checkbox" name="tr_cat" value="${esc(c)}"${(t.cats||[]).includes(c)?" checked":""}>${esc(c)}</label>`).join("")}</div></fieldset>
    <fieldset><legend>Ve které dny</legend><div class="wrapchips">${DAYS.map((x,i)=>`<label class="chip"><input type="checkbox" name="tr_day" value="${i+1}"${(t.days||[]).includes(i+1)?" checked":""}>${x}</label>`).join("")}</div></fieldset>
-   <label class="check"><input type="checkbox" id="tr_pub"${t.public?" checked":""}>Veřejný trénink <small class="meta">(ostatní ho uvidí ve Veřejných a můžou si ho přidat)</small></label>
+   <label class="check"><input type="checkbox" id="tr_pub"${t.public?" checked":""}>Veřejný trénink <small class="meta">(ostatní ho uvidí ve Veřejných tréninkách u této posilovny)</small></label>
    <div class="actions">${isNew?"<span></span>":`<button type="button" class="btn danger" data-act="deltr" data-id="${esc(t.id)}">Smazat</button>`}<button class="btn red" type="submit">Uložit</button></div>
   </form>`;
 }
@@ -760,10 +782,10 @@ function gymView(){
   if(S.cat!=="Vše"&&!used.includes(S.cat))S.cat="Vše";
   const shown=S.cat==="Vše"?ms:ms.filter(m=>m.category===S.cat);
   const est=ms.filter(m=>m.estimated).length;
-  return`${banner()}${logo(g)?`<div class="logoband"><img src="${esc(logo(g))}" alt="Logo ${esc(g.name)}"></div>`:""}<div class="ghead"><div><h1>${esc(g.name)}</h1><div class="meta">${esc(g.city||"")}${g.city?" · ":""}${ms.length} strojů · ${exercises().length} cviků</div></div>
+  return`${banner()}${logo(g)?`<div class="logoband"><img src="${esc(logo(g))}" alt="Logo ${esc(g.name)}"></div>`:""}<div class="ghead"><div><h1>${esc(g.name)}</h1><div class="meta">${esc(g.city||"")}${g.city?" · ":""}${ms.length} strojů · ${exercises().length} cviků · <button class="lnk" data-act="home">změnit gym</button></div></div>
     ${canEdit()?`<button class="btn sm ghost" data-act="settings" aria-label="Nastavení gymu" title="Nastavení gymu" style="font-size:22px">⚙︎</button>`:""}</div>
-    <div class="tabs">${[["train","Trénink"],["pub","Veřejné"],["lib","Stroje a cviky"],["board","Žebříček"]].map(([k,v])=>`<button class="tab${S.tab===k?" on":""}" data-act="tab" data-t="${k}">${v}</button>`).join("")}</div>
-    ${S.tab==="board"?leaderView(g,[...ms,...exercises()]):S.tab==="lib"?libView(g):S.tab==="pub"?publicView(g):trainView(g)}`;
+    <div class="tabs">${[["train","Trénink"],["lib","Stroje a cviky"],["board","Žebříček"]].map(([k,v])=>`<button class="tab${S.tab===k?" on":""}" data-act="tab" data-t="${k}">${v}</button>`).join("")}</div>
+    ${S.tab==="board"?leaderView(g,[...ms,...exercises()]):S.tab==="lib"?libView(g):trainView(g)}`;
 }
 function settingsView(){
   const g=gym();if(!g){S.view="home";return home()}
@@ -849,8 +871,9 @@ function machineForm(m){
 function render(){
   const app=$("#app");
   if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v:"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app.dataset.wk=key}}
-  else{app.dataset.wk="";app.innerHTML=S.view==="gym"?gymView():S.view==="settings"?settingsView():home()}
-  $("#barRight").innerHTML=(S.view!=="home"&&gym()?`<button class="btn sm" data-act="home">Změnit gym</button>`:"")+(S.me&&db?`<button class="pbtn" data-act="profile" aria-label="Můj profil">${avatar(S.me)}</button>`:(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:""));
+  else{app.dataset.wk="";app.innerHTML=S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home()}
+  $("#barNav").innerHTML=`<button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button>`;
+  $("#barRight").innerHTML=(S.me&&db?`<button class="pbtn" data-act="profile" aria-label="Můj profil">${avatar(S.me)}</button>`:(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:""));
   const sh=S.sheet,box=$("#sheet");
   if(!sh){box.innerHTML="";document.body.style.overflow="";return}
   const live=sh.type==="machine";
@@ -903,11 +926,15 @@ document.addEventListener("click",async e=>{
   if(a==="newtr"){openSheet("tr",null);return}
   if(a==="edittr"){openSheet("tr",id);return}
   if(a==="trtoday"){const ov=ls.get("gymapp-today"),cur=ov&&ov.date===todayStr()?ov.tid:undefined;ls.set("gymapp-today",{date:todayStr(),tid:cur===id?"":id});render();return}
-  if(a==="adopttr"){const t=S.trainings.find(x=>x.id===id);if(!t||!db||!S.me)return;const nid=uid(),now=new Date().toISOString();
-    const nt={name:t.name,cats:t.cats||[],days:t.days||[],public:false,sourceId:t.id,createdAt:now,updatedAt:now};
-    try{await db.doc("trainings/"+nid).set(nt);if(!S.trainings.some(x=>x.id===nid))S.trainings.push({...nt,id:nid,userId:S.me});S.tab="train";openSheet("tr",nid);toast("Přidáno. Uprav si dny, kdy ho budeš cvičit.")}catch(e){toast("Nepovedlo se přidat")}return}
+  if(a==="gopublic"){S.view="public";closeSheet();scrollTo(0,0);return}
+  if(a==="pubgym"){S.pubGym=id;render();return}
+  if(a==="favtr"){const t=S.trainings.find(x=>x.id===id);if(!t||!db||!S.me)return;const f=S.trainings.find(x=>x.userId===S.me&&x.sourceId===id);
+    try{if(f){await db.doc("trainings/"+f.id).delete();S.trainings=S.trainings.filter(x=>x.id!==f.id);toast("Odebráno z oblíbených")}
+      else{const nid=uid(),now=new Date().toISOString(),nt={gymId:t.gymId||null,name:t.name,cats:t.cats||[],days:t.days||[],public:false,sourceId:t.id,createdAt:now,updatedAt:now};
+        await db.doc("trainings/"+nid).set(nt);S.trainings.push({...nt,id:nid,userId:S.me});toast("Přidáno do oblíbených. Najdeš ho v Tréninku posilovny.")}
+      render()}catch(e){toast("Nepovedlo se uložit")}return}
   if(a==="deltr"){if(!t.classList.contains("armed")){t.classList.add("armed");t.textContent="Opravdu smazat?";return}
-    try{await db.doc("trainings/"+id).delete();closeSheet();toast("Trénink smazán")}catch(e){toast("Nepovedlo se smazat")}return}
+    try{await db.doc("trainings/"+id).delete();S.trainings=S.trainings.filter(x=>x.id!==id);closeSheet();toast("Smazáno")}catch(e){toast("Nepovedlo se smazat")}return}
   if(a==="preset"){const sp=splitById(t.dataset.s),cur=todayCats(),on=sp.cats.every(c=>cur.includes(c));setTodayCats(on?cur.filter(c=>!sp.cats.includes(c)):[...new Set([...cur,...sp.cats])]);render()}
   if(a==="tcat"){const c=t.dataset.c,cur=todayCats();setTodayCats(cur.includes(c)?cur.filter(x=>x!==c):[...cur,c]);render()}
   if(a==="tclear"){setTodayCats([]);render()}
@@ -994,9 +1021,11 @@ document.addEventListener("submit",async e=>{
     if(f.id==="trForm"){
       if(!db||!S.me)throw{code:"offline"};
       const id=f.dataset.id||uid(),old=S.trainings.find(x=>x.id===id)||{},now=new Date().toISOString();
+      if(f.dataset.fav){const data={...old,days:[...f.querySelectorAll("input[name=tr_day]:checked")].map(i=>+i.value),updatedAt:now};delete data.id;delete data.userId;
+        await db.doc("trainings/"+id).set(data);const i=S.trainings.findIndex(x=>x.id===id);if(i>=0)S.trainings[i]={...data,id,userId:S.me};closeSheet();toast("Uloženo");return}
       const cats=[...f.querySelectorAll("input[name=tr_cat]:checked")].map(i=>i.value);
       if(!cats.length){btn.classList.remove("busy");toast("Vyber aspoň jednu partii");return}
-      const data={name:$("#tr_name").value.trim(),cats,days:[...f.querySelectorAll("input[name=tr_day]:checked")].map(i=>+i.value),public:$("#tr_pub").checked,sourceId:old.sourceId||null,createdAt:old.createdAt||now,updatedAt:now};
+      const data={gymId:old.gymId||S.gymId||null,name:$("#tr_name").value.trim(),cats,days:[...f.querySelectorAll("input[name=tr_day]:checked")].map(i=>+i.value),public:$("#tr_pub").checked,sourceId:old.sourceId||null,createdAt:old.createdAt||now,updatedAt:now};
       await db.doc("trainings/"+id).set(data);
       const i=S.trainings.findIndex(x=>x.id===id),row={...data,id,userId:S.me};if(i<0)S.trainings.push(row);else S.trainings[i]=row;
       closeSheet();toast(f.dataset.id?"Trénink uložen":"Trénink vytvořen");return;
