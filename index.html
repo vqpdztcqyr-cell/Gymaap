@@ -336,6 +336,13 @@ main{padding-bottom:24px}
 .aimg img{width:56px;height:56px;object-fit:cover;border-radius:8px;vertical-align:middle}
 .mem.banned{opacity:.6}
 .lb .r:has(.lnk){grid-template-columns:28px minmax(0,1fr) auto auto}
+.emh{margin:14px 0 8px;font-size:15px;color:var(--mute)}
+.emog{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px}
+.emog.txt{display:flex;flex-wrap:wrap}
+.emo{border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:48px;font-size:26px;padding:0 6px;color:inherit}
+.emog.txt .emo{font-size:15px;font-weight:700;border-radius:999px;min-height:40px;padding:0 12px}
+.emo.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.rbtn.add{color:var(--mute)}
 .nb{position:relative}.bdg{position:absolute;top:0;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:18px;text-align:center}
 .nb{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:600;padding:4px 8px;border-radius:10px;min-height:44px;justify-content:center}
 .nb svg{width:22px;height:22px}
@@ -918,6 +925,13 @@ function banner(){
 const PKINDS={invite:["🏋️","Pozvánka na trénink"],photo:["📸","Fotka z gymu"],meme:["😂","Meme"],beforeafter:["⏳","Před a po"],challenge:["🔥","Výzva týdne"],pr:["🏆","Nový rekord"]};
 function ago(t){const d=(Date.now()-new Date(t))/1000;if(!(d>=0))return"";if(d<60)return"teď";if(d<3600)return Math.floor(d/60)+" min";if(d<86400)return Math.floor(d/3600)+" h";const n=Math.floor(d/86400);return n===1?"včera":n<7?`před ${n} dny`:dcz(String(t).slice(0,10))}
 function whenTxt(t){const d=new Date(t);if(isNaN(d))return"";return["ne","po","út","st","čt","pá","so"][d.getDay()]+" "+d.getDate()+". "+(d.getMonth()+1)+". "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+const EMO=[
+ ["Gym",["💪","🔥","🏋️","🦍","🐐","👑","💯","🥇","🏆","⚡","🚀","🫡","🥩","🍗","🥚","🥛","💊","🦵","🍑","😤","🥵","🫀","🧱","🗻"]],
+ ["Reakce",["😂","🤣","😭","💀","😮","🤯","😍","🥰","😎","🤩","🥶","🤡","👀","🫠","😬","🙃","😏","🤔","🙏","👏","🙌","❤️","💔","🤝","🫶","👍","👎","✅","❌","🎉","🍿","🧠","🫣","😴","🤮","💩"]],
+ ["Brainrot",["🗿 Sigma","💀 Cooked","📈 +1000 aura","📉 −1000 aura","🤫🧏 Mewing","6️⃣7️⃣","🚽 Skibidi","🐺 Alpha","🧢 No cap","🔥 Bussin","🐐 GOAT","🇼 W","🇱 L","🤓 Nerd","🌽 Ohio","🍟 Fanum tax","😈 Rizz","🦈👟 Tralalero tralala","🪵🥁 Tung tung sahur","🐊✈️ Bombardiro crocodilo","☕🩰 Ballerina cappuccina","🐒🍌 Chimpanzini bananini","🌳👃 Brr brr patapim","🐸 Pepe","💅 Slay","🫃 Bulk season","✂️ Cut season","🦴 Skinny legend","🍞 Bread","🛌 Rest day? Never"]]];
+const emoOf=pid=>{const m=new Map();for(const r of S.reacts)if(r.postId===pid&&/^e:/.test(r.kind)){const k=r.kind.slice(2);if(!m.has(k))m.set(k,[]);m.get(k).push(r.userId)}return[...m].sort((a,b)=>b[1].length-a[1].length)};
+function emoSheet(pid){const mine=new Set(S.reacts.filter(r=>r.postId===pid&&r.userId===S.me&&/^e:/.test(r.kind)).map(r=>r.kind.slice(2)));
+  return`<div class="top"><h2>Reakce</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${EMO.map(([t,l])=>`<h3 class="emh">${t}</h3><div class="emog${t==="Brainrot"?" txt":""}">${l.map(e=>`<button type="button" class="emo${mine.has(e)?" on":""}" data-act="react" data-id="${esc(pid)}" data-k="${esc("e:"+e)}" data-close="1">${esc(e)}</button>`).join("")}</div>`).join("")}`}
 const rx=(pid,k)=>S.reacts.filter(r=>r.postId===pid&&r.kind===k);
 const myRx=(pid,k)=>S.reacts.some(r=>r.postId===pid&&r.kind===k&&r.userId===S.me);
 function postCard(p){
@@ -934,8 +948,10 @@ function postCard(p){
   const act=p.kind==="invite"?`<button class="rbtn${myRx(p.id,"going")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="going">✓ Jdu${going.length?" "+going.length:""}</button><button class="rbtn${myRx(p.id,"notgoing")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="notgoing">Nejdu${ng.length?" "+ng.length:""}</button>`
     :p.kind==="challenge"?`<button class="rbtn${myRx(p.id,"going")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="going">🔥 Beru výzvu${going.length?" "+going.length:""}</button>`
     :`<button class="rbtn${myRx(p.id,"like")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="like">💪 ${likes||""}</button>`;
+  const emos=emoOf(p.id).map(([e,us])=>`<button class="rbtn${us.includes(S.me)?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="${esc("e:"+e)}" title="${esc(us.map(who).join(", "))}">${esc(e)} ${us.length}</button>`).join("");
+  const emoAdd=S.me?`<button class="rbtn add" data-act="emopick" data-id="${esc(p.id)}" aria-label="Přidat reakci">😀+</button>`:"";
   const goers=(p.kind==="invite"||p.kind==="challenge")&&going.length?`<div class="goers">${going.slice(0,8).map(r=>avatar(r.userId)).join("")}<small class="meta">${esc(going.map(r=>who(r.userId)).slice(0,3).join(", "))}${going.length>3?" a další":""}</small></div>`:"";
-  return`<article class="post"><header>${avatar(p.userId)}<span><b>${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}<footer>${S.me?act:""}</footer></article>`;
+  return`<article class="post"><header>${avatar(p.userId)}<span><b>${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}<footer>${S.me?act:""}${emos}${emoAdd}</footer></article>`;
 }
 function commView(){
   const head=`<h1 style="margin-bottom:10px">Komunita</h1><div class="tabs">${[["feed","Příspěvky"],["members","Členové"]].map(([k,v])=>`<button class="tab${S.ctab===k?" on":""}" data-act="ctab" data-t="${k}">${v}</button>`).join("")}</div>`;
@@ -1125,6 +1141,7 @@ function render(){
   if(sh.type==="trw")inner=wizView();
   if(sh.type==="newpost")inner=newPostSheet();
   if(sh.type==="post")inner=postForm(sh.id);
+  if(sh.type==="emo")inner=emoSheet(sh.id);
   if(sh.type==="profile")inner=profileForm();
   if(sh.type==="login")inner=loginForm();
   if(sh.type==="edit")inner=machineForm(sh.id?S.machines.find(x=>x.id===sh.id):null);
@@ -1188,7 +1205,8 @@ document.addEventListener("click",async e=>{
   if(a==="newpost"){S.inviteTo="";openSheet("newpost",null);return}
   if(a==="postkind"){openSheet("post",t.dataset.k);return}
   if(a==="invite"){if(!S.me){openSheet("login",null);return}S.inviteTo=id;openSheet("post","invite");return}
-  if(a==="react"){if(!S.me||!db)return;const k=t.dataset.k,rid=id+":"+S.me+":"+k,has=myRx(id,k);
+  if(a==="emopick"){if(!S.me){openSheet("login",null);return}openSheet("emo",id);return}
+  if(a==="react"){if(!S.me||!db)return;if(t.dataset.close)closeSheet();const k=t.dataset.k,rid=id+":"+S.me+":"+k,has=myRx(id,k);
     try{if(has){await db.doc("reactions/"+rid).delete();S.reacts=S.reacts.filter(r=>r.id!==rid)}
       else{const other=k==="going"?"notgoing":k==="notgoing"?"going":null;
         if(other&&myRx(id,other)){const oid=id+":"+S.me+":"+other;await db.doc("reactions/"+oid).delete();S.reacts=S.reacts.filter(r=>r.id!==oid)}

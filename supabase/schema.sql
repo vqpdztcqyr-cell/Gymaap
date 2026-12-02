@@ -437,3 +437,7 @@ drop policy if exists "posts admin" on public.posts;
 drop policy if exists "posts admin upd" on public.posts;
 create policy "posts admin" on public.posts for insert to authenticated with check (public.is_admin());
 create policy "posts admin upd" on public.posts for update to authenticated using (public.is_admin()) with check (public.is_admin());
+-- Gymapp: víc reakcí (emoji a brainrot nálepky). Spusť jednou v SQL Editoru.
+alter table public.reactions drop constraint if exists reactions_kind_check;
+alter table public.reactions add constraint reactions_kind_check
+  check (kind in ('like','going','notgoing') or (kind like 'e:%' and char_length(kind) between 3 and 40));

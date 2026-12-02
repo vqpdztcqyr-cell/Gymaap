@@ -133,7 +133,8 @@ Deno.serve(async (req) => {
         going: `✅ ${n} jde na tvůj trénink`, notgoing: `❌ ${n} na trénink nejde`,
         like: p.kind === "challenge" ? `🔥 ${n} bere tvou výzvu` : `💪 ${n} dal(a) 💪 tvému příspěvku`,
       };
-      msg = { title: t[r.kind] || `${n} reagoval(a)`, body: cut(p.text, 80), url: APP + "#komunita", tag: "r-" + r.post_id };
+      const emo = String(r.kind || "").startsWith("e:") ? r.kind.slice(2) : "";
+      msg = { title: t[r.kind] || (emo ? `${n} reaguje ${emo}` : `${n} reagoval(a)`), body: cut(p.text, 80), url: APP + "#komunita", tag: "r-" + r.post_id };
       to = [p.user_id];
     } else return new Response("skip");
 
