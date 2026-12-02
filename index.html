@@ -343,6 +343,17 @@ main{padding-bottom:24px}
 .emog.txt .emo{font-size:15px;font-weight:700;border-radius:999px;min-height:40px;padding:0 12px}
 .emo.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
 .rbtn.add{color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.tile b{font-size:22px;line-height:1.1;white-space:nowrap}.tile small{color:var(--mute);font-size:12px;line-height:1.25}
+.wchart{width:100%;height:auto;display:block}.wchart rect{fill:color-mix(in srgb,var(--red) 35%,var(--bg))}.wchart rect.cur{fill:var(--red)}
+.wchart text{font-size:10px;font-weight:700;fill:currentColor}.wchart .ax{fill:var(--mute);font-weight:500}
+.plist{display:grid}
+.prow{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;padding:9px 0;width:100%}
+.prow:last-child{border-bottom:0}
+.pn,.pv{display:flex;flex-direction:column;min-width:0}.pv{align-items:flex-end;text-align:right;flex:none}.pv.hs{flex:0 1 auto;font-size:14px}
+.prec{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.prec:last-child{border-bottom:0}.prec small{grid-column:2;text-align:right}
 .nb{position:relative}.bdg{position:absolute;top:0;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:18px;text-align:center}
 .nb{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:600;padding:4px 8px;border-radius:10px;min-height:44px;justify-content:center}
 .nb svg{width:22px;height:22px}
@@ -382,6 +393,7 @@ main{padding-bottom:24px}
 .week .row.low span:first-child{color:var(--mute)}
 .week .n{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 @media(max-width:420px){.row2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.nb{padding:4px 5px;font-size:11px}.logo{font-size:0;gap:0}}
 </style>
 </head>
 <body>
@@ -503,6 +515,52 @@ function profileForm(){
   </form>`;
 }
 const canEdit=()=>S.canWrite!==false;
+
+/* ---------- progres ---------- */
+function bestByMachine(logs){
+  const by={};
+  for(const l of logs){const k=l.machineId+"|"+(l.grip||"");
+    for(const x of setsOf(l)){if(!(x.w>0&&x.r>0))continue;const v=e1(x),b=by[k];
+      if(!b||v>b.e||(v===b.e&&x.w>b.w))by[k]={e:v,w:x.w,r:x.r,date:l.date,mid:l.machineId,grip:l.grip||""}}}
+  return by;
+}
+const dczy=d=>{const t=new Date(d+"T12:00:00");return isNaN(t)?"":["ne","po","út","st","čt","pá","so"][t.getDay()]+" "+t.getDate()+". "+(t.getMonth()+1)+"."};
+function progView(){
+  const head=`<h1 style="margin-bottom:10px">Progres</h1><div class="tabs">${[["rec","Rekordy"],["stat","Statistiky"],["hist","Historie"]].map(([k,v])=>`<button class="tab${(S.ptab||"rec")===k?" on":""}" data-act="ptab" data-t="${k}">${v}</button>`).join("")}</div>`;
+  if(!S.me)return head+`<div class="empty"><p class="lead">Přihlas se a uvidíš svoje rekordy, váhy a historii tréninků.</p><button class="btn red" data-act="login">Přihlásit</button></div>`;
+  const L=S.myLogs.filter(l=>l.date);if(!L.length)return head+`<div class="empty"><p class="lead">Zatím tu nic není. Zapiš první výkon u stroje nebo cviku a tady uvidíš svoje rekordy a progres.</p></div>`;
+  const t=S.ptab||"rec",mOf=id=>S.machines.find(x=>x.id===id);
+  if(t==="rec"){
+    const best=bestByMachine(L),items=Object.values(best).filter(b=>mOf(b.mid));
+    const recent=[...items].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+    const row=b=>{const m=mOf(b.mid),last=lastFor(b.mid,b.grip),ls=last?setsOf(last).filter(x=>x.w>0||x.r>0):[],top=ls.reduce((a,x)=>x.w>(a?a.w:-1)?x:a,null);
+      return`<button class="prow" data-act="open" data-id="${esc(b.mid)}"><span class="pn"><b>${esc(m.name)}</b><small class="meta">${b.grip?esc(b.grip)+" · ":""}naposledy ${top?`${esc(fmt(top.w))} kg × ${esc(top.r)}`:"–"}${last?` · ${esc(daysAgo(last.date))}`:""}</small></span><span class="pv"><b>${esc(fmt(b.w))} kg × ${esc(b.r)}</b><small class="meta">≈ ${esc(fmt(b.e))} kg 1RM</small></span></button>`};
+    return head+`<section class="sec"><h2 style="margin-bottom:6px">🏆 Nejnovější rekordy</h2><div class="plist">${recent.map(b=>`<div class="prec"><span>${esc(mOf(b.mid).name)}${b.grip?` <small class="meta">${esc(b.grip)}</small>`:""}</span><b>${esc(fmt(b.w))} kg × ${esc(b.r)}</b><small class="meta">${esc(dcz(b.date))}</small></div>`).join("")}</div></section>
+     <h2 style="margin:18px 0 8px">Váhy podle partií</h2>
+     ${CATS.map(c=>{const rs=items.filter(b=>mOf(b.mid).category===c).sort((a,b)=>b.e-a.e);if(!rs.length)return"";
+       return fold("pg-"+c,`${esc(c)}`,`<div class="plist">${rs.map(row).join("")}</div>`,false,`${rs.length} · max ${esc(fmt(Math.max(...rs.map(b=>b.w))))} kg`)}).join("")}`;
+  }
+  if(t==="stat"){
+    const today=todayStr(),days=[...new Set(L.map(l=>l.date))].sort(),wkNow=wk(today),mon=today.slice(0,7);
+    const tw=L.filter(l=>wk(l.date)===wkNow),sets=a=>a.reduce((n,l)=>n+setsOf(l).filter(x=>x.r>0).length,0),vol=a=>a.reduce((n,l)=>n+setsOf(l).reduce((m,x)=>m+(x.w||0)*(x.r||0),0),0);
+    const weeks=new Set(days.map(wk));let streak=0;{const d=new Date(today+"T12:00:00");if(!weeks.has(wkNow))d.setDate(d.getDate()-7);while(weeks.has(wk(d.toISOString().slice(0,10)))){streak++;d.setDate(d.getDate()-7)}}
+    const tiles=[["Tréninky tento týden",days.filter(d=>wk(d)===wkNow).length],["Tréninky tento měsíc",days.filter(d=>d.startsWith(mon)).length],["Tréninků celkem",days.length],["Série tento týden",sets(tw)],["Objem tento týden",(v=>v>=10000?fmt(Math.round(v/100)/10)+" t":Math.round(v)+" kg")(vol(tw))],["Týdnů v řadě",streak+(streak>=4?" 🔥":"")]];
+    const W=[];{const d=new Date(today+"T12:00:00");for(let i=0;i<12;i++){const k=wk(d.toISOString().slice(0,10));W.unshift({k,n:days.filter(x=>wk(x)===k).length,lab:d.getDate()+"."+(d.getMonth()+1)+"."});d.setDate(d.getDate()-7)}}
+    const mx=Math.max(3,...W.map(w=>w.n)),bw=24,gap=6,H=110;
+    const svg=`<svg class="wchart" viewBox="0 -16 ${12*(bw+gap)} ${H+34}" role="img" aria-label="Tréninky za týden">${W.map((w,i)=>{const h=Math.round(w.n/mx*H);return`<rect x="${i*(bw+gap)}" y="${H-h}" width="${bw}" height="${Math.max(h,2)}" rx="5" class="${w.k===wkNow?"cur":""}"/>${w.n?`<text x="${i*(bw+gap)+bw/2}" y="${H-h-4}" text-anchor="middle">${w.n}</text>`:""}`}).join("")}<text x="0" y="${H+14}" class="ax">${W[0].lab}</text><text x="${12*(bw+gap)-gap}" y="${H+14}" text-anchor="end" class="ax">tento týden</text></svg>`;
+    const c30={};for(const l of L){if(l.date<new Date(Date.now()-30*864e5).toISOString().slice(0,10))continue;const m=mOf(l.machineId),c=(m&&m.category)||"Jiné";c30[c]=(c30[c]||0)+setsOf(l).filter(x=>x.r>0).length}
+    const top=Object.entries(c30).sort((a,b)=>b[1]-a[1]);
+    return head+`<div class="tiles">${tiles.map(([k,v])=>`<div class="tile"><b>${esc(String(v))}</b><small>${esc(k)}</small></div>`).join("")}</div>
+     <section class="sec"><h2 style="margin-bottom:6px">Tréninky za posledních 12 týdnů</h2>${svg}</section>
+     ${weekHtml()}
+     ${top.length?`<section class="sec"><h2 style="margin-bottom:6px">Posledních 30 dní</h2><p class="meta" style="margin:0 0 6px">Série podle partií</p><div class="week">${top.map(([c,n])=>`<div class="row"><span>${esc(c)}</span><span class="bar"><i style="width:${Math.round(n/top[0][1]*100)}%"></i></span><span class="n">${n}</span></div>`).join("")}</div></section>`:""}`;
+  }
+  const byDay={};for(const l of L)(byDay[l.date]=byDay[l.date]||[]).push(l);
+  const ds=Object.keys(byDay).sort().reverse(),n=S.histN||15;
+  return head+ds.slice(0,n).map((d,i)=>{const ls=byDay[d].sort((a,b)=>String(a.createdAt||"").localeCompare(b.createdAt||"")),ns=ls.reduce((k,l)=>k+setsOf(l).filter(x=>x.r>0).length,0),g=S.gyms.find(x=>x.id===ls[0].gymId);
+    return fold("ph-"+d,`${esc(dczy(d))}${g?` <small class="meta">${esc(g.name)}</small>`:""}`,`<div class="plist">${ls.map(l=>{const m=mOf(l.machineId);return`<button class="prow" data-act="open" data-id="${esc(l.machineId)}"><span class="pn"><b>${esc(m?m.name:"Smazaný stroj")}</b><small class="meta">${l.grip?esc(l.grip):""}</small></span><span class="pv hs">${esc(entryTxt(l))}</span></button>`}).join("")}</div>`,i===0,`${ls.length} ${ls.length===1?"cvik":ls.length<5?"cviky":"cviků"} · ${ns} sérií`)}).join("")
+   +(ds.length>n?`<button class="btn" style="width:100%" data-act="histmore">Zobrazit starší</button>`:"");
+}
 
 /* ---------- admin ---------- */
 const TBL={gyms:"gym",machines:"stroj",posts:"příspěvek",profiles:"profil",trainings:"trénink"};
@@ -1122,10 +1180,10 @@ function unread(){if(!S.me)return 0;const t=seenAt(),mine=new Set(S.posts.filter
 function render(){
   const app=$("#app");
   if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v:"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app.dataset.wk=key}}
-  else{app.dataset.wk="";app.innerHTML=S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home()}
+  else{app.dataset.wk="";app.innerHTML=S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home()}
   if(S.view==="comm"&&S.cmOk)try{localStorage.setItem(SEENK,new Date().toISOString())}catch(e){}
   const nb=S.view==="comm"?0:unread();
-  $("#barNav").innerHTML=`<button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita${nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:""}</button>${S.admin?`<button class="nb${S.view==="admin"?" on":""}" data-act="goadmin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Admin</button>`:""}`;
+  $("#barNav").innerHTML=`<button class="nb${S.view==="prog"?" on":""}" data-act="goprog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Progres</button><button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita${nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:""}</button>${S.admin?`<button class="nb${S.view==="admin"?" on":""}" data-act="goadmin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Admin</button>`:""}`;
   document.title=nb?`(${nb}) Gymapp`:"Gymapp";try{nb?navigator.setAppBadge&&navigator.setAppBadge(nb):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   $("#barRight").innerHTML=(S.me&&db?`<button class="pbtn" data-act="profile" aria-label="Můj profil">${avatar(S.me)}</button>`:(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:""));
   const sh=S.sheet,box=$("#sheet");
@@ -1188,6 +1246,9 @@ document.addEventListener("click",async e=>{
   if(a==="wzpick"){const w=S.wiz,i=w.ids.indexOf(id);if(i>=0)w.ids.splice(i,1);else w.ids.push(id);
     document.querySelectorAll("[data-act=wzpick]").forEach(b=>{const k=w.ids.indexOf(b.dataset.id);b.classList.toggle("on",k>=0);b.querySelector("b").textContent=k>=0?k+1:""});return}
   if(a==="trtoday"){const ov=ls.get("gymapp-today"),cur=ov&&ov.date===todayStr()?ov.tid:undefined;ls.set("gymapp-today",{date:todayStr(),tid:cur===id?"":id});render();return}
+  if(a==="goprog"){S.view="prog";closeSheet();scrollTo(0,0);return}
+  if(a==="ptab"){S.ptab=t.dataset.t;render();return}
+  if(a==="histmore"){S.histN=(S.histN||15)+15;render();return}
   if(a==="goadmin"){S.view="admin";closeSheet();scrollTo(0,0);adminLoad();return}
   if(a==="atab"){S.atab=t.dataset.t;render();return}
   if(a==="afilter"){S.afilter=t.dataset.id;S.atab="log";render();scrollTo(0,0);return}
