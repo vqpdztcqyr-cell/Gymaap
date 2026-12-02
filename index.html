@@ -644,6 +644,7 @@ document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-act]");if(!t)return;
   const a=t.dataset.act,id=t.dataset.id;
   if(a==="backdrop"){if(e.target===t)closeSheet();return}
+  if(!S.me&&["newgym","settings","newmachine","edit","delm","delgym"].includes(a)){S.loginMode=S.loginMode||"login";openSheet("login",null);toast("Nejdřív se přihlas nebo zaregistruj");return}
   if(a==="home"){S.view="home";S.gymId=null;ls.set("gymapp-gym",null);closeSheet()}
   if(a==="pick"){S.gymId=id;S.view="gym";S.cat="Vše";S.tab="machines";ls.set("gymapp-gym",id);render();scrollTo(0,0)}
   if(a==="cat"){S.cat=t.dataset.c;render()}
