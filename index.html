@@ -199,6 +199,21 @@ main{padding-bottom:24px}
 .fold h4{margin:10px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .ghostrow{display:flex;gap:8px;justify-content:center;margin:16px 0 4px}
 .ghostrow .btn{border-style:dashed}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:4px}
+.pd{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:1px solid var(--line);border-radius:14px;padding:12px 6px;min-width:0}
+.pd.me{border-color:var(--red)}
+.pd .md{font-size:24px;line-height:1}
+.pd .av{width:44px;height:44px;font-size:18px}
+.pd b{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd small{color:var(--mute);font-size:13px}
+.lbls{display:grid}
+.lbl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;width:100%}
+.lbl:last-child{border-bottom:0}
+.lbl .t strong{display:block;font-size:16px;line-height:1.2}
+.lbl .t small,.lbl .w small{color:var(--mute);font-size:13px;display:block}
+.lbl .w{display:flex;align-items:center;gap:8px;text-align:right}
+.lbl .w .av{width:28px;height:28px;font-size:13px}
+.lbl .w b{display:block;font-size:16px;white-space:nowrap}
 .addrow{display:flex;gap:8px;margin-bottom:14px}.addrow .btn{flex:1}
 .split.next::after{content:"Na řadě";position:absolute;top:-10px;right:14px;background:var(--sc);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px}
 .btn.sc{background:var(--sc);border-color:var(--sc);color:#fff}
@@ -448,9 +463,16 @@ function leaderView(g,ms){
   const crowns={};rows.forEach(x=>{const k=x.b[0].uid;crowns[k]=(crowns[k]||0)+1});
   const kings=Object.entries(crowns).sort((a,b)=>b[1]-a[1]).slice(0,3);
   const toggle=hideToggle();
-  if(!rows.length)return`${toggle}<div class="empty"><h2>Zatím žádné rekordy</h2><p class="lead">Otevři stroj a zapiš svůj výkon. Nejlepší série se objeví tady.</p></div>`;
-  return`${toggle}<h2 style="margin-bottom:4px">Rekordy</h2><p class="meta" style="margin:0 0 12px">Pořadí podle odhadu maxima na 1 opakování (≈). Malým písmem je série, ze které vznikl. Aktivitu napříč gymy najdeš na úvodní obrazovce.</p><h3 style="margin-bottom:8px">Nejvíc prvních míst</h3><div class="kings">${kings.map(([id,n])=>`<div class="king"><b>${n}</b><span class="who">${person(id)}</span></div>`).join("")}</div>
-   ${rows.map(x=>`<button class="lbm" data-act="open" data-id="${esc(x.m.id)}"><div class="ph">${thumb(x.m)}</div><div><h3>${esc(x.m.name)}</h3><div class="meta">${esc(gripLabel(x.g))}</div>${lbRows(x.b,u,3)}</div></button>`).join("")}`;
+  if(!rows.length)return`<div class="empty"><h2>Zatím žádné rekordy</h2><p class="lead">Zapiš výkon na stroji nebo cviku a tvoje nejlepší série se objeví tady.</p></div>${toggle}`;
+  const medal=["🥇","🥈","🥉"];
+  const podium=`<div class="podium">${kings.map(([id,n],i)=>`<div class="pd${id===S.me?" me":""}"><span class="md">${medal[i]}</span>${avatar(id)}<b>${esc(who(id))}</b><small>${n} ${n===1?"první místo":n<5?"první místa":"prvních míst"}</small></div>`).join("")}</div>`;
+  const line=x=>{const top=x.b[0],mi=x.b.findIndex(r=>r.uid===S.me);
+    return`<button class="lbl s-${splitOf(x.m.category)}" data-act="openlb" data-id="${esc(x.m.id)}"><span class="t"><strong>${esc(x.m.name)}</strong>${x.g?`<small>${esc(x.g)}</small>`:""}</span>
+      <span class="w">${avatar(top.uid)}<span><b>≈ ${esc(fmt(e1(top)))} ${esc(u)}</b><small>${esc(who(top.uid))}${mi>0?` · ty ${mi+1}.`:mi===0?" · to jsi ty":""}</small></span></span></button>`};
+  return`${podium}<p class="meta" style="margin:4px 0 14px;text-align:center">Kdo má nejvíc prvních míst. Pořadí je podle odhadu maxima na 1 opakování.</p>
+   ${SPLITS.map(sp=>{const rs=rows.filter(x=>splitOf(x.m.category)===sp.id);if(!rs.length)return"";const mine=rs.filter(x=>x.b[0].uid===S.me).length;
+     return`<div class="s-${sp.id}">${fold("b-"+sp.id,esc(sp.name),`<div class="lbls">${rs.map(line).join("")}</div>`,false,`${rs.length} ${rs.length===1?"rekord":rs.length<5?"rekordy":"rekordů"}${mine?` · tvoje ${mine}× 🥇`:""}`).replace('class="fold"','class="fold sp"')}</div>`}).join("")}
+   <div style="margin-top:18px">${toggle}</div>`;
 }
 function hideToggle(){const mine=S.prs.find(p=>p.id===S.me);return S.me&&db?`<label class="check" style="margin-bottom:16px"><input type="checkbox" id="hideMe"${mine&&mine.hidden?" checked":""}>Skrýt mě v žebříčku <small class="meta">(ostatní neuvidí tvoje rekordy ani aktivitu)</small></label>`:""}
 function activityHtml(){
@@ -842,6 +864,7 @@ document.addEventListener("click",async e=>{
   if(a==="settings"){S.view="settings";render();scrollTo(0,0)}
   if(a==="back"){S.view="gym";render();scrollTo(0,0)}
   if(a==="open")openSheet("machine",id);
+  if(a==="openlb"){S.open.lb=true;openSheet("machine",id)}
   if(a==="edit")openSheet("edit",id);
   if(a==="newmachine"){S.newKind="machine";openSheet("edit",null)}
   if(a==="newex"){S.newKind="exercise";openSheet("edit",null)}
