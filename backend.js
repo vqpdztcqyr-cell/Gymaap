@@ -1,0 +1,143 @@
+/* Gymapp: napojení na Supabase.
+   Aplikace (index.html) mluví s daty přes malé rozhraní db / assets / user.
+   Tady se to rozhraní překládá na tabulky a úložiště v Supabase. */
+(() => {
+  const cfg = window.GYMAPP_CONFIG || {};
+  if (!cfg.url || !cfg.anonKey || !window.supabase) return;
+  const sb = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  let me = null;
+  const ready = sb.auth.getSession().then(({ data }) => { me = data.session ? data.session.user.id : null; }).catch(() => {});
+
+  /* ---------- převod polí aplikace <-> sloupců v databázi ---------- */
+  const TABLES = {
+    gyms: { name: 'name', city: 'city', unit: 'unit', note: 'note', logoId: 'logo_path', logoUrl: 'logo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
+    machines: { gymId: 'gym_id', name: 'name', category: 'category', muscles: 'muscles', grips: 'grips', load: 'load', step: 'step', base: 'base', place: 'place', seat: 'seat', note: 'note', estimated: 'estimated', photoId: 'photo_path', photoUrl: 'photo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
+    logs: { machineId: 'machine_id', gymId: 'gym_id', date: 'date', grip: 'grip', sets: 'sets', drop: 'drop_set', note: 'note', createdAt: 'created_at', updatedAt: 'updated_at' },
+    plans: { name: 'name', gymId: 'gym_id', machineIds: 'machine_ids', updatedAt: 'updated_at' },
+    profiles: { nick: 'nick', bio: 'bio', photoId: 'photo_path', photoUrl: 'photo_url', hidden: 'hidden', updatedAt: 'updated_at' },
+  };
+  const toRow = (t, d) => { const m = TABLES[t], r = {}; for (const k in m) if (d[k] !== undefined) r[m[k]] = d[k] === '' && (k === 'step' || k === 'base') ? null : d[k]; return r; };
+  const fromRow = (t, r) => { const m = TABLES[t], d = {}; for (const k in m) if (r[m[k]] !== undefined && r[m[k]] !== null) d[k] = r[m[k]]; if (t === 'plans') d.type = 'plan'; for (const k of ['step', 'base']) if (d[k] != null) d[k] = Number(d[k]); return d; };
+
+  /* ---------- napodobení "kolekcí" s živým odběrem ---------- */
+  const listeners = {};            // klíč -> [fn]
+  const keyOf = (path) => {
+    if (path === 'gyms' || path === 'machines' || path === 'profiles' || path === 'prs') return path;
+    if (/^logs\/[^/]+\/entries$/.test(path)) return 'logs';
+    if (/^data\/users\/[^/]+$/.test(path)) return 'plans';
+    return null;
+  };
+  const snap = (docs) => ({ docs: docs.map(([id, data]) => ({ id, exists: true, data: () => data })), size: docs.length, empty: !docs.length, docChanges: () => [] });
+  async function fetchKey(k) {
+    if (k === 'gyms' || k === 'machines' || k === 'profiles') {
+      const { data, error } = await sb.from(k).select('*'); if (error) throw error;
+      return data.map(r => [r.id, fromRow(k, r)]);
+    }
+    if (k === 'logs' || k === 'plans') {
+      if (!me) return [];
+      const { data, error } = await sb.from(k).select('*').eq('user_id', me); if (error) throw error;
+      return data.map(r => [r.id, fromRow(k, r)]);
+    }
+    if (k === 'prs') {
+      const [rec, act, pro] = await Promise.all([sb.from('records').select('*'), sb.from('activity').select('*'), sb.from('profiles').select('id,hidden')]);
+      if (rec.error) throw rec.error;
+      const by = {};
+      const get = id => (by[id] = by[id] || { best: {}, days: [], hidden: false });
+      for (const r of rec.data) get(r.user_id).best[r.machine_id + '|' + (r.grip || '')] = { w: Number(r.w), r: r.r, e1: Number(r.e1), date: r.date, grip: r.grip || '' };
+      for (const a of (act.data || [])) get(a.user_id).days = a.days || [];
+      for (const p of (pro.data || [])) if (by[p.id]) by[p.id].hidden = !!p.hidden;
+      if (me && by[me] === undefined) { const mine = (pro.data || []).find(p => p.id === me); if (mine && mine.hidden) get(me).hidden = true; }
+      return Object.entries(by);
+    }
+    return [];
+  }
+  async function refresh(k, err) {
+    try { const docs = await fetchKey(k); (listeners[k] || []).forEach(l => l.next(snap(docs))); }
+    catch (e) { (listeners[k] || []).forEach(l => l.error && l.error({ code: 'unavailable', message: String(e.message || e) })); }
+  }
+  const refreshAll = () => Object.keys(listeners).forEach(k => refresh(k));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
+  setInterval(() => { if (!document.hidden) refreshAll(); }, 60000);
+
+  function collection(path) {
+    const k = keyOf(path);
+    return {
+      path,
+      onSnapshot(next, error) { if (!k) return () => {}; (listeners[k] = listeners[k] || []).push({ next, error }); refresh(k); return () => { listeners[k] = (listeners[k] || []).filter(l => l.next !== next); }; },
+    };
+  }
+  function doc(path) {
+    const parts = path.split('/'), id = parts[parts.length - 1], k = keyOf(parts.slice(0, -1).join('/'));
+    return {
+      id, path,
+      async get() { const docs = await fetchKey(k); const f = docs.find(d => d[0] === id); return { id, exists: !!f, data: () => f && f[1] }; },
+      async set(data) {
+        if (k === 'prs') { // z "rekordů" se ukládá jen přepínač Skrýt mě
+          const { error } = await sb.from('profiles').upsert({ id: me, hidden: !!data.hidden, updated_at: new Date().toISOString() }); if (error) throw error;
+          refresh('prs'); return;
+        }
+        const row = { id, ...toRow(k, data) };
+        if (k === 'logs' || k === 'plans') row.user_id = me;
+        const { error } = await sb.from(k).upsert(row); if (error) throw error;
+        refresh(k); if (k === 'logs' || k === 'profiles') refresh('prs');
+      },
+      async update(data) { return this.set(data); },
+      async delete() { const { error } = await sb.from(k).delete().eq('id', id); if (error) throw error; refresh(k); if (k === 'logs') refresh('prs'); },
+    };
+  }
+  const db = { collection, doc };
+
+  /* ---------- fotky ---------- */
+  const assets = {
+    async upload(blob, opt) {
+      const ext = (opt && opt.type === 'image/png') ? 'png' : 'jpg';
+      const path = me + '/' + crypto.randomUUID() + '.' + ext;
+      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: (opt && opt.type) || blob.type || 'image/jpeg', cacheControl: '31536000' });
+      if (error) throw error;
+      return { id: path, url: sb.storage.from('photos').getPublicUrl(path).data.publicUrl };
+    },
+    async delete(path) { if (!path || !me || !String(path).startsWith(me + '/')) return { deleted: false }; await sb.storage.from('photos').remove([path]); return { deleted: true }; },
+  };
+
+  /* ---------- přihlášený uživatel ---------- */
+  const user = {
+    async id() { return me; },
+    async can() { return !!me; },
+    async canEdit() { return !!me; },
+    async isOwner() { return false; },
+    async profiles() { return {}; },
+  };
+
+  window.gymBackend = {
+    sb,
+    async use(name) {
+      await ready;
+      if (name === 'db') return db;
+      if (name === 'assets') return me ? assets : null;
+      if (name === 'user') return me ? user : null;
+      return null;
+    },
+    async signIn(email, password, register, nick) {
+      if (register) {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) throw error;
+        if (!data.session) throw { message: 'confirm' };
+        me = data.session.user.id;
+        await sb.from('profiles').upsert({ id: me, nick: nick || '', updated_at: new Date().toISOString() });
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+    },
+    async signOut() { await sb.auth.signOut(); },
+    errText(e) {
+      const m = String((e && e.message) || e || '');
+      if (m === 'confirm') return 'Účet je vytvořený, ale je potřeba ho potvrdit v e-mailu.';
+      if (/Invalid login/i.test(m)) return 'Špatný e-mail nebo heslo.';
+      if (/already registered/i.test(m)) return 'Tenhle e-mail už má účet. Přihlas se.';
+      if (/Password should be/i.test(m)) return 'Heslo musí mít aspoň 6 znaků.';
+      if (/rate limit/i.test(m)) return 'Moc pokusů najednou. Zkus to za chvíli.';
+      return 'Nepovedlo se: ' + m;
+    },
+  };
+})();

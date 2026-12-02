@@ -1,0 +1,167 @@
+-- Gymapp: databáze pro Supabase
+-- Spusť celé v Supabase: SQL Editor → New query → vlož → Run.
+-- Skript jde spustit opakovaně.
+
+create extension if not exists pgcrypto;
+
+-- Profily uživatelů ---------------------------------------------------------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  nick text not null default '',
+  bio text not null default '',
+  photo_path text,
+  photo_url text,
+  hidden boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
+-- Správci (můžou mazat cizí posilovny a stroje) -----------------------------
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as
+$$ select exists(select 1 from public.admins where user_id = auth.uid()) $$;
+
+-- Posilovny a stroje (sdílené) ----------------------------------------------
+create table if not exists public.gyms (
+  id text primary key default gen_random_uuid()::text,
+  name text not null,
+  city text not null default '',
+  unit text not null default 'kg',
+  note text not null default '',
+  logo_path text,
+  logo_url text,
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.machines (
+  id text primary key default gen_random_uuid()::text,
+  gym_id text not null references public.gyms(id) on delete cascade,
+  name text not null,
+  category text not null default 'Jiné',
+  muscles text not null default '',
+  grips text[] not null default '{}',
+  load text not null default 'plates',
+  step numeric,
+  base numeric,
+  place text not null default '',
+  seat text not null default '',
+  note text not null default '',
+  estimated boolean not null default false,
+  photo_path text,
+  photo_url text,
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists machines_gym on public.machines(gym_id);
+
+-- Zápisy výkonů (soukromé) ---------------------------------------------------
+create table if not exists public.logs (
+  id text primary key default gen_random_uuid()::text,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  machine_id text not null references public.machines(id) on delete cascade,
+  gym_id text references public.gyms(id) on delete set null,
+  date date not null default current_date,
+  grip text not null default '',
+  sets jsonb not null default '[]',
+  drop_set jsonb,
+  note text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists logs_user on public.logs(user_id);
+
+-- Tréninkové dny (soukromé) --------------------------------------------------
+create table if not exists public.plans (
+  id text primary key default gen_random_uuid()::text,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  gym_id text references public.gyms(id) on delete cascade,
+  name text not null,
+  machine_ids text[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+-- Pravidla přístupu ----------------------------------------------------------
+alter table public.profiles enable row level security;
+alter table public.admins   enable row level security;
+alter table public.gyms     enable row level security;
+alter table public.machines enable row level security;
+alter table public.logs     enable row level security;
+alter table public.plans    enable row level security;
+
+drop policy if exists "profiles read" on public.profiles;
+drop policy if exists "profiles own insert" on public.profiles;
+drop policy if exists "profiles own update" on public.profiles;
+create policy "profiles read" on public.profiles for select using (true);
+create policy "profiles own insert" on public.profiles for insert to authenticated with check (id = auth.uid());
+create policy "profiles own update" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+drop policy if exists "admins self" on public.admins;
+create policy "admins self" on public.admins for select to authenticated using (user_id = auth.uid());
+
+drop policy if exists "gyms read" on public.gyms;
+drop policy if exists "gyms insert" on public.gyms;
+drop policy if exists "gyms update" on public.gyms;
+drop policy if exists "gyms delete" on public.gyms;
+create policy "gyms read" on public.gyms for select using (true);
+create policy "gyms insert" on public.gyms for insert to authenticated with check (true);
+create policy "gyms update" on public.gyms for update to authenticated using (true) with check (true);
+create policy "gyms delete" on public.gyms for delete to authenticated using (created_by = auth.uid() or public.is_admin());
+
+drop policy if exists "machines read" on public.machines;
+drop policy if exists "machines insert" on public.machines;
+drop policy if exists "machines update" on public.machines;
+drop policy if exists "machines delete" on public.machines;
+create policy "machines read" on public.machines for select using (true);
+create policy "machines insert" on public.machines for insert to authenticated with check (true);
+create policy "machines update" on public.machines for update to authenticated using (true) with check (true);
+create policy "machines delete" on public.machines for delete to authenticated using (created_by = auth.uid() or public.is_admin());
+
+drop policy if exists "logs own" on public.logs;
+create policy "logs own" on public.logs for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "plans own" on public.plans;
+create policy "plans own" on public.plans for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Žebříčky: ven jdou jen nejlepší série a dny tréninku, ne celé zápisy --------
+create or replace view public.records as
+with s as (
+  select l.user_id, l.machine_id, l.grip, l.date,
+         (x->>'w')::numeric as w, (x->>'r')::int as r
+  from public.logs l
+  cross join lateral jsonb_array_elements(
+    coalesce(l.sets, '[]'::jsonb) ||
+    case when l.drop_set is null or jsonb_typeof(l.drop_set) <> 'object' then '[]'::jsonb else jsonb_build_array(l.drop_set) end
+  ) x
+), e as (
+  select *, round((case when r = 1 then w else w * (1 + r / 30.0) end) * 2) / 2 as e1
+  from s where w > 0 and r > 0
+), rk as (
+  select *, row_number() over (partition by user_id, machine_id, grip order by e1 desc, w desc, date asc) as rn from e
+)
+select rk.user_id, rk.machine_id, rk.grip, rk.w, rk.r, rk.e1, rk.date
+from rk left join public.profiles p on p.id = rk.user_id
+where rk.rn = 1 and (coalesce(p.hidden, false) = false or rk.user_id = auth.uid());
+
+create or replace view public.activity as
+select l.user_id, array_agg(distinct l.date order by l.date) as days
+from public.logs l left join public.profiles p on p.id = l.user_id
+where l.date > current_date - 200 and (coalesce(p.hidden, false) = false or l.user_id = auth.uid())
+group by l.user_id;
+
+grant select on public.records, public.activity to anon, authenticated;
+
+-- Fotky ----------------------------------------------------------------------
+insert into storage.buckets (id, name, public) values ('photos', 'photos', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "photos upload own folder" on storage.objects;
+drop policy if exists "photos delete own folder" on storage.objects;
+create policy "photos upload own folder" on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "photos delete own folder" on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
