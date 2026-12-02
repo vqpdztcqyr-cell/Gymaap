@@ -14,7 +14,7 @@
     machines: { kind: 'kind', gymId: 'gym_id', name: 'name', category: 'category', muscles: 'muscles', grips: 'grips', load: 'load', step: 'step', base: 'base', place: 'place', seat: 'seat', note: 'note', estimated: 'estimated', photoId: 'photo_path', photoUrl: 'photo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
     logs: { machineId: 'machine_id', gymId: 'gym_id', date: 'date', grip: 'grip', sets: 'sets', drop: 'drop_set', note: 'note', createdAt: 'created_at', updatedAt: 'updated_at' },
     plans: { name: 'name', gymId: 'gym_id', machineIds: 'machine_ids', updatedAt: 'updated_at' },
-    trainings: { userId: 'user_id', gymId: 'gym_id', name: 'name', cats: 'cats', days: 'days', public: 'public', sourceId: 'source_id', createdAt: 'created_at', updatedAt: 'updated_at' },
+    trainings: { userId: 'user_id', gymId: 'gym_id', name: 'name', cats: 'cats', days: 'days', machineIds: 'machine_ids', public: 'public', sourceId: 'source_id', createdAt: 'created_at', updatedAt: 'updated_at' },
     profiles: { nick: 'nick', bio: 'bio', photoId: 'photo_path', photoUrl: 'photo_url', hidden: 'hidden', updatedAt: 'updated_at' },
   };
   const toRow = (t, d) => { const m = TABLES[t], r = {}; for (const k in m) if (d[k] !== undefined) r[m[k]] = d[k] === '' && (k === 'step' || k === 'base') ? null : d[k]; return r; };

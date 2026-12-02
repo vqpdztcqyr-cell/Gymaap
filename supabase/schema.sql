@@ -180,12 +180,14 @@ create table if not exists public.trainings (
   name text not null default '',
   cats text[] not null default '{}',      -- partie, např. {Nohy,Hýždě}
   days int[] not null default '{}',       -- dny v týdnu 1 = pondělí … 7 = neděle
+  machine_ids text[] not null default '{}', -- stroje a cviky v pořadí
   public boolean not null default false,  -- ostatní ho uvidí ve Veřejných trénincích
   source_id text,                         -- oblíbený veřejný trénink, ze kterého se propisuje název a partie
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 alter table public.trainings add column if not exists gym_id text references public.gyms(id) on delete cascade;
+alter table public.trainings add column if not exists machine_ids text[] not null default '{}';
 create index if not exists trainings_user on public.trainings(user_id);
 create index if not exists trainings_gym on public.trainings(gym_id);
 alter table public.trainings enable row level security;
