@@ -110,13 +110,7 @@ where p.kind = 'duel' and p.to_user is null and u.uid is not null;
 
 grant select on public.big3, public.user_stats, public.week_stats, public.duel_results to anon, authenticated;
 
--- Notifikace i pro komentáře a check-iny ------------------------
-do $$ begin
-  if exists (select 1 from pg_proc where proname = 'push_notify') then
-    drop trigger if exists comments_push on public.comments;
-    create trigger comments_push after insert on public.comments for each row execute function public.push_notify();
-    drop trigger if exists checkins_push on public.checkins;
-    create trigger checkins_push after insert or update on public.checkins for each row execute function public.push_notify();
-  end if;
-end $$;
+-- Notifikace chodí jen na pozvánky (viz 12-jen-pozvanky.sql), komentáře a check-iny je neposílají.
+drop trigger if exists comments_push on public.comments;
+drop trigger if exists checkins_push on public.checkins;
 grant select on public.comments, public.checkins to service_role;

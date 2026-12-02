@@ -54,6 +54,5 @@ end $$;
 revoke all on function public.push_notify() from public, anon, authenticated;
 
 drop trigger if exists posts_push on public.posts;
-create trigger posts_push after insert on public.posts for each row execute function public.push_notify();
-drop trigger if exists reactions_push on public.reactions;
-create trigger reactions_push after insert on public.reactions for each row execute function public.push_notify();
+create trigger posts_push after insert on public.posts for each row when (new.kind = 'invite') execute function public.push_notify();
+drop trigger if exists reactions_push on public.reactions; -- reakce notifikace neposílají
