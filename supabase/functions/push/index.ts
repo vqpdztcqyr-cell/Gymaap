@@ -1,4 +1,4 @@
-// Gymapp – funkce "push": rozešle notifikaci na telefony při novém příspěvku nebo reakci.
+// Gymapp – funkce "push": rozešle notifikaci na telefony (pozvánky, "Jsem v gymu", tituly týdne).
 // Volá ji databáze (trigger v 6-upozorneni.sql). Bez knihoven, jen Web Crypto.
 // V Supabase: Edge Functions → nová funkce "push" → vložit tento kód → Deploy,
 // a v jejím nastavení vypnout "Verify JWT" (ochranu dělá tajný x-hook).
@@ -161,10 +161,40 @@ Deno.serve(async (req) => {
       if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
       msg = { title: `📍 ${n} je teď v gymu`, body: gym ? `${gym} · přidáš se?` : "Přidáš se?", url: APP + "#komunita", tag: "ch-" + r.user_id };
       to = "all";
+    } else if (table === "titles_runs") {
+      // tituly minulého týdne (stejná pravidla jako v aplikaci v Komunitě)
+      const iso = (d: Date) => d.toISOString().slice(0, 10);
+      const today = new Date(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(new Date()) + "T12:00:00Z");
+      const mon = new Date(today); mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() + 6) % 7));
+      const lwD = new Date(mon); lwD.setUTCDate(lwD.getUTCDate() - 7);
+      const endD = new Date(lwD); endD.setUTCDate(endD.getUTCDate() + 6);
+      const fromD = new Date(lwD); fromD.setUTCDate(fromD.getUTCDate() - 28);
+      const lw = iso(lwD), end = iso(endD), from = iso(fromD);
+      type W = { user_id: string; week: string; days: number; sets: number; leg_sets: number };
+      const weeks = ((await db(`week_stats?select=*&week=gte.${from}`)) as W[]).map((x) => ({ ...x, week: String(x.week).slice(0, 10), days: +x.days, sets: +x.sets, leg_sets: +x.leg_sets }));
+      const profs = (await db("profiles?select=id,nick")) as { id: string; nick: string }[];
+      const nm = (id: string) => (profs.find((p) => p.id === id) || { nick: "" }).nick;
+      const last = weeks.filter((x) => x.week === lw && nm(x.user_id));
+      const lines: string[] = [];
+      const rat = [...last].sort((a, b) => b.days - a.days || b.sets - a.sets)[0];
+      if (rat && rat.days) lines.push(`🐀 Gym krysa: ${nm(rat.user_id)} (${rat.days}× v gymu)`);
+      const recs = (await db(`records?select=user_id&date=gte.${lw}&date=lte.${end}`)) as { user_id: string }[];
+      const rc: Record<string, number> = {};
+      for (const r of recs) if (nm(r.user_id)) rc[r.user_id] = (rc[r.user_id] || 0) + 1;
+      const king = Object.entries(rc).sort((a, b) => b[1] - a[1])[0];
+      if (king) lines.push(`👑 Král rekordů: ${nm(king[0])} (${king[1]})`);
+      const skip = last.filter((x) => x.days >= 2 && x.leg_sets === 0).map((x) => nm(x.user_id));
+      if (skip.length) lines.push(`🍗 Skipnul nohy: ${skip.join(", ")}`);
+      const before = new Set(weeks.filter((x) => x.week < lw && x.week >= from).map((x) => x.user_id));
+      const lazy = [...before].filter((id) => nm(id) && !last.some((x) => x.user_id === id)).map(nm);
+      if (lazy.length) lines.push(`🛌 Gaučák: ${lazy.join(", ")}`);
+      if (!lines.length) return new Response("skip");
+      msg = { title: "🏅 Tituly minulého týdne", body: lines.join("\n"), url: APP + "#komunita", tag: "titles-" + lw };
+      to = "all";
     } else return new Response("skip");
     if (Array.isArray(to) && !to.length) return new Response("skip");
 
-    const q = to === "all" ? `push_subs?user_id=neq.${author}&select=*` : `push_subs?user_id=in.(${to.join(",")})&select=*`;
+    const q = to === "all" ? (author ? `push_subs?user_id=neq.${author}&select=*` : "push_subs?select=*") : `push_subs?user_id=in.(${to.join(",")})&select=*`;
     const subs = (await db(q)) as Sub[];
     const res = await Promise.allSettled(subs.map((s) => send(cfg, s, msg)));
     return Response.json({ sent: res.map((x) => (x.status === "fulfilled" ? x.value : String(x.reason))) });

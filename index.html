@@ -1330,15 +1330,17 @@ document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#lo
 const flush=()=>{if(dirty())saveDraft();saveWo()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
 addEventListener("pagehide",flush);
+/* překreslit jen když se obsah opravdu změnil – jinak obrázky při posouvání problikávají */
+function setHtml(el,h){if(el._h===h&&el.innerHTML)return;el.innerHTML=h;el._h=h}
 function render(){
   const app=$("#app");saveWo();
-  if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v+":"+S.trOk+":"+!!gym():"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app.dataset.wk=key}}
-  else{app.dataset.wk="";app.innerHTML=S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home()}
+  if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v+":"+S.trOk+":"+!!gym():"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app._h="";app.dataset.wk=key}}
+  else{app.dataset.wk="";setHtml(app,S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home())}
   if(S.view==="comm"&&S.cmOk)try{localStorage.setItem(SEENK,new Date().toISOString())}catch(e){}
   const nb=S.view==="comm"?0:unread();
-  $("#barNav").innerHTML=`<button class="nb${S.view==="home"||S.view==="gym"?" on":""}" data-act="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Posilovny</button><button class="nb${S.view==="prog"?" on":""}" data-act="goprog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Progres</button><button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita${nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:""}</button>${S.admin?`<button class="nb${S.view==="admin"?" on":""}" data-act="goadmin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Admin</button>`:""}`;
+  setHtml($("#barNav"),`<button class="nb${S.view==="home"||S.view==="gym"?" on":""}" data-act="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Posilovny</button><button class="nb${S.view==="prog"?" on":""}" data-act="goprog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Progres</button><button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita${nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:""}</button>${S.admin?`<button class="nb${S.view==="admin"?" on":""}" data-act="goadmin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Admin</button>`:""}`);
   document.title=nb?`(${nb}) Gymapp`:"Gymapp";try{nb?navigator.setAppBadge&&navigator.setAppBadge(nb):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
-  $("#barRight").innerHTML=(S.me&&db?`<button class="pbtn" data-act="profile" aria-label="Můj profil">${avatar(S.me)}</button>`:(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:""));
+  setHtml($("#barRight"),(S.me&&db?`<button class="pbtn" data-act="profile" aria-label="Můj profil">${avatar(S.me)}</button>`:(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:"")));
   const sh=S.sheet,box=$("#sheet");
   if(!sh){box.innerHTML="";document.body.style.overflow="";return}
   const live=sh.type==="machine";
@@ -1359,7 +1361,8 @@ function render(){
   if(sh.type==="login")inner=loginForm();
   if(sh.type==="edit")inner=machineForm(sh.id?S.machines.find(x=>x.id===sh.id):null);
   if(sh.type==="newgym")inner=`<div class="top"><h2>Nová posilovna</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${gymForm(null)}`;
-  box.dataset.key=sh.key;box.innerHTML=`<div class="sheet" data-act="backdrop"><div class="in">${inner}</div></div>`;
+  if(box.dataset.key===sh.key&&box._h===inner&&box.innerHTML)return;
+  box.dataset.key=sh.key;box._h=inner;box.innerHTML=`<div class="sheet" data-act="backdrop"><div class="in">${inner}</div></div>`;
   if(keepTop)box.querySelector(".in").scrollTop=keepTop;
   document.body.style.overflow="hidden";
 }
@@ -1627,7 +1630,7 @@ document.addEventListener("submit",async e=>{
       if(file){btn.textContent="Nahrávám fotku…";const p=await storePhoto(file);const prev=old.photoId;data.photoId=p.photoId;data.photoUrl=p.photoUrl;if(prev&&prev!==p.photoId)dropPhoto(prev)}
       await put("machines",id,data);closeSheet();toast(ex?(f.dataset.id?"Cvik uložen":"Cvik přidán"):(f.dataset.id?"Stroj uložen":"Stroj přidán"));
     }
-  }catch(err){btn.classList.remove("busy");toast((err&&err.code==="offline"?"Zapisování funguje jen online":"Uložení se nepovedlo")+(err&&err.code?" ("+err.code+")":""))}
+  }catch(err){btn.classList.remove("busy");toast((err&&err.code==="offline"?"Zapisování funguje jen online":"Uložení se nepovedlo")+(err&&err.code?" ("+err.code+")":""))}finally{if(btn&&btn.isConnected)btn.classList.remove("busy")}
 });
 boot();
 }

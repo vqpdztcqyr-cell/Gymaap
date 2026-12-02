@@ -110,7 +110,6 @@ where p.kind = 'duel' and p.to_user is null and u.uid is not null;
 
 grant select on public.big3, public.user_stats, public.week_stats, public.duel_results to anon, authenticated;
 
--- Notifikace chodí jen na pozvánky (viz 12-jen-pozvanky.sql), komentáře a check-iny je neposílají.
+-- Notifikace: komentáře je neposílají (viz 12-jen-pozvanky.sql), check-iny ano (13-gym-tituly.sql).
 drop trigger if exists comments_push on public.comments;
-drop trigger if exists checkins_push on public.checkins;
 grant select on public.comments, public.checkins to service_role;
