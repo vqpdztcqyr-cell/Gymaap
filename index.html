@@ -323,6 +323,7 @@ main{padding-bottom:24px}
 .lb .r{align-items:center}
 #barRight{display:flex;gap:8px;align-items:center}
 #barNav{flex:1;display:flex;justify-content:center;gap:4px;min-width:0}
+.nb{position:relative}.bdg{position:absolute;top:0;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:18px;text-align:center}
 .nb{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:600;padding:4px 8px;border-radius:10px;min-height:44px;justify-content:center}
 .nb svg{width:22px;height:22px}
 .nb.on{color:var(--red)}
@@ -1009,11 +1010,18 @@ function machineForm(m){
    <div class="actions">${isNew?"<span></span>":`<button type="button" class="btn danger" data-act="delm" data-id="${esc(m.id)}">Smazat ${W}</button>`}<button class="btn red" type="submit">${isNew?"Přidat "+W:"Uložit"}</button></div>
   </form>`;
 }
+const SEENK="gymapp-comm-seen";
+function seenAt(){let v="";try{v=localStorage.getItem(SEENK)||""}catch(e){}if(!v){v=new Date().toISOString();try{localStorage.setItem(SEENK,v)}catch(e){}}return v}
+function unread(){if(!S.me)return 0;const t=seenAt(),mine=new Set(S.posts.filter(p=>p.userId===S.me).map(p=>p.id));
+  return S.posts.filter(p=>p.userId!==S.me&&(p.createdAt||"")>t).length+S.reacts.filter(r=>r.userId!==S.me&&mine.has(r.postId)&&(r.createdAt||"")>t).length}
 function render(){
   const app=$("#app");
   if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v:"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app.dataset.wk=key}}
   else{app.dataset.wk="";app.innerHTML=S.view==="comm"?commView():S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home()}
-  $("#barNav").innerHTML=`<button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita</button>`;
+  if(S.view==="comm"&&S.cmOk)try{localStorage.setItem(SEENK,new Date().toISOString())}catch(e){}
+  const nb=S.view==="comm"?0:unread();
+  $("#barNav").innerHTML=`<button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita${nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:""}</button>`;
+  document.title=nb?`(${nb}) Gymapp`:"Gymapp";try{nb?navigator.setAppBadge&&navigator.setAppBadge(nb):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   $("#barRight").innerHTML=(S.me&&db?`<button class="pbtn" data-act="profile" aria-label="Můj profil">${avatar(S.me)}</button>`:(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:""));
   const sh=S.sheet,box=$("#sheet");
   if(!sh){box.innerHTML="";document.body.style.overflow="";return}
