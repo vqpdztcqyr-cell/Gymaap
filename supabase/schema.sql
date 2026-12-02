@@ -39,7 +39,8 @@ create table if not exists public.gyms (
 
 create table if not exists public.machines (
   id text primary key default gen_random_uuid()::text,
-  gym_id text not null references public.gyms(id) on delete cascade,
+  kind text not null default 'machine' check (kind in ('machine','exercise')),
+  gym_id text references public.gyms(id) on delete cascade,  -- prázdné u cviků (kind = 'exercise')
   name text not null,
   category text not null default 'Jiné',
   muscles text not null default '',

@@ -157,6 +157,13 @@ main{padding-bottom:24px}
 .setrow b{font-size:15px}
 .setrow.drop b{color:var(--mute);font-weight:600;padding-left:8px}
 .setrow .btn{padding:0;width:36px;height:36px;display:grid;place-items:center}
+.exlist{display:grid;gap:8px}
+.exlist button{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:none;color:inherit;font:inherit;width:100%}
+.exlist img,.exlist .exi{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;background:var(--steel);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.exlist .t{display:flex;flex-direction:column;min-width:0;flex:1}
+.exlist .t strong{font-size:17px}
+.exlist .v{text-align:right;font-weight:600;white-space:nowrap;display:flex;flex-direction:column}
+.exlist .stg{color:var(--warn);font-weight:600}
 .setadd{display:flex;gap:8px;margin-top:2px}
 .pr-badge{background:var(--red);color:#fff;border-radius:6px;padding:0 6px;font-size:13px;font-weight:600;margin-left:6px}
 .av{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--steel);color:#fff;display:inline-grid;place-items:center;font-weight:700;font-size:14px;flex:none;overflow:hidden;vertical-align:middle}
@@ -374,7 +381,7 @@ function leaderView(g,ms){
   const kings=Object.entries(crowns).sort((a,b)=>b[1]-a[1]).slice(0,3);
   const toggle=hideToggle();
   if(!rows.length)return`${toggle}<div class="empty"><h2>Zatím žádné rekordy</h2><p class="lead">Otevři stroj a zapiš svůj výkon. Nejlepší série se objeví tady.</p></div>`;
-  return`${toggle}<h2 style="margin-bottom:4px">Rekordy u strojů</h2><p class="meta" style="margin:0 0 12px">Pořadí podle odhadu maxima na 1 opakování (≈). Malým písmem je série, ze které vznikl. Aktivitu napříč gymy najdeš na úvodní obrazovce.</p><h3 style="margin-bottom:8px">Nejvíc prvních míst</h3><div class="kings">${kings.map(([id,n])=>`<div class="king"><b>${n}</b><span class="who">${person(id)}</span></div>`).join("")}</div>
+  return`${toggle}<h2 style="margin-bottom:4px">Rekordy</h2><p class="meta" style="margin:0 0 12px">Pořadí podle odhadu maxima na 1 opakování (≈). Malým písmem je série, ze které vznikl. Aktivitu napříč gymy najdeš na úvodní obrazovce.</p><h3 style="margin-bottom:8px">Nejvíc prvních míst</h3><div class="kings">${kings.map(([id,n])=>`<div class="king"><b>${n}</b><span class="who">${person(id)}</span></div>`).join("")}</div>
    ${rows.map(x=>`<button class="lbm" data-act="open" data-id="${esc(x.m.id)}"><div class="ph">${thumb(x.m)}</div><div><h3>${esc(x.m.name)}</h3><div class="meta">${esc(gripLabel(x.g))}</div>${lbRows(x.b,u,3)}</div></button>`).join("")}`;
 }
 function hideToggle(){const mine=S.prs.find(p=>p.id===S.me);return S.me&&db?`<label class="check" style="margin-bottom:16px"><input type="checkbox" id="hideMe"${mine&&mine.hidden?" checked":""}>Skrýt mě v žebříčku <small class="meta">(ostatní neuvidí tvoje rekordy ani aktivitu)</small></label>`:""}
@@ -482,12 +489,12 @@ function plansView(g,ms){
    <button class="add" style="width:100%" data-act="newplan">+ Nový tréninkový den</button>`;
 }
 function planForm(p){
-  const g=gym(),ms=machinesOf(g.id);p=p||{name:"",machineIds:[]};
+  const g=gym(),ms=[...machinesOf(g.id),...exercises()];p=p||{name:"",machineIds:[]};
   const ord=id=>{const i=(p.machineIds||[]).indexOf(id);return i<0?"":i+1};
   return`<div class="top"><h2>${p.id?"Upravit trénink":"Nový tréninkový den"}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
   <form id="planForm" data-id="${esc(p.id||"")}">
    <label class="f">Název<input type="text" id="pl_name" required maxlength="40" value="${esc(p.name)}" placeholder="např. Kozy + ramena"></label>
-   <fieldset><legend>Stroje <small style="font-weight:400;color:var(--mute)">pořadí je podle toho, jak je odklikáš</small></legend>
+   <fieldset><legend>Stroje a cviky <small style="font-weight:400;color:var(--mute)">pořadí je podle toho, jak je odklikáš</small></legend>
    <div class="plist">${ms.map(m=>`<label><input type="checkbox" name="pl_m" value="${esc(m.id)}"${ord(m.id)?" checked":""}>${pic(m)?`<img src="${esc(pic(m))}" alt="">`:`<span class="none"></span>`}<span>${esc(m.name)}<br><small class="meta">${esc(m.category||"")}</small></span><span class="ord" data-ord="${esc(m.id)}">${ord(m.id)}</span></label>`).join("")}</div></fieldset>
    <div class="actions">${p.id?`<button type="button" class="btn danger" data-act="delplan" data-id="${esc(p.id)}">Smazat</button>`:"<span></span>"}<button class="btn red" type="submit">Uložit</button></div>
   </form>`;
@@ -522,7 +529,9 @@ function tick(){
 
 /* ---------- views ---------- */
 const gym=()=>S.gyms.find(g=>g.id===S.gymId);
-const machinesOf=id=>S.machines.filter(m=>m.gymId===id).sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs"));
+const isEx=m=>m&&m.kind==="exercise";
+const exercises=()=>S.machines.filter(isEx).sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs"));
+const machinesOf=id=>S.machines.filter(m=>!isEx(m)&&m.gymId===id).sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs"));
 const logo=g=>okUrl(g.logoUrl)?g.logoUrl:"";
 const thumb=m=>{const u=pic(m);return u?`<img src="${esc(u)}" alt="">`:`<span class="none">bez fotky</span>`};
 function banner(){
@@ -541,6 +550,17 @@ function home(){
   return`${banner()}<h1>Kde dnes cvičíš?</h1><p class="lead">Vyber posilovnu a načtou se její stroje.</p>
     <div class="gyms">${cards}${canEdit()?`<button class="add" data-act="newgym">+ Přidat posilovnu</button>`:""}</div>${weekHtml()}${activityHtml()}`;
 }
+/* cviky: volné váhy a vlastní váha, společné pro všechny posilovny */
+function exView(g){
+  const xs=exercises(),u=g.unit||"kg";
+  const used=CATS.filter(c=>xs.some(m=>m.category===c));const cur=S.ecat&&used.includes(S.ecat)?S.ecat:"Vše";
+  const shown=cur==="Vše"?xs:xs.filter(m=>m.category===cur);
+  const add=canEdit()?`<button class="btn red" data-act="newex">+ Přidat cvik</button>`:"";
+  if(!xs.length)return`<div class="empty"><h2>Zatím žádné cviky</h2><p class="lead">Cviky bez stroje, třeba s jednoručkami nebo s vlastní vahou. Jsou společné pro všechny posilovny.</p>${add}</div>`;
+  return`<div class="ghead" style="margin-top:0"><p class="meta" style="margin:0">Cviky bez stroje, společné pro všechny posilovny.</p>${add}</div>
+   <div class="chips">${["Vše",...used].map(c=>`<button class="chip${c===cur?" on":""}" data-act="ecat" data-c="${esc(c)}">${esc(c)} <b>${c==="Vše"?xs.length:xs.filter(m=>m.category===c).length}</b></button>`).join("")}</div>
+   <div class="exlist">${shown.map(m=>{const l=S.me?lastFor(m.id,null):null;return`<button data-act="open" data-id="${esc(m.id)}">${pic(m)?`<img src="${esc(pic(m))}" alt="">`:`<span class="exi">${esc((m.category||"?").slice(0,2))}</span>`}<span class="t"><strong>${esc(m.name)}</strong><small class="meta">${esc([m.category,LOADS[m.load]].filter(Boolean).join(" · "))}</small></span><span class="v">${l?esc(entryTxt(l).split(" · ")[0]||""):""}${l&&stagnating(m.id,l.grip||"")?`<small class="stg">stagnace</small>`:""}</span></button>`}).join("")}</div>`;
+}
 function gymView(){
   const g=gym();if(!g){S.view="home";return home()}
   const ms=machinesOf(g.id);
@@ -550,8 +570,8 @@ function gymView(){
   const est=ms.filter(m=>m.estimated).length;
   return`${banner()}${logo(g)?`<div class="logoband"><img src="${esc(logo(g))}" alt="Logo ${esc(g.name)}"></div>`:""}<div class="ghead"><div><h1>${esc(g.name)}</h1><div class="meta">${esc(g.city||"")}${g.city?" · ":""}${ms.length} strojů</div></div>
     ${canEdit()?`<button class="btn" data-act="settings">Nastavení gymu</button>`:""}</div>
-    <div class="tabs"><button class="tab${S.tab==="machines"?" on":""}" data-act="tab" data-t="machines">Stroje</button><button class="tab${S.tab==="plans"?" on":""}" data-act="tab" data-t="plans">Trénink</button><button class="tab${S.tab==="board"?" on":""}" data-act="tab" data-t="board">Žebříček</button></div>
-    ${S.tab==="plans"?plansView(g,ms):S.tab==="board"?leaderView(g,ms):`${est?`<div class="note">${est} ${est===1?"stroj má":"strojů má"} kategorii odhadnutou z fotky. Klepni na stroj a oprav ji, pokud nesedí.</div>`:""}
+    <div class="tabs"><button class="tab${S.tab==="machines"?" on":""}" data-act="tab" data-t="machines">Stroje</button><button class="tab${S.tab==="ex"?" on":""}" data-act="tab" data-t="ex">Cviky</button><button class="tab${S.tab==="plans"?" on":""}" data-act="tab" data-t="plans">Trénink</button><button class="tab${S.tab==="board"?" on":""}" data-act="tab" data-t="board">Žebříček</button></div>
+    ${S.tab==="ex"?exView(g):S.tab==="plans"?plansView(g,ms):S.tab==="board"?leaderView(g,[...ms,...exercises()]):`${est?`<div class="note">${est} ${est===1?"stroj má":"strojů má"} kategorii odhadnutou z fotky. Klepni na stroj a oprav ji, pokud nesedí.</div>`:""}
     ${ms.length?`<div class="chips">${["Vše",...used].map(c=>`<button class="chip${c===S.cat?" on":""}" data-act="cat" data-c="${esc(c)}">${esc(c)} <b>${c==="Vše"?ms.length:ms.filter(m=>m.category===c).length}</b></button>`).join("")}</div>
     <div class="grid">${shown.map(m=>`<button class="card" data-act="open" data-id="${esc(m.id)}">
       <div class="ph">${thumb(m)}<span class="cat">${esc(m.category||"Jiné")}</span>${m.estimated?`<span class="est">odhad</span>`:""}${(()=>{const l=lastFor(m.id,null);return l&&stagnating(m.id,l.grip||"")?`<span class="est" style="top:auto;bottom:8px">stagnace</span>`:""})()}</div>
@@ -590,16 +610,17 @@ function machineSheet(m){
    <dt>Zátěž</dt><dd>${esc(LOADS[m.load]||"—")}${m.step?` · krok ${esc(m.step)} ${esc(u)}`:""}${m.base?` · prázdný ${esc(m.base)} ${esc(u)}`:""}</dd>
    ${m.seat?`<dt>Nastavení</dt><dd>${esc(m.seat)}</dd>`:""}
    ${m.place?`<dt>Umístění</dt><dd>${esc(m.place)}</dd>`:""}
-   ${m.note?`<dt>Poznámka</dt><dd>${esc(m.note)}</dd>`:""}</dl>
+   ${m.note&&!isEx(m)?`<dt>Poznámka</dt><dd>${esc(m.note)}</dd>`:""}</dl>
+   ${m.note&&isEx(m)?`<section style="margin-bottom:18px"><h3>Postup</h3><p style="white-space:pre-line;margin:6px 0 0">${esc(m.note)}</p></section>`:""}
    ${S.me?`<button class="btn red" style="width:100%;margin-bottom:18px" data-act="log" data-id="${esc(m.id)}">+ Zapsat výkon</button>`:`<button class="btn red" style="width:100%;margin-bottom:18px" data-act="login">Přihlas se a zapisuj výkony</button>`}
    ${S.me?progressHtml(m,u):""}
    ${(()=>{const gs=gripsOf(m.id);return gs.length?`<section style="margin-bottom:18px"><h3>Žebříček</h3>${gs.map(g=>`<div class="meta" style="margin-top:8px;font-weight:600">${esc(gripLabel(g))}</div>${lbRows(board(m.id,g),u,10)}`).join("")}</section>`:""})()}
    ${(()=>{const h=S.myLogs.filter(l=>l.machineId===m.id).sort((a,b)=>String(b.date+b.createdAt).localeCompare(a.date+a.createdAt)).slice(0,10);
      return h.length?`<section style="margin-bottom:18px"><h3>Moje zápisy</h3><p class="meta" style="margin:0 0 4px">Klepnutím zápis upravíš nebo smažeš.</p><div class="hist">${h.map(l=>`<button data-act="editlog" data-id="${esc(l.id)}"><strong>${esc(entryTxt(l))}</strong><span>${esc(l.grip?l.grip+" · ":"")}${esc(dcz(l.date))}</span></button>`).join("")}</div></section>`:""})()}
-   <details class="nfc"><summary>NFC štítek a QR kód pro tento stroj</summary>
+   ${isEx(m)?"":`<details class="nfc"><summary>NFC štítek a QR kód pro tento stroj</summary>
    <p class="meta">Tenhle odkaz zapiš na NFC nálepku (třeba aplikací NFC Tools) nebo vytiskni QR kód a nalep ho na stroj. Když k němu přiložíš iPhone nebo ho vyfotíš, otevře se rovnou tenhle stroj.</p>
    <div class="linkrow"><code>${esc(machineLink(m))}</code><button class="btn sm" data-act="copy" data-v="${esc(machineLink(m))}">Kopírovat</button></div>
-   ${qrSvg(machineLink(m))}</details>`;
+   ${qrSvg(machineLink(m))}</details>`}`;
 }
 function machineLink(m){return APP_URL+"#m-"+m.id}
 function qrSvg(t){
@@ -614,26 +635,27 @@ function applyHash(){
   S.pending=null;S.gymId=m.gymId;S.view="gym";S.cat="Vše";ls.set("gymapp-gym",m.gymId);openSheet("machine",m.id);
 }
 function machineForm(m){
-  const isNew=!m;m=m||{category:"",grips:[],load:"plates",estimated:false};
+  const isNew=!m,ex=m?isEx(m):S.newKind==="exercise";m=m||{category:"",grips:[],load:ex?"free":"plates",estimated:false};
+  const W=ex?"cvik":"stroj";
   const g=gym(),u=(g&&g.unit)||"kg";
   const grips=[...new Set([...GRIPS,...(m.grips||[])])];
-  return`<div class="top"><h2>${isNew?"Nový stroj":"Upravit stroj"}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
-  <form id="mForm" data-id="${esc(m.id||"")}">
+  return`<div class="top"><h2>${isNew?(ex?"Nový cvik":"Nový stroj"):(ex?"Upravit cvik":"Upravit stroj")}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+  <form id="mForm" data-id="${esc(m.id||"")}" data-kind="${ex?"exercise":"machine"}">
    <div class="photo"><div class="ph" id="m_prev">${thumb(m)}</div>
-     <label class="f">Fotka stroje<input type="file" id="m_photo" accept="image/*"><small>Vyfoť stroj z boku, ať je vidět sedačka i úchopy.</small></label></div>
-   <label class="f">Název<input type="text" id="m_name" required value="${esc(m.name)}" placeholder="např. Tlak na ramena"></label>
+     <label class="f">${ex?"Fotka nebo obrázek cviku":"Fotka stroje"}<input type="file" id="m_photo" accept="image/*"><small>${ex?"Nepovinné. Třeba fotka, jak cvik vypadá.":"Vyfoť stroj z boku, ať je vidět sedačka i úchopy."}</small></label></div>
+   <label class="f">Název<input type="text" id="m_name" required value="${esc(m.name)}" placeholder="${ex?"např. Bicepsový zdvih s jednoručkami":"např. Tlak na ramena"}"></label>
    <fieldset><legend>Kategorie *</legend><div class="wrapchips">${CATS.map(c=>`<label class="chip"><input type="radio" name="m_cat" value="${esc(c)}"${m.category===c?" checked":""} required>${esc(c)}</label>`).join("")}</div></fieldset>
    <label class="f">Další svaly <small>nepovinné, např. triceps, přední ramena</small><input type="text" id="m_muscles" value="${esc(m.muscles)}"></label>
    <fieldset><legend>Druh úchopu <small style="font-weight:400;color:var(--mute)">můžeš vybrat víc</small></legend><div class="wrapchips" id="gripBox">${grips.map(c=>`<label class="chip"><input type="checkbox" name="m_grip" value="${esc(c)}"${(m.grips||[]).includes(c)?" checked":""}>${esc(c)}</label>`).join("")}</div>
      <div class="row2"><input type="text" id="m_newgrip" placeholder="Jiný úchop…"><button type="button" class="btn" data-act="addgrip">Přidat úchop</button></div></fieldset>
    <div class="row2"><label class="f">Typ zátěže<select id="m_load">${Object.entries(LOADS).map(([k,v])=>`<option value="${k}"${m.load===k?" selected":""}>${v}</option>`).join("")}</select></label>
    <label class="f">Krok váhy (${esc(u)})<input type="number" id="m_step" step="0.25" min="0" inputmode="decimal" value="${esc(m.step)}" placeholder="2,5"></label></div>
-   <div class="row2"><label class="f">Váha prázdného stroje (${esc(u)})<input type="number" id="m_base" step="0.5" min="0" inputmode="decimal" value="${esc(m.base)}"></label>
+   ${ex?"":`<div class="row2"><label class="f">Váha prázdného stroje (${esc(u)})<input type="number" id="m_base" step="0.5" min="0" inputmode="decimal" value="${esc(m.base)}"></label>
    <label class="f">Umístění / číslo<input type="text" id="m_place" value="${esc(m.place)}" placeholder="u okna, č. 12"></label></div>
-   <label class="f">Nastavení sedadla a opěrek<input type="text" id="m_seat" value="${esc(m.seat)}" placeholder="sedák 4, opěrka 2"></label>
-   <label class="f">Poznámka<textarea id="m_note">${esc(m.note)}</textarea></label>
-   <label class="check"><input type="checkbox" id="m_est"${m.estimated?" checked":""}>Název nebo kategorie je jen odhad</label>
-   <div class="actions">${isNew?"<span></span>":`<button type="button" class="btn danger" data-act="delm" data-id="${esc(m.id)}">Smazat stroj</button>`}<button class="btn red" type="submit">${isNew?"Přidat stroj":"Uložit"}</button></div>
+   <label class="f">Nastavení sedadla a opěrek<input type="text" id="m_seat" value="${esc(m.seat)}" placeholder="sedák 4, opěrka 2"></label>`}
+   <label class="f">${ex?"Postup a technika":"Poznámka"}<textarea id="m_note"${ex?' rows="5" placeholder="Jak cvik správně provést, na co si dát pozor…"':""}>${esc(m.note)}</textarea></label>
+   ${ex?"":`<label class="check"><input type="checkbox" id="m_est"${m.estimated?" checked":""}>Název nebo kategorie je jen odhad</label>`}
+   <div class="actions">${isNew?"<span></span>":`<button type="button" class="btn danger" data-act="delm" data-id="${esc(m.id)}">Smazat ${W}</button>`}<button class="btn red" type="submit">${isNew?"Přidat "+W:"Uložit"}</button></div>
   </form>`;
 }
 function render(){
@@ -666,7 +688,7 @@ document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-act]");if(!t)return;
   const a=t.dataset.act,id=t.dataset.id;
   if(a==="backdrop"){if(e.target===t)closeSheet();return}
-  if(!S.me&&["newgym","settings","newmachine","edit","delm","delgym"].includes(a)){S.loginMode=S.loginMode||"login";openSheet("login",null);toast("Nejdřív se přihlas nebo zaregistruj");return}
+  if(!S.me&&["newgym","settings","newmachine","newex","edit","delm","delgym"].includes(a)){S.loginMode=S.loginMode||"login";openSheet("login",null);toast("Nejdřív se přihlas nebo zaregistruj");return}
   if(a==="home"){S.view="home";S.gymId=null;ls.set("gymapp-gym",null);closeSheet()}
   if(a==="pick"){S.gymId=id;S.view="gym";S.cat="Vše";S.tab="machines";ls.set("gymapp-gym",id);render();scrollTo(0,0)}
   if(a==="cat"){S.cat=t.dataset.c;render()}
@@ -706,7 +728,9 @@ document.addEventListener("click",async e=>{
   if(a==="back"){S.view="gym";render();scrollTo(0,0)}
   if(a==="open")openSheet("machine",id);
   if(a==="edit")openSheet("edit",id);
-  if(a==="newmachine")openSheet("edit",null);
+  if(a==="newmachine"){S.newKind="machine";openSheet("edit",null)}
+  if(a==="newex"){S.newKind="exercise";openSheet("edit",null)}
+  if(a==="ecat"){S.ecat=t.dataset.c;render()}
   if(a==="newgym")openSheet("newgym",null);
   if(a==="close")closeSheet();
   if(a==="copy"){try{await navigator.clipboard.writeText(t.dataset.v);toast("Odkaz zkopírován")}catch(err){toast("Kopírování nejde, označ odkaz ručně")}}
@@ -778,7 +802,7 @@ document.addEventListener("submit",async e=>{
       const sets=readSets(),drop=null;
       if(!sets.length){btn.classList.remove("busy");toast("Vyplň aspoň jednu sérii");return}
       const id=eid||uid();
-      const entry={...(old||{}),machineId:mid,gymId:m.gymId,date:$("#l_date").value,grip:(f.querySelector("input[name=l_grip]:checked")||{}).value||"",sets,drop,note:$("#l_note").value.trim(),createdAt:(old&&old.createdAt)||new Date().toISOString(),updatedAt:new Date().toISOString()};
+      const entry={...(old||{}),machineId:mid,gymId:m.gymId||S.gymId||null,date:$("#l_date").value,grip:(f.querySelector("input[name=l_grip]:checked")||{}).value||"",sets,drop,note:$("#l_note").value.trim(),createdAt:(old&&old.createdAt)||new Date().toISOString(),updatedAt:new Date().toISOString()};
       delete entry.id;
       await db.doc("logs/"+S.me+"/entries/"+id).set(entry);
       if(entry.grip&&canEdit()&&!(m.grips||[]).includes(entry.grip)){const md={...m,grips:[...(m.grips||[]),entry.grip],updatedAt:entry.updatedAt};delete md.id;put("machines",m.id,md).catch(()=>{})}
@@ -793,14 +817,14 @@ document.addEventListener("submit",async e=>{
     if(f.id==="mForm"){
       const id=f.dataset.id||uid(),old=S.machines.find(m=>m.id===id)||{};
       const cat=f.querySelector("input[name=m_cat]:checked");
-      const num=v=>v===""?null:Number(v);
-      const data={...old,gymId:old.gymId||S.gymId,name:$("#m_name").value.trim(),category:cat?cat.value:"Jiné",muscles:$("#m_muscles").value.trim(),
-        grips:[...f.querySelectorAll("input[name=m_grip]:checked")].map(i=>i.value),load:$("#m_load").value,step:num($("#m_step").value),base:num($("#m_base").value),
-        place:$("#m_place").value.trim(),seat:$("#m_seat").value.trim(),note:$("#m_note").value.trim(),estimated:$("#m_est").checked,updatedAt:new Date().toISOString()};
-      delete data.id;if(!old.createdAt)data.createdAt=data.updatedAt;
+      const num=v=>v===""?null:Number(v),ex=f.dataset.kind==="exercise",val=sel=>{const el=$(sel);return el?el.value.trim():""};
+      const data={...old,gymId:ex?null:(old.gymId||S.gymId),name:$("#m_name").value.trim(),category:cat?cat.value:"Jiné",muscles:$("#m_muscles").value.trim(),
+        grips:[...f.querySelectorAll("input[name=m_grip]:checked")].map(i=>i.value),load:$("#m_load").value,step:num($("#m_step").value),base:ex?null:num(val("#m_base")),
+        place:val("#m_place"),seat:val("#m_seat"),note:$("#m_note").value.trim(),estimated:!ex&&!!($("#m_est")&&$("#m_est").checked),updatedAt:new Date().toISOString()};
+      delete data.id;if(!old.createdAt)data.createdAt=data.updatedAt;if(ex)data.kind="exercise";
       const file=$("#m_photo").files&&$("#m_photo").files[0];
       if(file){btn.textContent="Nahrávám fotku…";const p=await storePhoto(file);const prev=old.photoId;data.photoId=p.photoId;data.photoUrl=p.photoUrl;if(prev&&prev!==p.photoId)dropPhoto(prev)}
-      await put("machines",id,data);closeSheet();toast(f.dataset.id?"Stroj uložen":"Stroj přidán");
+      await put("machines",id,data);closeSheet();toast(ex?(f.dataset.id?"Cvik uložen":"Cvik přidán"):(f.dataset.id?"Stroj uložen":"Stroj přidán"));
     }
   }catch(err){btn.classList.remove("busy");toast((err&&err.code==="offline"?"Zapisování funguje jen online":"Uložení se nepovedlo")+(err&&err.code?" ("+err.code+")":""))}
 });
