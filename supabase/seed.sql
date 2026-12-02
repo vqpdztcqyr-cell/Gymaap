@@ -2,7 +2,7 @@
 -- Spusť po schema.sql. Jde spustit opakovaně.
 
 insert into public.gyms (id,name,city,unit,note,logo_url) values ('bodyflex','BodyFlex Fitness','Pardubice','kg','','img/gyms/bodyflex.png') on conflict (id) do nothing;
-insert into public.gyms (id,name,city,unit,note,logo_url) values ('iron-gym-chlumec','Iron Gym','Chlumec nad Cidlinou','kg','',null) on conflict (id) do nothing;
+insert into public.gyms (id,name,city,unit,note,logo_url) values ('iron-gym-chlumec','Iron Gym','Chlumec nad Cidlinou','kg','','img/gyms/iron-gym.png') on conflict (id) do nothing;
 insert into public.machines (id,gym_id,name,category,muscles,grips,load,step,base,place,seat,note,estimated,photo_url) values ('bf-01','bodyflex','Tlak na ramena (kotouče)','Ramena','triceps',array['Neutrální']::text[],'plates',null,null,'','','',true,'img/machines/bf-01.jpg') on conflict (id) do nothing;
 insert into public.machines (id,gym_id,name,category,muscles,grips,load,step,base,place,seat,note,estimated,photo_url) values ('bf-02','bodyflex','Tlak na ramena vsedě','Ramena','triceps',array['Úzký','Široký']::text[],'plates',null,null,'','','',true,'img/machines/bf-02.jpg') on conflict (id) do nothing;
 insert into public.machines (id,gym_id,name,category,muscles,grips,load,step,base,place,seat,note,estimated,photo_url) values ('bf-03','bodyflex','Legpress','Nohy','Nohy','{}'::text[],'plates',20,null,'','','Jebka',true,'img/machines/bf-03.jpg') on conflict (id) do nothing;
