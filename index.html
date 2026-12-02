@@ -996,7 +996,7 @@ function postCard(p){
   const [ic,lab]=PKINDS[p.kind]||["",""],own=p.userId===S.me,g=S.gyms.find(x=>x.id===p.gymId),m=S.machines.find(x=>x.id===p.machineId);
   const img=(u,c)=>okUrl(u)?`<img src="${esc(u)}" alt="" loading="lazy"${c?` class="${c}"`:""}>`:"";
   let body="";
-  if(p.kind==="invite")body=`<div class="pinv"><b>${esc(g?g.name:"Posilovna")}</b>${p.whenAt?`<span>${esc(whenTxt(p.whenAt))}</span>`:""}${p.toUser?`<small class="meta">jen pro ${esc(p.toUser===S.me?"tebe":who(p.toUser))}</small>`:""}</div>`;
+  if(p.kind==="invite")body=`<div class="pinv"><b>${esc(g?g.name:"Posilovna")}</b>${p.whenAt?`<span>${esc(whenTxt(p.whenAt))}</span>`:""}${p.toUser?`<small class="meta">🔒 soukromé · vidíte jen ${esc(p.toUser===S.me?"ty a "+who(p.userId):"ty a "+who(p.toUser))}</small>`:""}</div>`;
   if(p.kind==="pr"&&p.extra)body=`<div class="ppr"><b>${esc(m?m.name:p.extra.name||"")}</b><span>${esc(fmt(p.extra.w))} kg × ${esc(p.extra.r)}${p.extra.grip?` · ${esc(p.extra.grip.toLowerCase())}`:""}</span><small class="meta">≈ ${esc(fmt(e1(p.extra)))} kg na 1 opakování</small></div>`;
   if(p.kind==="challenge")body=`<div class="pch">${esc(p.text)}</div>`;
   if(p.kind==="beforeafter")body=`<div class="pba"><figure>${img(p.photoUrl)}<figcaption>Před</figcaption></figure><figure>${img(p.photo2Url)}<figcaption>Po</figcaption></figure></div>`;
@@ -1021,9 +1021,12 @@ function commView(){
   }
   const now=Date.now()-6*3600e3;
   const forMe=S.posts.filter(p=>p.kind==="invite"&&p.toUser===S.me&&(!p.whenAt||new Date(p.whenAt)>now));
-  const feed=S.posts.filter(p=>!forMe.includes(p));
+  const sent=S.posts.filter(p=>p.toUser&&p.userId===S.me&&(!p.whenAt||new Date(p.whenAt)>now));
+  const feed=S.posts.filter(p=>!p.toUser);
   return head+`${S.banned?`<div class="note">Tvůj účet je zablokovaný správcem. Můžeš si zapisovat cvičení, ale nemůžeš přidávat příspěvky ani upravovat stroje.</div>`:S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="newpost">+ Přidat příspěvek</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a přidej příspěvek</button>`}
-   ${forMe.length?`<h3 style="margin:4px 0 8px">Pozvánky pro tebe</h3>${forMe.map(postCard).join("")}<h3 style="margin:18px 0 8px">Všechny příspěvky</h3>`:""}
+   ${forMe.length?`<h3 style="margin:4px 0 8px">🔒 Pozvánky pro tebe</h3>${forMe.map(postCard).join("")}`:""}
+   ${sent.length?fold("sentinv",`🔒 Moje soukromé pozvánky`,sent.map(postCard).join(""),false,`${sent.length}`):""}
+   ${forMe.length||sent.length?`<h3 style="margin:18px 0 8px">Všechny příspěvky</h3>`:""}
    ${feed.length?feed.map(postCard).join(""):`<div class="empty"><h2>Zatím je tu ticho</h2><p class="lead">Pozvi ostatní na trénink, sdílej rekord nebo vyhlas výzvu týdne.</p></div>`}`;
 }
 function newPostSheet(){
@@ -1378,7 +1381,7 @@ document.addEventListener("submit",async e=>{
         data.machineId=mid;data.gymId=m&&m.gymId||null;data.extra={w:v.w,r:v.r,grip:gr||"",date:v.date,name:m?m.name:""}}
       for(const [inp,key] of [["#po_f1","photo"],["#po_f2","photo2"]]){const el=$(inp),fl=el&&el.files&&el.files[0];if(fl){btn.textContent="Nahrávám fotku…";const ph=await storePhoto(fl);data[key+"Id"]=ph.photoId;data[key+"Url"]=ph.photoUrl}}
       const id=uid();await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me});
-      closeSheet();S.view="comm";S.ctab="feed";render();scrollTo(0,0);toast(k==="invite"?"Pozvánka odeslána":"Zveřejněno");return;
+      if(data.toUser)S.open.sentinv=true;closeSheet();S.view="comm";S.ctab="feed";render();scrollTo(0,0);toast(k==="invite"?"Pozvánka odeslána":"Zveřejněno");return;
     }
     if(f.id==="wizForm"){
       const w=S.wiz;wizRead();btn.classList.remove("busy");
