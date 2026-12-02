@@ -418,6 +418,7 @@ async function del(coll,id){
 function goLocal(){S.mode="local";local.load();render();applyHash()}
 async function boot(){
   S.gymId=ls.get("gymapp-gym");if(S.gymId)S.view="gym";
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(()=>pushCheck()).catch(()=>{});
   readHash();addEventListener("hashchange",()=>{readHash();applyHash()});
   render();
   const C=window.gymBackend;
@@ -475,11 +476,47 @@ function profileForm(){
    <label class="f">Jméno nebo přezdívka<input type="text" id="p_nick" maxlength="30" value="${esc(p.nick)}" placeholder="Tvoje jméno" required></label>
    <label class="f">Popisek <small>ukáže se pod jménem v žebříčku</small><input type="text" id="p_bio" maxlength="60" value="${esc(p.bio)}" placeholder="např. Iron Gym, cíl 100 kg na bench"></label>
    <div class="f"><span>Pauza po zapsání série</span><div class="rest" style="margin-top:6px">${[60,90,120,180].map(v=>`<button type="button" class="chip${S.restSec===v?" on":""}" data-act="rest" data-v="${v}">${v} s</button>`).join("")}</div></div>
+   <div class="f"><span>Upozornění na telefon</span><div id="pushBox" style="margin-top:6px">${pushHtml()}</div></div>
    <div class="actions"><button type="button" class="btn" data-act="logout">Odhlásit</button><button class="btn red" type="submit">Uložit profil</button></div>
    <p class="meta">Profil vidí všichni, kdo aplikaci používají.</p>
   </form>`;
 }
 const canEdit=()=>S.canWrite!==false;
+
+/* ---------- push notifikace ---------- */
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const pushOk=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+function pushHtml(){
+  const cfg=window.GYMAPP_CONFIG||{};
+  if(!pushOk()||!cfg.vapidPublic)return isIOS&&!standalone()?`<p class="meta" style="margin:0">Na iPhonu nejdřív přidej Gymapp na plochu: v Safari klikni na Sdílet → <b>Přidat na plochu</b> a otevři ho z ikony. Pak tu půjdou zapnout upozornění.</p>`:`<p class="meta" style="margin:0">Tenhle prohlížeč upozornění neumí.</p>`;
+  if(Notification.permission==="denied")return`<p class="meta" style="margin:0">Upozornění máš zakázaná. Povol je v Nastavení telefonu → Oznámení → Gymapp.</p>`;
+  if(S.pushOn)return`<div class="rest"><span>🔔 Zapnuto na tomhle telefonu</span><button type="button" class="btn sm" data-act="pushoff">Vypnout</button></div>`;
+  return`<button type="button" class="btn red" data-act="pushon">🔔 Zapnout upozornění</button><p class="meta" style="margin:6px 0 0">Přijde ti zpráva, když tě někdo pozve na trénink, přidá příspěvek nebo zareaguje na tvůj.</p>`;
+}
+function pushBox(){const b=$("#pushBox");if(b)b.innerHTML=pushHtml()}
+async function pushCheck(){if(!pushOk())return;try{const r=await navigator.serviceWorker.getRegistration();const sub=r&&await r.pushManager.getSubscription();S.pushOn=!!sub}catch(e){}pushBox()}
+const b64u=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");const b=atob(s+"===".slice((s.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function subId(ep){const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ep));return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function pushOn(){
+  const perm=await Notification.requestPermission();
+  if(perm!=="granted"){toast("Upozornění nejsou povolená");pushBox();return}
+  try{
+    const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(window.GYMAPP_CONFIG.vapidPublic)});
+    const j=sub.toJSON();
+    const {error}=await window.gymBackend.sb.from("push_subs").upsert({id:await subId(j.endpoint),endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth});
+    if(error){await sub.unsubscribe().catch(()=>{});throw error}
+    S.pushOn=true;toast("Upozornění zapnutá 🔔");
+  }catch(e){console.error(e);toast(/push_subs/.test(String(e&&e.message))?"V databázi chybí 6-upozorneni.sql":"Upozornění se nepovedlo zapnout")}
+  pushBox();
+}
+async function pushOff(){
+  try{const r=await navigator.serviceWorker.getRegistration();const sub=r&&await r.pushManager.getSubscription();
+    if(sub){await window.gymBackend.sb.from("push_subs").delete().eq("id",await subId(sub.endpoint));await sub.unsubscribe()}}catch(e){console.error(e)}
+  S.pushOn=false;toast("Upozornění vypnutá");pushBox();
+}
 
 /* ---------- photo: shrink, then upload ---------- */
 async function shrink(file,png){
@@ -981,7 +1018,7 @@ function qrSvg(t){
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c+2} ${r+2}h1v1h-1z`;
     return`<svg class="qr" viewBox="0 0 ${n+4} ${n+4}" role="img" aria-label="QR kód stroje"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#000"/></svg>`}catch(e){return""}
 }
-function readHash(){const h=location.hash.slice(1);S.pending=/^m-[\w-]+$/.test(h)?h.slice(2):null}
+function readHash(){const h=location.hash.slice(1);if(h==="komunita"){S.view="comm";history.replaceState(null,"",location.pathname+location.search);render&&S.mode!=="loading"&&render()}S.pending=/^m-[\w-]+$/.test(h)?h.slice(2):null}
 function applyHash(){
   if(!S.pending)return;const m=S.machines.find(x=>x.id===S.pending);if(!m)return;
   S.pending=null;S.gymId=m.gymId;S.view="gym";S.cat="Vše";ls.set("gymapp-gym",m.gymId);openSheet("machine",m.id);
@@ -1082,6 +1119,8 @@ document.addEventListener("click",async e=>{
   if(a==="wzpick"){const w=S.wiz,i=w.ids.indexOf(id);if(i>=0)w.ids.splice(i,1);else w.ids.push(id);
     document.querySelectorAll("[data-act=wzpick]").forEach(b=>{const k=w.ids.indexOf(b.dataset.id);b.classList.toggle("on",k>=0);b.querySelector("b").textContent=k>=0?k+1:""});return}
   if(a==="trtoday"){const ov=ls.get("gymapp-today"),cur=ov&&ov.date===todayStr()?ov.tid:undefined;ls.set("gymapp-today",{date:todayStr(),tid:cur===id?"":id});render();return}
+  if(a==="pushon"){pushOn();return}
+  if(a==="pushoff"){pushOff();return}
   if(a==="gocomm"){S.view="comm";closeSheet();scrollTo(0,0);return}
   if(a==="ctab"){S.ctab=t.dataset.t;render();return}
   if(a==="newpost"){S.inviteTo="";openSheet("newpost",null);return}

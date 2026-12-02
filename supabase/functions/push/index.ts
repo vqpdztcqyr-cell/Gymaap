@@ -1,0 +1,148 @@
+// Gymapp – funkce "push": rozešle notifikaci na telefony při novém příspěvku nebo reakci.
+// Volá ji databáze (trigger v 6-upozorneni.sql). Bez knihoven, jen Web Crypto.
+// V Supabase: Edge Functions → nová funkce "push" → vložit tento kód → Deploy,
+// a v jejím nastavení vypnout "Verify JWT" (ochranu dělá tajný x-hook).
+
+const SB_URL = Deno.env.get("SUPABASE_URL")!;
+const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const APP = "https://vqpdztcqyr-cell.github.io/Gymaap/";
+
+const enc = new TextEncoder();
+const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s: string) => {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(s + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+};
+const cat = (...a: Uint8Array[]) => {
+  const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0));
+  let i = 0;
+  for (const x of a) { o.set(x, i); i += x.length; }
+  return o;
+};
+async function hmac(key: Uint8Array, data: Uint8Array) {
+  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, data));
+}
+
+async function db(path: string, init: RequestInit = {}) {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    ...init,
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", ...(init.headers || {}) },
+  });
+  if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`);
+  return r.status === 204 ? null : r.json();
+}
+
+// --- VAPID podpis (JWT ES256) ---
+async function vapidAuth(endpoint: string, pub: string, priv: string, subject: string) {
+  const p = unb64u(pub);
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    { kty: "EC", crv: "P-256", d: priv, x: b64u(p.slice(1, 33)), y: b64u(p.slice(33, 65)), ext: true },
+    { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"],
+  );
+  const head = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const body = b64u(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: subject })));
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(`${head}.${body}`)));
+  return `vapid t=${head}.${body}.${b64u(sig)}, k=${pub}`;
+}
+
+// --- šifrování zprávy (RFC 8291, aes128gcm) ---
+export async function encrypt(payload: Uint8Array, p256dh: string, authSecret: string) {
+  const ua = unb64u(p256dh), auth = unb64u(authSecret);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const as = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const prkKey = await hmac(auth, shared);
+  const ikm = await hmac(prkKey, cat(enc.encode("WebPush: info\0"), ua, as, new Uint8Array([1])));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmac(salt, ikm);
+  const cek = (await hmac(prk, cat(enc.encode("Content-Encoding: aes128gcm\0"), new Uint8Array([1])))).slice(0, 16);
+  const nonce = (await hmac(prk, cat(enc.encode("Content-Encoding: nonce\0"), new Uint8Array([1])))).slice(0, 12);
+  const k = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, cat(payload, new Uint8Array([2]))));
+  const rs = new Uint8Array([0, 0, 16, 0]); // 4096
+  return cat(salt, rs, new Uint8Array([as.length]), as, ct);
+}
+
+type Cfg = { vapid_public: string; vapid_private: string; hook_secret: string; subject: string };
+type Sub = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
+
+async function send(cfg: Cfg, s: Sub, msg: Record<string, string>) {
+  const body = await encrypt(enc.encode(JSON.stringify(msg)), s.p256dh, s.auth);
+  const r = await fetch(s.endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: await vapidAuth(s.endpoint, cfg.vapid_public, cfg.vapid_private, cfg.subject),
+      "Content-Encoding": "aes128gcm",
+      "Content-Type": "application/octet-stream",
+      TTL: "86400",
+      Urgency: "high",
+    },
+    body,
+  });
+  if (r.status === 404 || r.status === 410) await db(`push_subs?id=eq.${s.id}`, { method: "DELETE" });
+  return r.status;
+}
+
+const when = (t: string) =>
+  new Intl.DateTimeFormat("cs-CZ", { timeZone: "Europe/Prague", weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(t));
+const cut = (t: string, n = 120) => (t && t.length > n ? t.slice(0, n - 1) + "…" : t || "");
+
+Deno.serve(async (req) => {
+  try {
+    const [cfg] = (await db("push_config?id=eq.1&select=*")) as Cfg[];
+    if (!cfg || req.headers.get("x-hook") !== cfg.hook_secret) return new Response("no", { status: 401 });
+    const { table, record: r } = await req.json();
+
+    const nick = async (id: string) => {
+      const [p] = await db(`profiles?id=eq.${id}&select=nick`);
+      return (p && p.nick) || "Někdo";
+    };
+    let to: string[] | "all" = [], author = "", msg: Record<string, string> = {};
+
+    if (table === "posts") {
+      author = r.user_id;
+      const n = await nick(r.user_id);
+      const url = APP + "#komunita";
+      if (r.kind === "invite") {
+        let gym = "";
+        if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
+        const where = [gym, r.when_at ? when(r.when_at) : ""].filter(Boolean).join(" · ");
+        msg = { title: r.to_user ? `🏋️ ${n} tě zve na trénink` : `🏋️ ${n} zve na trénink`, body: [where, cut(r.text)].filter(Boolean).join("\n"), url, tag: "p-" + r.id };
+        to = r.to_user ? [r.to_user] : "all";
+      } else {
+        const x = r.extra || {};
+        let mach = "";
+        if (r.kind === "pr" && r.machine_id) { const [m] = await db(`machines?id=eq.${encodeURIComponent(r.machine_id)}&select=name`); mach = m ? m.name : ""; }
+        const t: Record<string, string> = {
+          photo: `📸 Nová fotka od ${n}`, meme: `😂 ${n} sdílí meme`, beforeafter: `⏳ ${n}: před a po`,
+          challenge: `🔥 Výzva týdne od ${n}`, pr: `🏆 ${n} má nový rekord`,
+        };
+        const b = r.kind === "pr" && x.w != null ? `${mach} ${x.w} kg × ${x.r}${r.text ? "\n" + cut(r.text) : ""}` : cut(r.text);
+        msg = { title: t[r.kind] || `Nový příspěvek od ${n}`, body: b, url, tag: "p-" + r.id };
+        to = "all";
+      }
+    } else if (table === "reactions") {
+      const [p] = await db(`posts?id=eq.${encodeURIComponent(r.post_id)}&select=user_id,kind,text`);
+      if (!p || p.user_id === r.user_id) return new Response("skip");
+      author = r.user_id;
+      const n = await nick(r.user_id);
+      const t: Record<string, string> = {
+        going: `✅ ${n} jde na tvůj trénink`, notgoing: `❌ ${n} na trénink nejde`,
+        like: p.kind === "challenge" ? `🔥 ${n} bere tvou výzvu` : `💪 ${n} dal(a) 💪 tvému příspěvku`,
+      };
+      msg = { title: t[r.kind] || `${n} reagoval(a)`, body: cut(p.text, 80), url: APP + "#komunita", tag: "r-" + r.post_id };
+      to = [p.user_id];
+    } else return new Response("skip");
+
+    const q = to === "all" ? `push_subs?user_id=neq.${author}&select=*` : `push_subs?user_id=in.(${to.join(",")})&select=*`;
+    const subs = (await db(q)) as Sub[];
+    const res = await Promise.allSettled(subs.map((s) => send(cfg, s, msg)));
+    return Response.json({ sent: res.map((x) => (x.status === "fulfilled" ? x.value : String(x.reason))) });
+  } catch (e) {
+    console.error(e);
+    return new Response(String(e), { status: 500 });
+  }
+});
