@@ -637,7 +637,7 @@ function checkinHtml(){
   return`<div class="chk"><div class="chkh"><b>📍 Teď v gymu</b>${S.me&&!S.banned?(mine?`<button class="btn sm" data-act="checkout">Odcházím</button>`:`<button class="btn sm red" data-act="checkin">📍 Jsem v gymu</button>`):""}</div>
    ${act.length?`<div class="chkl">${act.map(c=>{const g=S.gyms.find(x=>x.id===c.gymId);return`<div class="chki">${avatar(c.userId)}<span><b>${esc(who(c.userId))}</b><small class="meta">${esc(g?g.name:"")} · ${esc(ago(c.at))}</small></span></div>`}).join("")}</div>`:`<p class="meta" style="margin:4px 0 0">Nikdo se zrovna nehlásil. Jdeš? Dej vědět ostatním.</p>`}</div>`}
 function checkinSheet(){return`<div class="top"><h2>📍 Ve kterém jsi gymu?</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div><div class="kinds">${S.gyms.map(g=>`<button class="kind" data-act="checkgym" data-id="${esc(g.id)}">${logo(g)?`<img src="${esc(logo(g))}" alt="" style="max-height:44px;max-width:100%;background:#161616;border-radius:8px;padding:4px">`:"🏋️"}${esc(g.name)}</button>`).join("")}</div>`}
-async function doCheckin(gid){if(!db||!S.me)return;try{const d={gymId:gid,at:new Date().toISOString()};await db.doc("checkins/"+S.me).set(d);S.checkins=[...S.checkins.filter(c=>c.userId!==S.me),{...d,id:S.me,userId:S.me}];closeSheet();toast("Ostatní vidí, že jsi v gymu 💪")}catch(e){toast(/checkins/.test(String(e&&e.message))?"V databázi chybí 10-komunita-plus.sql":"Nepovedlo se")}}
+async function doCheckin(gid){if(!db||!S.me)return;try{const d={gymId:gid,at:new Date().toISOString()};await db.doc("checkins/"+S.me).set(d);S.checkins=[...S.checkins.filter(c=>c.userId!==S.me),{...d,id:S.me,userId:S.me}];closeSheet();toast("Ostatní vidí, že jsi v gymu 💪")}catch(e){{const m=String(e&&e.message||e);toast(/does not exist|schema cache|Could not find/i.test(m)?"V databázi chybí 10-komunita-plus.sql":"Nepovedlo se: "+m.slice(0,80))}}}
 function commentsHtml(p){
   const cs=S.comments.filter(c=>c.postId===p.id);if(!S.cmOpen[p.id])return"";
   return`<div class="cms">${cs.map(c=>`<div class="cm">${avatar(c.userId)}<div><b>${esc(who(c.userId))}</b> ${esc(c.text)}<small class="meta"> · ${esc(ago(c.createdAt))}${c.userId===S.me||S.admin?` · <button class="lnk" data-act="delcm" data-id="${esc(c.id)}">smazat</button>`:""}</small></div></div>`).join("")}
@@ -1507,7 +1507,7 @@ document.addEventListener("submit",async e=>{
       btn.classList.remove("busy");const pid=f.dataset.id,inp=f.querySelector("input[name=t]"),t=inp.value.trim();if(!t||!db||!S.me)return;
       const id=uid(),now=new Date().toISOString();
       try{await db.doc("comments/"+id).set({postId:pid,text:t.slice(0,500),createdAt:now});S.comments.push({id,postId:pid,userId:S.me,text:t,createdAt:now});render()}
-      catch(e){toast(/comments/.test(String(e&&e.message))?"V databázi chybí 10-komunita-plus.sql":"Komentář se nepovedlo poslat")}
+      catch(e){const m=String(e&&e.message||e);console.error(e);toast(/does not exist|schema cache|Could not find/i.test(m)?"V databázi chybí 10-komunita-plus.sql":"Komentář se nepovedlo poslat: "+m.slice(0,80))}
       return;
     }
     if(f.id==="postForm"){

@@ -31,6 +31,10 @@ create policy "comments insert" on public.comments for insert to authenticated
 create policy "comments delete" on public.comments for delete to authenticated using (user_id = auth.uid() or public.is_admin());
 grant select on public.comments to anon, authenticated;
 grant insert, delete on public.comments to authenticated;
+-- aplikace ukládá přes upsert, ten potřebuje i právo update
+drop policy if exists "comments update" on public.comments;
+create policy "comments update" on public.comments for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and not public.is_banned());
+grant update on public.comments to authenticated;
 
 -- Jsem v gymu (jeden řádek na člověka, platí 2 hodiny) ----------------------
 create table if not exists public.checkins (
