@@ -29,7 +29,6 @@ create table if not exists public.ab_results (
   rider_id uuid not null references public.ab_riders(id) on delete cascade,
   disc text not null check (disc in ('500','1000')),
   time_s numeric(7,2) not null check (time_s > 0),
-  kmh numeric(6,2), watts numeric(7,1), rpm numeric(6,1), kcal numeric(7,1),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (round_id, rider_id, disc)                 -- žádné dvojité uložení stejného výkonu
