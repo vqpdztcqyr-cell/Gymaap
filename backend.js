@@ -174,6 +174,20 @@
   };
 
   /* ---------- Pedálové peklo: Airbike liga ---------- */
+  /* společný trénink: výkony zapsané za kámoše čekají na jeho potvrzení */
+  const P = { id: 'id', fromUser: 'from_user', toUser: 'to_user', machineId: 'machine_id', gymId: 'gym_id', date: 'date', grip: 'grip', sets: 'sets', note: 'note', createdAt: 'created_at' };
+  const pend = {
+    async list() {
+      if (!me) return [];
+      const { data, error } = await sb.from('pending_logs').select('*').or(`to_user.eq.${me},from_user.eq.${me}`).order('created_at'); if (error) throw error;
+      return data.map(r => { const d = {}; for (const k in P) if (r[P[k]] != null) d[k] = r[P[k]]; return d; });
+    },
+    async add(d) {
+      const row = { from_user: me }; for (const k in P) if (d[k] !== undefined && k !== 'fromUser') row[P[k]] = d[k];
+      const { error } = await sb.from('pending_logs').insert(row); if (error) throw error;
+    },
+    async del(id) { const { error } = await sb.from('pending_logs').delete().eq('id', id); if (error) throw error; },
+  };
   const ab = {
     async load() {
       await ready;
@@ -192,7 +206,7 @@
   };
 
   window.gymBackend = {
-    sb, admin, stats, ab,
+    sb, admin, stats, ab, pend,
     async use(name) {
       await ready;
       if (name === 'db') return db;

@@ -200,6 +200,14 @@ Deno.serve(async (req) => {
       msg = { title: `📍 ${n} je teď v gymu, ${any(GOOD)} 💪`, body: gym ? `${gym} · přidáš se?` : "Přidáš se?", url: APP + "#komunita", tag: "ch-" + r.user_id };
       to = (r.gym_id ? await inGym(r.gym_id) : await sharing(r.user_id)).filter((id) => id !== r.user_id);
       }
+    } else if (table === "pending_logs") {
+      // společný trénink: kámoš mi zapsal výkon, čeká na potvrzení
+      author = r.from_user;
+      const n = await nick(r.from_user);
+      let mach = "";
+      if (r.machine_id) { const [m] = await db(`machines?id=eq.${encodeURIComponent(r.machine_id)}&select=name`); mach = m ? m.name : ""; }
+      msg = { title: `📝 ${n} ti zapsal(a) výkon ze společného tréninku`, body: `${mach ? mach + " · " : ""}Potvrď ho v aplikaci, jinak se ti nepočítá.`, url: APP + "#schvalit", tag: "pl-" + r.from_user };
+      to = [r.to_user];
     } else if (table === "titles_runs") {
       // tituly minulého týdne (stejná pravidla jako v aplikaci v Komunitě)
       const iso = (d: Date) => d.toISOString().slice(0, 10);
