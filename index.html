@@ -284,6 +284,8 @@ main{padding-bottom:24px}
 .kinds{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kind{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line);border-radius:16px;padding:18px 8px;background:var(--bg);font-weight:700;font-size:16px;color:inherit}
 .kind span{font-size:32px}
+.post .pvid,.ppv video{display:block;width:100%;max-height:70svh;border-radius:12px;background:#000}
+.ppv video{max-height:240px;margin:-6px 0 10px}
 .ppv img{max-width:100%;max-height:200px;border-radius:10px;margin:-6px 0 10px}
 .prpick{grid-template-columns:24px minmax(0,1fr) auto}
 .prpick input{width:20px;height:20px;accent-color:var(--red)}
@@ -1251,7 +1253,8 @@ function banner(){
   return"";
 }
 /* ---------- komunita ---------- */
-const PKINDS={invite:["🏋️","Pozvánka na trénink"],photo:["📸","Fotka z gymu"],meme:["😂","Meme"],beforeafter:["⏳","Před a po"],challenge:["🔥","Výzva týdne"],pr:["🏆","Nový rekord"],poll:["📊","Anketa"],duel:["⚔️","Duel 1 na 1"],tiktok:["🎵","TikTok video"]};
+const VMAX=50; /* MB – limit jednoho souboru v bezplatném Supabase */
+const PKINDS={invite:["🏋️","Pozvánka na trénink"],photo:["📸","Fotka z gymu"],meme:["😂","Meme"],beforeafter:["⏳","Před a po"],challenge:["🔥","Výzva týdne"],pr:["🏆","Nový rekord"],poll:["📊","Anketa"],duel:["⚔️","Duel 1 na 1"],tiktok:["🎵","TikTok video"],video:["🎬","Video"]};
 /* TikTok: z odkazu zjistí číslo videa (krátké odkazy vm.tiktok.com převede funkce v Supabase) a přehraje ho přímo v aplikaci */
 const ttId=u=>{const m=String(u||"").match(/tiktok\.com\/(?:@[^/]+\/video|v|embed(?:\/v2)?|player\/v1)\/(\d{8,})/);return m?m[1]:null};
 async function ttResolve(u){let id=ttId(u);if(id)return id;
@@ -1288,6 +1291,7 @@ function postCard(p){
   if(p.kind==="challenge")body=`<div class="pch">${esc(p.text)}</div>`;
   if(p.kind==="beforeafter")body=`<div class="pba"><figure>${img(p.photoUrl)}<figcaption>Před</figcaption></figure><figure>${img(p.photo2Url)}<figcaption>Po</figcaption></figure></div>`;
   if(p.kind==="photo"||p.kind==="meme")body=img(p.photoUrl,"pimg");
+  if(p.kind==="video"&&okUrl(p.photoUrl))body=`<video class="pvid" src="${esc(p.photoUrl)}#t=0.1" controls playsinline preload="metadata"></video>`;
   if(p.kind==="tiktok"&&p.extra)body=(p.extra.vid?ttPlayer(p.extra.vid):"")+(okUrl(p.extra.url)?`<a class="ttl2" href="${esc(p.extra.url)}" target="_blank" rel="noopener">Otevřít v TikToku ↗</a>`:"");
   if(p.kind==="poll")body=pollHtml(p);
   if(p.kind==="duel")body=duelHtml(p,m);
@@ -1349,6 +1353,7 @@ function postForm(k){
      <label class="f">Jak dlouho<select id="po_days"><option value="3">3 dny</option><option value="7" selected>týden</option><option value="14">14 dní</option></select></label>
      <p class="meta" style="margin:0">Vyhrává nejlepší série (odhad 1RM), kterou si během duelu zapíšete. Poražený postuje meme 😂</p>`:""}
    ${k==="beforeafter"?file("po_f1","Fotka před",true)+file("po_f2","Fotka po",true):""}
+   ${k==="video"?`<label class="f">Video <small>max ${VMAX} MB, krátký klip (cca do 30 s)</small><input type="file" id="po_v" accept="video/*" required></label><div class="ppv" id="po_v_pv"></div>`:""}
    ${k==="tiktok"?`<label class="f">Odkaz na TikTok <small>v TikToku dej Sdílet → Kopírovat odkaz a vlož ho sem</small><input type="url" id="po_tt" required placeholder="https://vm.tiktok.com/…" inputmode="url"></label>`:""}
    ${k==="poll"?"":`<label class="f">${k==="challenge"?"Jaká je výzva?":k==="duel"?"Hláška pro soupeře":"Text"}<textarea id="po_text" rows="3"${k==="challenge"?' required placeholder="např. 100 kliků denně celý týden"':k==="invite"?' placeholder="např. Jdu na nohy, kdo jde se mnou?"':k==="duel"?' placeholder="např. Připrav se na porážku 😤"':""}></textarea></label>`}
    <div class="actions"><span></span><button class="btn red" type="submit">Zveřejnit</button></div>
@@ -1803,6 +1808,7 @@ document.addEventListener("change",async e=>{
     $("#setsBox").innerHTML=setRows(planSets(l,sg));if(sg)$("#l_last").textContent+=` Návrh na nejtěžší sérii: ${fmt(sg.w)}.`;return}
   if(e.target.id==="hideMe"&&db&&S.me){const mine=S.prs.find(p=>p.id===S.me)||{best:{},days:[]};const doc={best:mine.best||{},days:mine.days||[],hidden:e.target.checked,updatedAt:new Date().toISOString()};
     try{await db.doc("prs/"+S.me).set(doc);toast(doc.hidden?"V žebříčku jsi skrytý":"V žebříčku jsi vidět")}catch(err){e.target.checked=!e.target.checked;toast("Nepovedlo se uložit")}return}
+  if(e.target.id==="po_v"){const f=e.target.files&&e.target.files[0],big=f&&f.size>VMAX*1048576;$("#po_v_pv").innerHTML=!f?"":big?`<p class="note">Video má ${Math.round(f.size/1048576)} MB, max je ${VMAX} MB. Zkrať ho v Fotkách (Upravit → posuvníky) a zkus to znovu.</p>`:`<video src="${URL.createObjectURL(f)}#t=0.1" controls playsinline muted preload="metadata"></video>`;return}
   if(e.target.id==="po_f1"||e.target.id==="po_f2"){const f=e.target.files&&e.target.files[0];$("#"+e.target.id+"_pv").innerHTML=f?`<img src="${URL.createObjectURL(f)}" alt="">`:"";return}
   if(e.target.id==="p_photo"){const f=e.target.files&&e.target.files[0];if(f)$("#p_prev").innerHTML=`<img class="av big" src="${URL.createObjectURL(f)}" alt="">`;return}
   const pv={m_photo:"#m_prev",g_logo:"#g_prev"}[e.target.id];if(!pv)return;
@@ -1855,6 +1861,10 @@ document.addEventListener("submit",async e=>{
       if(k==="pr"){const r=f.querySelector("input[name=po_pr]:checked");if(!r){btn.classList.remove("busy");toast("Nejdřív zapiš nějaký výkon");return}
         const [mid,gr]=r.value.split("|"),v=((S.prs.find(p=>p.id===S.me)||{}).best||{})[r.value]||{},m=S.machines.find(x=>x.id===mid);
         data.machineId=mid;data.gymId=m&&m.gymId||null;data.extra={w:v.w,r:v.r,grip:gr||"",date:v.date,name:m?m.name:""}}
+      if(k==="video"){const fl=$("#po_v").files&&$("#po_v").files[0];if(!fl){btn.classList.remove("busy");toast("Vyber video");return}
+        if(fl.size>VMAX*1048576){btn.classList.remove("busy");toast(`Video je moc velké (max ${VMAX} MB). Zkrať ho.`);return}
+        if(!assets){btn.classList.remove("busy");toast("Video jde nahrát jen s připojením");return}
+        btn.textContent="Nahrávám video…";const r=await assets.upload(fl,{type:fl.type||"video/mp4"});data.photoId=r.id;data.photoUrl=r.url}
       for(const [inp,key] of [["#po_f1","photo"],["#po_f2","photo2"]]){const el=$(inp),fl=el&&el.files&&el.files[0];if(fl){btn.textContent="Nahrávám fotku…";const ph=await storePhoto(fl);data[key+"Id"]=ph.photoId;data[key+"Url"]=ph.photoUrl}}
       const id=uid();await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me});
       if(data.toUser)S.open.sentinv=true;closeSheet();S.view="comm";S.ctab="feed";render();scrollTo(0,0);toast(k==="invite"?"Pozvánka odeslána":"Zveřejněno");return;

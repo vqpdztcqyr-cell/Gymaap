@@ -115,9 +115,10 @@
   /* ---------- fotky ---------- */
   const assets = {
     async upload(blob, opt) {
-      const ext = (opt && opt.type === 'image/png') ? 'png' : 'jpg';
+      const type = (opt && opt.type) || blob.type || 'image/jpeg';
+      const ext = { 'image/png': 'png', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' }[type] || (type.startsWith('video/') ? 'mp4' : 'jpg');
       const path = me + '/' + crypto.randomUUID() + '.' + ext;
-      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: (opt && opt.type) || blob.type || 'image/jpeg', cacheControl: '31536000' });
+      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: type, cacheControl: '31536000' });
       if (error) throw error;
       return { id: path, url: sb.storage.from('photos').getPublicUrl(path).data.publicUrl };
     },
