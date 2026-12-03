@@ -16,5 +16,5 @@ select co, case when ok then 'OK' else 'CHYBÍ – spusť ' || soubor end as sta
   ('Staré příspěvky mají gym', not exists(select 1 from public.posts where gym_id is null and to_user is null), '18-zbyle-prispevky.sql'),
   ('TikTok videa',          exists(select 1 from pg_constraint where conname='posts_kind_check' and pg_get_constraintdef(oid) like '%tiktok%'), '16-tiktok.sql'),
   ('Vlastní videa',         exists(select 1 from pg_constraint where conname='posts_kind_check' and pg_get_constraintdef(oid) like '%''video''%'), '17-videa.sql'),
-  ('Airbike',               exists(select 1 from public.machines where id='ex-airbike' and load='cardio'), '19-airbike.sql')
+  ('Airbike liga',          to_regclass('public.ab_results') is not null,                                            '20-airbike-liga.sql')
 ) t(co, ok, soubor);

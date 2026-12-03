@@ -172,8 +172,26 @@
     },
   };
 
+  /* ---------- Pedálové peklo: Airbike liga ---------- */
+  const ab = {
+    async load() {
+      await ready;
+      const q = (t, o) => { let x = sb.from(t).select('*'); if (o) x = x.order(o); return x; };
+      const [ri, ro, re, se] = await Promise.all([q('ab_riders', 'name'), q('ab_rounds', 'date'), q('ab_results'), q('ab_settings')]);
+      for (const r of [ri, ro, re]) if (r.error) throw r.error;
+      return { riders: ri.data || [], rounds: ro.data || [], results: re.data || [], settings: (se.data && se.data[0]) || { points: [10, 8, 6, 5, 4, 3, 2, 1], pr_bonus: 5 } };
+    },
+    async changes() { const { data, error } = await sb.from('ab_changes').select('*').order('at', { ascending: false }).limit(200); if (error) throw error; return data || []; },
+    async save(t, row) {
+      const now = new Date().toISOString(), r = { ...row, updated_at: now };
+      const { data, error } = row.id ? await sb.from(t).update(r).eq('id', row.id).select().single() : await sb.from(t).insert(r).select().single();
+      if (error) throw error; return data;
+    },
+    async del(t, id) { const { error } = await sb.from(t).delete().eq('id', id); if (error) throw error; },
+  };
+
   window.gymBackend = {
-    sb, admin, stats,
+    sb, admin, stats, ab,
     async use(name) {
       await ready;
       if (name === 'db') return db;

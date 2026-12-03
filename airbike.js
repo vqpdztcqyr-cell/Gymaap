@@ -1,0 +1,294 @@
+/* PEDÁLOVÉ PEKLO – AIRBIKE LEAGUE
+   Jen v posilovně SKP Judo (tlačítko 🔥 Airbike). Čtou všichni, zapisuje admin.
+   Body se nikde neukládají: vždy se počítají z uložených výsledků (abCompute),
+   takže oprava starého výsledku automaticky přepočítá body, rekordy i žebříček. */
+
+const AB_DISC=["500","1000"];
+const abIsJudo=g=>!!g&&/judo/i.test(g.name||"");
+const abT=s=>{if(s==null||s==="")return"–";const v=Math.round(Number(s)*10)/10,m=Math.floor(v/60),r=v-m*60;return`${m}:${(r<10?"0":"")+r.toFixed(1).replace(".",",")}`};
+const abSec=v=>{if(v==null||v==="")return"–";const n=Math.round(Number(v)*10)/10;return(n>0?"":"")+String(n).replace(".",",")+" s"};
+function abParseTime(str){str=String(str||"").trim().replace(",",".");if(!str)return null;
+  const m=str.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);if(m){const v=+m[1]*60+ +m[2];return +m[2]<60&&v>0?v:null}
+  const v=Number(str);return v>0?v:null}
+const abPl=(n,a,b,c)=>`${n} ${n===1?a:n>1&&n<5?b:c}`;
+const abNum=v=>{v=String(v==null?"":v).trim().replace(",",".");if(v==="")return null;const n=Number(v);return isFinite(n)&&n>=0?n:null};
+const abF=(v,d)=>v==null||v===""?"–":String(Math.round(Number(v)*(d?10:1))/(d?10:1)).replace(".",",");
+
+async function abLoad(force){
+  const A=S.ab=S.ab||{tab:"lb"};if(A.loading||(A.data&&!force))return;
+  A.loading=true;try{A.data=await window.gymBackend.ab.load();A.err=null}catch(e){A.err=String(e&&e.message||e)}A.loading=false;render()}
+
+/* ---------- výpočet ligy ---------- */
+function abCompute(D){
+  const P=(D.settings&&D.settings.points&&D.settings.points.length?D.settings.points:[10,8,6,5,4,3,2,1]).map(Number),bonus=Number(D.settings&&D.settings.pr_bonus!=null?D.settings.pr_bonus:5);
+  const ptsFor=rank=>rank<=P.length?P[rank-1]:P[P.length-1];
+  const riders={};for(const r of D.riders)riders[r.id]=r;
+  const rounds=[...D.rounds].sort((a,b)=>String(a.date).localeCompare(b.date)||String(a.created_at).localeCompare(b.created_at));
+  const best={},league={},prs=[],out={},abs={"500":[],"1000":[]};let standPrev=null,standNow=[];
+  const L=id=>league[id]=league[id]||{id,pts:0,wins:0,prs:0,rounds:0,hist:[]};
+  const standings=()=>{const a=Object.values(league).filter(x=>riders[x.id]).sort((x,y)=>y.pts-x.pts||y.wins-x.wins||String(riders[x.id].name).localeCompare(riders[y.id].name,"cs"));
+    let rk=0;return a.map((x,i)=>{if(i===0||x.pts!==a[i-1].pts)rk=i+1;return{id:x.id,rank:rk,pts:x.pts}})};
+  for(const r of rounds){
+    const o={round:r,disc:{},total:{},winners:[],prs:[]};
+    for(const d of AB_DISC){
+      const rs=D.results.filter(x=>x.round_id===r.id&&x.disc===d&&riders[x.rider_id]).sort((a,b)=>Number(a.time_s)-Number(b.time_s));
+      let rk=0;o.disc[d]=rs.map((x,i)=>{if(i===0||Number(x.time_s)!==Number(rs[i-1].time_s))rk=i+1;
+        const k=x.rider_id+"|"+d,prev=best[k],t=Number(x.time_s),isPr=!!prev&&t<prev.t,p=ptsFor(rk),b=isPr?bonus:0;
+        o.total[x.rider_id]=(o.total[x.rider_id]||0)+p+b;
+        return{res:x,rank:rk,pts:p,bonus:b,pr:isPr,prev:prev?prev.t:null,impr:isPr?Math.round((prev.t-t)*100)/100:null}});
+    }
+    const tot=Object.entries(o.total),mx=Math.max(0,...tot.map(x=>x[1]));
+    o.winners=tot.length?tot.filter(x=>x[1]===mx).map(x=>x[0]):[];
+    o.order=tot.sort((a,b)=>b[1]-a[1]);
+    if(r.closed){
+      standPrev=Object.keys(league).length?standings():null;
+      for(const d of AB_DISC)for(const row of o.disc[d]){const x=row.res,k=x.rider_id+"|"+d,t=Number(x.time_s);
+        if(row.pr){const ev={rider:x.rider_id,disc:d,old:row.prev,neu:t,impr:row.impr,date:r.date,round:r.id,bonus:row.bonus};prs.push(ev);o.prs.push(ev);L(x.rider_id).prs++}
+        if(!best[k]||t<best[k].t)best[k]={t,date:r.date,round:r.id};
+        const a=abs[d],cur=a.length?a[a.length-1].t:Infinity;if(t<cur)a.push({t,rider:x.rider_id,date:r.date,round:r.id})}
+      for(const [id,v] of Object.entries(o.total)){const l=L(id);l.pts+=v;l.rounds++;l.hist.push({round:r.id,date:r.date,pts:v})}
+      for(const id of o.winners)L(id).wins++;
+      standNow=standings();
+    }
+    out[r.id]=o;
+  }
+  const prevRank={};if(standPrev)for(const s of standPrev)prevRank[s.id]=s.rank;
+  const table=standNow.map(s=>({...s,change:prevRank[s.id]!=null?prevRank[s.id]-s.rank:null,l:league[s.id]}));
+  /* aktivní závodníci bez výsledku na konci tabulky s 0 body */
+  for(const r of D.riders)if(r.active&&!league[r.id])table.push({id:r.id,rank:table.length+1,pts:0,change:null,l:{id:r.id,pts:0,wins:0,prs:0,rounds:0,hist:[]}});
+  return{riders,rounds,out,best,table,prs,abs,P,bonus,closed:rounds.filter(r=>r.closed)}
+}
+
+/* ---------- vzhled ---------- */
+function abName(id){const r=S.ab&&S.ab.data&&S.ab.data.riders.find(x=>x.id===id);return r?r.name:"?"}
+function abAv(id){const r=S.ab.data.riders.find(x=>x.id===id);if(r&&r.user_id&&S.profiles[r.user_id])return avatar(r.user_id);return`<span class="av">${esc(((r&&r.name)||"?")[0].toUpperCase())}</span>`}
+function abView(){
+  const A=S.ab=S.ab||{tab:"lb"};if(!A.data&&!A.loading&&!A.err)setTimeout(()=>abLoad(),0);
+  const head=`<div class="abhead"><button class="lnk" data-act="abback">← ${esc((gym()||{}).name||"Zpět")}</button>${S.admin?`<button class="lnk" data-act="abadmin">⚙︎ Správa ligy</button>`:""}</div>
+   <div class="abtitle"><b>PEDÁLOVÉ PEKLO</b><span>AIRBIKE LEAGUE</span><em>„ŽÁDNÉ VÝMLUVY. JEN WATTY.“</em></div>
+   <div class="abtabs">${[["lb","Žebříček"],["rounds","Kola"],["riders","Závodníci"],["rec","Rekordy"]].map(([k,v])=>`<button class="${A.tab===k?"on":""}" data-act="abtab" data-t="${k}">${v}</button>`).join("")}</div>`;
+  let body="";
+  if(A.err)body=`<div class="abbox">Liga ještě není zapnutá v databázi. Je potřeba jednou spustit soubor <b>20-airbike-liga.sql</b> v Supabase.<br><small>${esc(A.err)}</small></div>`;
+  else if(!A.data)body=`<div class="abbox">Načítám…</div>`;
+  else{const C=abCompute(A.data);
+    if(A.round&&C.out[A.round])body=abRoundView(C,A.round);
+    else if(A.rider&&C.riders[A.rider])body=abRiderView(C,A.rider);
+    else body=A.tab==="rounds"?abRoundsView(C):A.tab==="riders"?abRidersView(C):A.tab==="rec"?abRecView(C):abLbView(C)}
+  return`<div class="ab">${head}${body}</div>`;
+}
+const abChg=c=>c==null?`<span class="abchg">•</span>`:c>0?`<span class="abchg up">▲${c}</span>`:c<0?`<span class="abchg dn">▼${-c}</span>`:`<span class="abchg">=</span>`;
+function abLbView(C){
+  const last=C.closed[C.closed.length-1],lo=last&&C.out[last.id];
+  return`${C.table.length?`<div class="ablb">${C.table.map((s,i)=>{const r=C.riders[s.id],king=s.rank===1&&s.pts>0;
+    return`<button class="abrow${king?" abking":""}" data-act="abrider" data-id="${esc(s.id)}"><span class="abrk">${s.rank}</span>${abChg(s.change)}${abAv(s.id)}<span class="abnm"><b>${esc(r.name)}</b>${king?`<small>👑 ${r.female?"KRÁLOVNA":"KRÁL"} PEKLA</small>`:`<small>${abPl(s.l.prs,"rekord","rekordy","rekordů")} · ${abPl(s.l.wins,"výhra","výhry","výher")}</small>`}</span><span class="abpts">${s.pts}<small>bodů</small></span></button>`}).join("")}</div>`:`<div class="abbox">Zatím žádné vyhodnocené kolo.</div>`}
+   ${lo&&lo.winners.length?`<button class="abcard" data-act="abround" data-id="${esc(last.id)}"><small>Poslední kolo · ${esc(dczy(last.date))}</small><b>🏆 Vítěz dne: ${esc(lo.winners.map(abName).join(", "))}</b><span>${lo.total[lo.winners[0]]} bodů · klepni pro výsledky</span></button>`:""}
+   ${C.table.length?`<div class="abact"><button class="abbtn" data-act="abimg" data-k="league">📸 Obrázek žebříčku</button></div>`:""}
+   <p class="abnote">Body: ${C.P.map((p,i)=>`${i+1}.${i===C.P.length-1?" a další":""} ${p}`).join(" · ")}. Osobní rekord +${C.bonus}. Do ligy se počítají jen vyhodnocená kola.</p>`;
+}
+function abRoundsView(C){
+  const rs=[...C.rounds].reverse();
+  return`${S.admin?`<button class="abbtn red wide" data-act="abnewround">+ Nové kolo</button>`:""}
+   ${rs.length?rs.map(r=>{const o=C.out[r.id],n=new Set(AB_DISC.flatMap(d=>o.disc[d].map(x=>x.res.rider_id))).size;
+     return`<button class="abrow" data-act="abround" data-id="${esc(r.id)}"><span class="abnm"><b>${esc(dczy(r.date))} ${esc(r.date.slice(0,4))}</b><small>${r.closed?"✅ Vyhodnocené":"⏳ Otevřené"} · ${n} závodníků${o.winners.length&&r.closed?` · 🏆 ${esc(o.winners.map(abName).join(", "))}`:""}</small></span><span class="abgo">›</span></button>`}).join(""):`<div class="abbox">Zatím žádné kolo.</div>`}`;
+}
+function abResTable(C,o,d){
+  const rows=o.disc[d];if(!rows.length)return`<p class="abnote">Bez výsledků.</p>`;
+  return`<div class="abtbl"><div class="abth"><span>#</span><span>Závodník</span><span>Čas</span><span>Body</span></div>${rows.map(x=>`<button class="abtr${x.rank===1?" gold":""}" ${S.admin?`data-act="abedit" data-id="${esc(x.res.id)}"`:"disabled"}><span class="abrk">${x.rank}</span><span class="abnm"><b>${esc(abName(x.res.rider_id))}${x.pr?` <i class="abpr">PR −${abF(x.impr,1)} s</i>`:""}</b><small>${[x.res.kmh!=null?abF(x.res.kmh,1)+" km/h":"",x.res.watts!=null?abF(x.res.watts)+" W":"",x.res.rpm!=null?abF(x.res.rpm)+" RPM":"",x.res.kcal!=null?abF(x.res.kcal)+" kcal":""].filter(Boolean).join(" · ")||"&nbsp;"}</small></span><span class="abtime">${abT(x.res.time_s)}</span><span class="abpts">${x.pts}${x.bonus?`<small>+${x.bonus}</small>`:""}</span></button>`).join("")}</div>`;
+}
+function abRoundView(C,id){
+  const o=C.out[id],r=o.round;
+  return`<button class="lnk" data-act="abclose">← Zpět</button>
+   <h2 class="abh">Kolo ${esc(dczy(r.date))} ${esc(r.date.slice(0,4))} <small>${r.closed?"✅ vyhodnocené":"⏳ otevřené, body jsou zatím předběžné"}</small></h2>
+   ${r.note?`<p class="abnote">${esc(r.note)}</p>`:""}
+   ${S.admin?`<div class="abact"><button class="abbtn red" data-act="abaddres" data-id="${esc(id)}">+ Zapsat výsledek</button>${r.closed?`<button class="abbtn" data-act="abreopen" data-id="${esc(id)}">Znovu otevřít</button>`:`<button class="abbtn red" data-act="abcloseround" data-id="${esc(id)}">🏁 Vyhodnotit kolo</button>`}</div>`:""}
+   ${o.winners.length?`<div class="abcard win"><small>${r.closed?"Vítěz dne":"Zatím vede"}</small><b>🏆 ${esc(o.winners.map(abName).join(", "))}</b><span>${o.total[o.winners[0]]} bodů včetně bonusů</span></div>`:""}
+   <h3 class="abh3">AirBike 500 m</h3>${abResTable(C,o,"500")}
+   <h3 class="abh3">AirBike 1000 m</h3>${abResTable(C,o,"1000")}
+   ${o.order.length?`<h3 class="abh3">Celkové pořadí kola</h3><div class="abtbl">${o.order.map(([rid,p],i)=>`<div class="abtr"><span class="abrk">${i&&p===o.order[i-1][1]?"":i+1}</span><span class="abnm"><b>${esc(abName(rid))}</b></span><span></span><span class="abpts">${p}</span></div>`).join("")}</div>`:""}
+   ${o.prs.length?`<h3 class="abh3">Osobní rekordy</h3>${o.prs.map(p=>`<p class="abprl">🔥 <b>${esc(abName(p.rider))}</b> ${p.disc} m: ${abT(p.old)} → <b>${abT(p.neu)}</b> (−${abF(p.impr,1)} s, +${p.bonus} b.)</p>`).join("")}`:""}
+   ${o.order.length?`<h3 class="abh3">Obrázky ke sdílení</h3><div class="abgrid"><button class="abbtn" data-act="abimg" data-k="500" data-id="${esc(id)}">📸 500 m</button><button class="abbtn" data-act="abimg" data-k="1000" data-id="${esc(id)}">📸 1000 m</button><button class="abbtn" data-act="abimg" data-k="win" data-id="${esc(id)}">📸 Vítěz dne</button>${o.prs.length?`<button class="abbtn" data-act="abimg" data-k="prs" data-id="${esc(id)}">📸 Rekordy</button>`:""}</div>`:""}
+   ${S.admin?`<div class="abact" style="margin-top:22px"><button class="abbtn ghost" data-act="abeditround" data-id="${esc(id)}">Upravit datum / poznámku</button></div>`:""}`;
+}
+function abRidersView(C){
+  return C.table.map(s=>{const r=C.riders[s.id],b5=C.best[s.id+"|500"],b1=C.best[s.id+"|1000"];
+    return`<button class="abrow" data-act="abrider" data-id="${esc(s.id)}">${abAv(s.id)}<span class="abnm"><b>${esc(r.name)}</b><small>500 m ${b5?abT(b5.t):"–"} · 1000 m ${b1?abT(b1.t):"–"}</small></span><span class="abpts">${s.pts}<small>bodů</small></span></button>`}).join("")||`<div class="abbox">Žádní závodníci.</div>`;
+}
+function abChart(C,rid,d){
+  const pts=[];for(const r of C.rounds){const x=(C.out[r.id].disc[d]||[]).find(y=>y.res.rider_id===rid);if(x)pts.push({t:Number(x.res.time_s),date:r.date})}
+  if(pts.length<2)return`<p class="abnote">${d} m: ${pts.length?"zatím jeden výsledek":"zatím bez výsledků"}.</p>`;
+  const W=320,H=120,pad=26,mn=Math.min(...pts.map(p=>p.t)),mx=Math.max(...pts.map(p=>p.t)),rg=Math.max(1,mx-mn);
+  const X=i=>pad+i*(W-pad*2)/(pts.length-1),Y=t=>12+(t-mn)/rg*(H-34);
+  return`<svg class="abchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vývoj času ${d} m"><text x="4" y="10" class="abcl">${d} m (výš = rychleji)</text>
+   <polyline points="${pts.map((p,i)=>X(i).toFixed(1)+","+Y(p.t).toFixed(1)).join(" ")}" class="abln"/>
+   ${pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.t).toFixed(1)}" r="3.5" class="abdt"/><text x="${X(i).toFixed(1)}" y="${(Y(p.t)-7).toFixed(1)}" text-anchor="middle" class="abcv">${abT(p.t)}</text><text x="${X(i).toFixed(1)}" y="${H-3}" text-anchor="middle" class="abcl">${esc(dcz(p.date))}</text>`).join("")}</svg>`;
+}
+function abRiderView(C,id){
+  const r=C.riders[id],s=C.table.find(x=>x.id===id)||{pts:0,rank:"–",l:{wins:0,prs:0,rounds:0,hist:[]}},b5=C.best[id+"|500"],b1=C.best[id+"|1000"];
+  const hist=[...C.rounds].reverse().map(rd=>{const o=C.out[rd.id],g=d=>o.disc[d].find(x=>x.res.rider_id===id);const a=g("500"),b=g("1000");if(!a&&!b)return"";
+    return`<button class="abtr" data-act="abround" data-id="${esc(rd.id)}"><span class="abrk">${o.winners.includes(id)&&rd.closed?"🏆":""}</span><span class="abnm"><b>${esc(dczy(rd.date))}${rd.closed?"":" ⏳"}</b><small>500 m ${a?abT(a.res.time_s)+(a.pr?" PR":""):"–"} · 1000 m ${b?abT(b.res.time_s)+(b.pr?" PR":""):"–"}</small></span><span></span><span class="abpts">${o.total[id]||0}</span></button>`}).join("");
+  const mine=C.prs.filter(p=>p.rider===id).reverse();
+  return`<button class="lnk" data-act="abclose">← Zpět</button>
+   <div class="abprof">${abAv(id)}<div><h2 class="abh" style="margin:0">${esc(r.name)}</h2><small>${s.rank}. místo v lize${r.user_id&&S.profiles[r.user_id]?` · účet ${esc(who(r.user_id))}`:""}</small></div></div>
+   <div class="abstats">${[["Body",s.pts],["Nejlepší 500 m",b5?abT(b5.t):"–"],["Nejlepší 1000 m",b1?abT(b1.t):"–"],["Výhry",s.l.wins],["Účasti",s.l.rounds],["Osobní rekordy",s.l.prs]].map(([k,v])=>`<div><b>${esc(String(v))}</b><small>${k}</small></div>`).join("")}</div>
+   <h3 class="abh3">Vývoj výkonu</h3>${abChart(C,id,"500")}${abChart(C,id,"1000")}
+   ${mine.length?`<h3 class="abh3">Osobní rekordy</h3>${mine.map(p=>`<p class="abprl">${esc(dcz(p.date))} · ${p.disc} m: ${abT(p.old)} → <b>${abT(p.neu)}</b> (−${abF(p.impr,1)} s, +${p.bonus} b.)</p>`).join("")}`:""}
+   <h3 class="abh3">Historie tréninků</h3>${hist?`<div class="abtbl">${hist}</div>`:`<p class="abnote">Zatím žádný trénink.</p>`}`;
+}
+function abRecView(C){
+  const all=C.closed.flatMap(r=>AB_DISC.flatMap(d=>C.out[r.id].disc[d].map(x=>({...x.res,date:r.date}))));
+  const top=(k)=>{let b=null;for(const x of all)if(x[k]!=null&&(!b||Number(x[k])>Number(b[k])))b=x;return b};
+  const absb=d=>{const a=C.abs[d];return a.length?a[a.length-1]:null};
+  const maxBy=f=>{const a=C.table.filter(s=>f(s)>0).sort((x,y)=>f(y)-f(x));return a.length?a.filter(s=>f(s)===f(a[0])):[]};
+  const wins=maxBy(s=>s.l.wins),prc=maxBy(s=>s.l.prs),imp=[...C.prs].sort((a,b)=>b.impr-a.impr)[0];
+  const card=(lab,val,sub)=>`<div class="abrec"><small>${lab}</small><b>${val}</b><span>${sub||""}</span></div>`;
+  const w=top("watts"),rp=top("rpm"),kh=top("kmh"),a5=absb("500"),a1=absb("1000");
+  return`<div class="abrecs">
+   ${card("Absolutní rekord 500 m",a5?abT(a5.t):"–",a5?esc(abName(a5.rider))+" · "+esc(dcz(a5.date)):"")}
+   ${card("Absolutní rekord 1000 m",a1?abT(a1.t):"–",a1?esc(abName(a1.rider))+" · "+esc(dcz(a1.date)):"")}
+   ${card("Nejvyšší průměrný výkon",w?abF(w.watts)+" W":"–",w?esc(abName(w.rider_id))+` · ${w.disc} m`:"")}
+   ${card("Nejvyšší průměrné RPM",rp?abF(rp.rpm):"–",rp?esc(abName(rp.rider_id))+` · ${rp.disc} m`:"")}
+   ${card("Nejvyšší průměrná rychlost",kh?abF(kh.kmh,1)+" km/h":"–",kh?esc(abName(kh.rider_id))+` · ${kh.disc} m`:"")}
+   ${card("Nejvíce vítězství",wins.length?String(wins[0].l.wins):"–",esc(wins.map(s=>abName(s.id)).join(", ")))}
+   ${card("Nejvíce osobních rekordů",prc.length?String(prc[0].l.prs):"–",esc(prc.map(s=>abName(s.id)).join(", ")))}
+   ${card("Největší zlepšení",imp?"−"+abF(imp.impr,1)+" s":"–",imp?esc(abName(imp.rider))+` · ${imp.disc} m · ${esc(dcz(imp.date))}`:"")}</div>
+   ${AB_DISC.map(d=>C.abs[d].length?`<h3 class="abh3">Historie absolutního rekordu ${d} m</h3>${[...C.abs[d]].reverse().map(x=>`<p class="abprl">${esc(dcz(x.date))} · <b>${abT(x.t)}</b> · ${esc(abName(x.rider))}</p>`).join("")}`:"").join("")}
+   ${C.prs.length?`<h3 class="abh3">Všechny osobní rekordy</h3>${[...C.prs].reverse().map(p=>`<p class="abprl">${esc(dcz(p.date))} · <b>${esc(abName(p.rider))}</b> ${p.disc} m: ${abT(p.old)} → <b>${abT(p.neu)}</b> (−${abF(p.impr,1)} s)</p>`).join("")}`:""}`;
+}
+
+/* ---------- formuláře (jen admin) ---------- */
+function abSheet(sh){
+  const D=S.ab&&S.ab.data;if(!D)return"";
+  const top=t=>`<div class="top"><h2>${t}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>`;
+  if(sh.type==="abround"){const r=sh.id?D.rounds.find(x=>x.id===sh.id):null;
+    return top(r?"Upravit kolo":"Nové kolo")+`<form id="abRoundForm" data-id="${esc(r?r.id:"")}"><label class="f">Datum tréninku<input type="date" id="ab_date" value="${esc(r?r.date:todayStr())}" required></label>
+     <label class="f">Poznámka <small>nepovinné</small><input type="text" id="ab_note" maxlength="120" value="${esc(r?r.note:"")}"></label>
+     <div class="actions">${r?`<button type="button" class="btn danger" data-act="abdelround" data-id="${esc(r.id)}">Smazat kolo</button>`:"<span></span>"}<button class="btn red" type="submit">${r?"Uložit":"Vytvořit kolo"}</button></div></form>`}
+  if(sh.type==="abres"){const ex=sh.res?D.results.find(x=>x.id===sh.res):null,rid=sh.id,rd=D.rounds.find(x=>x.id===rid);if(!rd)return"";
+    const disc=ex?ex.disc:(S.ab.lastDisc||"500"),done=new Set(D.results.filter(x=>x.round_id===rid&&x.disc===disc).map(x=>x.rider_id));
+    const riders=D.riders.filter(r=>r.active||(ex&&ex.rider_id===r.id));
+    const inp=(id,lab,v,ph)=>`<label class="f">${lab}<input type="text" inputmode="decimal" id="${id}" value="${esc(v==null?"":String(v).replace(".",","))}" placeholder="${ph||""}"></label>`;
+    return top(ex?"Opravit výsledek":"Zapsat výsledek")+`<p class="meta" style="margin-top:0">Kolo ${esc(dczy(rd.date))}${rd.closed?" · <b>kolo je vyhodnocené, body se po uložení přepočítají</b>":""}</p>
+     <form id="abResForm" data-round="${esc(rid)}" data-id="${esc(ex?ex.id:"")}">
+      <fieldset><legend>Disciplína</legend><div class="chips">${AB_DISC.map(d=>`<label class="chip"><input type="radio" name="ab_disc" value="${d}"${d===disc?" checked":""}${ex?" disabled":""}>${d} m</label>`).join("")}</div></fieldset>
+      <label class="f">Závodník<select id="ab_rider" required${ex?" disabled":""}><option value="">Vyber…</option>${riders.map(r=>`<option value="${esc(r.id)}"${ex&&ex.rider_id===r.id?" selected":""}>${esc(r.name)}${!ex&&done.has(r.id)?" ✓ už zapsaný":""}</option>`).join("")}</select></label>
+      <label class="f">Čas <small>minuty:sekundy, např. 1:02,4</small><input type="text" id="ab_time" inputmode="decimal" required placeholder="1:02,4" value="${esc(ex?abT(ex.time_s):"")}"></label>
+      <div class="row2">${inp("ab_kmh","Prům. rychlost (km/h)",ex&&ex.kmh)}${inp("ab_w","Prům. výkon (W)",ex&&ex.watts)}</div>
+      <div class="row2">${inp("ab_rpm","Prům. otáčky (RPM)",ex&&ex.rpm)}${inp("ab_kcal","Kalorie",ex&&ex.kcal)}</div>
+      <div class="actions">${ex?`<button type="button" class="btn danger" data-act="abdelres" data-id="${esc(ex.id)}">Smazat</button>`:"<span></span>"}<button class="btn red" type="submit">${ex?"Uložit opravu":"Uložit a další"}</button></div></form>`}
+  if(sh.type==="abadmin"){const pr=Object.keys(S.profiles).filter(id=>prof(id).nick);
+    return top("Správa ligy")+`<h3 style="margin:0 0 8px">Závodníci</h3>
+     ${D.riders.map(r=>`<form class="abRiderForm" id="abRider_${esc(r.id)}" data-id="${esc(r.id)}"><div class="abrf"><input type="text" name="n" value="${esc(r.name)}" maxlength="30" required aria-label="Jméno">
+       <select name="u" aria-label="Účet v aplikaci"><option value="">bez účtu</option>${pr.map(id=>`<option value="${esc(id)}"${r.user_id===id?" selected":""}>${esc(who(id))}</option>`).join("")}</select></div>
+       <div class="abrf2"><label class="chip"><input type="checkbox" name="f"${r.female?" checked":""}>žena</label><label class="chip"><input type="checkbox" name="a"${r.active?" checked":""}>aktivní</label><button class="btn sm" type="submit">Uložit</button></div></form>`).join("")}
+     <form class="abRiderForm" id="abRider_new" data-id=""><div class="abrf"><input type="text" name="n" placeholder="Nový závodník" maxlength="30" required><select name="u"><option value="">bez účtu</option>${pr.map(id=>`<option value="${esc(id)}">${esc(who(id))}</option>`).join("")}</select></div><div class="abrf2"><label class="chip"><input type="checkbox" name="f">žena</label><input type="hidden" name="a" value="1"><button class="btn sm red" type="submit">+ Přidat</button></div></form>
+     <h3 style="margin:18px 0 8px">Bodování</h3>
+     <form id="abSetForm"><label class="f">Body za 1., 2., 3. … místo <small>poslední číslo platí i pro všechna další místa</small><input type="text" id="ab_pts" value="${esc((D.settings.points||[]).join(", "))}" required></label>
+      <label class="f">Bonus za osobní rekord<input type="number" id="ab_bonus" min="0" step="1" value="${esc(D.settings.pr_bonus)}" required></label><div class="actions"><span></span><button class="btn red" type="submit">Uložit bodování</button></div></form>
+     <h3 style="margin:18px 0 8px">Export a záloha</h3><div class="abact wrap light"><button class="btn" data-act="abxlsx">📊 Excel</button><button class="btn" data-act="abpdf">📄 PDF</button></div>
+     <h3 style="margin:18px 0 8px">Historie změn</h3><div id="abChanges">${S.ab.changes?abChangesHtml():`<button class="btn" data-act="abchanges">Zobrazit</button>`}</div>`}
+  return"";
+}
+function abChangesHtml(){
+  const T={ab_results:"výsledek",ab_rounds:"kolo",ab_riders:"závodník",ab_settings:"bodování"},A={insert:"přidán",update:"upraven",delete:"smazán"};
+  return(S.ab.changes||[]).map(c=>{const x=c.new||c.old||{};const d=c.tbl==="ab_results"?`${abName(x.rider_id)} ${x.disc} m ${abT(x.time_s)}${c.action==="update"&&c.old&&c.new&&c.old.time_s!==c.new.time_s?` (dřív ${abT(c.old.time_s)})`:""}`:c.tbl==="ab_rounds"?`${dcz(x.date)}${x.closed?" vyhodnocené":""}`:c.tbl==="ab_riders"?x.name||"":"";
+    return`<p class="meta" style="margin:0 0 6px">${esc(new Date(c.at).toLocaleString("cs-CZ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))} · ${esc(T[c.tbl]||c.tbl)} ${esc(A[c.action]||c.action)} · ${esc(d)}${c.by?` · ${esc(who(c.by))}`:""}</p>`}).join("")||`<p class="meta">Zatím žádné změny.</p>`}
+
+async function abSubmit(f,btn){
+  const B=window.gymBackend.ab,D=S.ab.data,done=()=>btn.classList.remove("busy");
+  try{
+    if(f.id==="abRoundForm"){const r=await B.save("ab_rounds",{...(f.dataset.id?{id:f.dataset.id}:{}),date:$("#ab_date").value,note:$("#ab_note").value.trim()});
+      await abLoad(true);closeSheet();S.ab.round=r.id;S.ab.tab="rounds";render();toast(f.dataset.id?"Kolo uloženo":"Kolo vytvořeno");return}
+    if(f.id==="abResForm"){const exId=f.dataset.id,ex=exId&&D.results.find(x=>x.id===exId),rid=f.dataset.round;
+      const disc=ex?ex.disc:(f.querySelector("input[name=ab_disc]:checked")||{}).value,rider=ex?ex.rider_id:$("#ab_rider").value,t=abParseTime($("#ab_time").value);
+      if(!rider){done();toast("Vyber závodníka");return}if(!t){done();toast("Čas zadej jako 1:02,4 nebo 62,4");return}
+      const dup=!ex&&D.results.find(x=>x.round_id===rid&&x.rider_id===rider&&x.disc===disc);
+      if(dup&&!confirmAb(f,dup)){done();toast(`${abName(rider)} už má v tomhle kole ${disc} m (${abT(dup.time_s)}). Klepni znovu na Uložit, jestli ho chceš přepsat.`);return}
+      const row={round_id:rid,rider_id:rider,disc,time_s:t,kmh:abNum($("#ab_kmh").value),watts:abNum($("#ab_w").value),rpm:abNum($("#ab_rpm").value),kcal:abNum($("#ab_kcal").value)};
+      await B.save("ab_results",ex?{...row,id:ex.id}:dup?{...row,id:dup.id}:row);S.ab.lastDisc=disc;await abLoad(true);
+      if(ex){closeSheet();toast("Opraveno, body přepočítány")}else{toast(`Uloženo: ${abName(rider)} ${disc} m ${abT(t)}`);openSheet("abres",rid)}return}
+    if(f.classList.contains("abRiderForm")){const id=f.dataset.id,n=f.elements.n.value.trim(),u=f.elements.u.value||null;
+      if(u&&D.riders.some(r=>r.user_id===u&&r.id!==id)){done();toast("Tenhle účet už má jiný závodník");return}
+      await B.save("ab_riders",{...(id?{id}:{}),name:n,user_id:u,female:f.elements.f.checked,active:f.elements.a.type==="hidden"?true:f.elements.a.checked});await abLoad(true);S.sheet.key+="x";render();toast("Závodník uložen");return}
+    if(f.id==="abSetForm"){const pts=$("#ab_pts").value.split(/[,;\s]+/).map(Number).filter(n=>isFinite(n)&&n>=0);if(!pts.length){done();toast("Zadej body, např. 10, 8, 6, 5, 4, 3, 2, 1");return}
+      await B.save("ab_settings",{id:1,points:pts,pr_bonus:Math.max(0,Math.round(+$("#ab_bonus").value||0))});await abLoad(true);S.sheet.key+="x";render();toast("Bodování uloženo, žebříček přepočítán");return}
+  }catch(e){done();toast(/row-level|permission/i.test(String(e&&e.message))?"Na tohle nemáš práva (jen admin)":/duplicate|unique/i.test(String(e&&e.message))?"Tenhle výsledek už je zapsaný":"Nepovedlo se uložit");console.error(e)}
+}
+function confirmAb(f,dup){if(f.dataset.ok===dup.id)return true;f.dataset.ok=dup.id;return false}
+
+async function abAct(a,t){
+  const A=S.ab=S.ab||{tab:"lb"},id=t.dataset.id,B=window.gymBackend.ab;
+  if(a==="abopen"){S.view="ab";A.round=null;A.rider=null;abLoad(true);render();scrollTo(0,0);return}
+  if(a==="abback"){S.view="gym";render();scrollTo(0,0);return}
+  if(a==="abtab"){A.tab=t.dataset.t;A.round=null;A.rider=null;render();scrollTo(0,0);return}
+  if(a==="abround"){A.round=id;A.rider=null;render();scrollTo(0,0);return}
+  if(a==="abrider"){A.rider=id;A.round=null;render();scrollTo(0,0);return}
+  if(a==="abclose"){A.round=null;A.rider=null;render();return}
+  if(a==="abimg"){abImage(t.dataset.k,id);return}
+  if(!S.admin){toast("Jen pro admina");return}
+  if(a==="abadmin"){openSheet("abadmin",null);return}
+  if(a==="abnewround"){openSheet("abround",null);return}
+  if(a==="abeditround"){openSheet("abround",id);return}
+  if(a==="abaddres"){openSheet("abres",id);return}
+  if(a==="abedit"){const r=A.data.results.find(x=>x.id===id);if(r){S.sheet={type:"abres",id:r.round_id,res:id,key:"abres:"+id+Date.now()};render()}return}
+  if(a==="abcloseround"||a==="abreopen"){const r=A.data.rounds.find(x=>x.id===id);if(!r)return;
+    try{await B.save("ab_rounds",{id,closed:a==="abcloseround"});await abLoad(true);toast(a==="abcloseround"?"🏁 Kolo vyhodnoceno, žebříček aktualizován":"Kolo je znovu otevřené")}catch(e){toast("Nepovedlo se")}return}
+  if(a==="abdelres"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Opravdu smazat?";return}
+    try{await B.del("ab_results",id);await abLoad(true);closeSheet();toast("Smazáno, body přepočítány")}catch(e){toast("Nepovedlo se smazat")}return}
+  if(a==="abdelround"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Smazat i všechny výsledky?";return}
+    try{await B.del("ab_rounds",id);A.round=null;await abLoad(true);closeSheet();toast("Kolo smazáno")}catch(e){toast("Nepovedlo se smazat")}return}
+  if(a==="abchanges"){try{A.changes=await B.changes();$("#abChanges").innerHTML=abChangesHtml()}catch(e){toast("Nepovedlo se načíst")}return}
+  if(a==="abxlsx"){abExcel();return}
+  if(a==="abpdf"){abPdf();return}
+}
+/* výběr disciplíny ve formuláři přepočítá, kdo už je zapsaný */
+document.addEventListener("change",e=>{if(e.target.name==="ab_disc"&&S.sheet&&S.sheet.type==="abres"){S.ab.lastDisc=e.target.value;const v=$("#ab_rider").value,tm=$("#ab_time").value;S.sheet.key+="x";render();$("#ab_rider").value=v;$("#ab_time").value=tm}});
+
+/* ---------- obrázky pro Instagram (1080×1350) ---------- */
+function abImage(kind,rid){
+  const D=S.ab.data;if(!D)return;const C=abCompute(D),o=rid&&C.out[rid];
+  let sub="",rows=[],hero=null;
+  if(kind==="league"){sub="CELKOVÝ ŽEBŘÍČEK";rows=C.table.filter(s=>s.pts>0||s.l.rounds).map(s=>[s.rank,C.riders[s.id].name,s.pts+" b."])}
+  else if(kind==="500"||kind==="1000"){sub=`VÝSLEDKY ${kind} M · ${dcz(o.round.date)}`;rows=o.disc[kind].map(x=>[x.rank,abName(x.res.rider_id)+(x.pr?"  🔥PR":""),abT(x.res.time_s)])}
+  else if(kind==="win"){sub=`VÍTĚZ DNE · ${dcz(o.round.date)}`;hero=o.winners.map(abName).join(" & ");rows=o.order.map(([id,p],i)=>[i+1,abName(id),p+" b."])}
+  else if(kind==="prs"){sub=`OSOBNÍ REKORDY · ${dcz(o.round.date)}`;rows=o.prs.map(p=>["🔥",`${abName(p.rider)} ${p.disc} m`,abT(p.neu)])}
+  const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext("2d");
+  x.fillStyle="#0c0c0e";x.fillRect(0,0,1080,1350);
+  x.save();x.globalAlpha=.08;x.fillStyle="#e10600";for(let i=-1400;i<1400;i+=90){x.beginPath();x.moveTo(i,0);x.lineTo(i+40,0);x.lineTo(i+40+1350,1350);x.lineTo(i+1350,1350);x.fill()}x.restore();
+  const g=x.createLinearGradient(0,0,1080,0);g.addColorStop(0,"#e10600");g.addColorStop(1,"#7a0300");x.fillStyle=g;x.fillRect(0,0,1080,14);x.fillRect(0,1336,1080,14);
+  const F=(w,s)=>`${w} ${s}px "Arial Black","Helvetica Neue",Arial,sans-serif`;
+  x.textAlign="center";x.fillStyle="#fff";x.font=F(900,96);x.fillText("PEDÁLOVÉ PEKLO",540,150);
+  x.fillStyle="#e10600";x.font=F(800,40);x.fillText("AIRBIKE LEAGUE",540,205);
+  x.fillStyle="#fff";x.font=F(800,44);x.fillText(sub,540,300);
+  let y=360;
+  if(hero){x.font=F(900,120);x.fillText("🏆",540,y+110);x.fillStyle="#e10600";x.font=F(900,hero.length>14?70:96);x.fillText(hero.toUpperCase(),540,y+230);y+=290}
+  const n=Math.min(rows.length,hero?6:10),rh=Math.min(84,(1180-y)/Math.max(1,n));
+  rows.slice(0,n).forEach((r,i)=>{const yy=y+i*rh;x.fillStyle=i===0&&!hero?"rgba(225,6,0,.9)":"rgba(255,255,255,.07)";x.fillRect(80,yy,920,rh-12);
+    x.textAlign="left";x.fillStyle="#fff";x.font=F(900,40);x.fillText(String(r[0]),110,yy+rh/2+8);x.font=F(800,40);x.fillText(String(r[1]).toUpperCase(),200,yy+rh/2+8);
+    x.textAlign="right";x.font=F(900,42);x.fillText(String(r[2]),970,yy+rh/2+8)});
+  if(!rows.length){x.textAlign="center";x.font=F(700,36);x.fillStyle="#aaa";x.fillText("Zatím bez výsledků",540,y+60)}
+  x.textAlign="center";x.fillStyle="#e10600";x.font=F(900,40);x.fillText("„ŽÁDNÉ VÝMLUVY. JEN WATTY.“",540,1280);
+  c.toBlob(async b=>{if(!b)return;const name=`pedalove-peklo-${kind}${o?"-"+o.round.date:""}.png`,file=new File([b],name,{type:"image/png"});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Pedálové peklo"});return}}catch(e){if(e&&e.name==="AbortError")return}
+    const u=URL.createObjectURL(b),aEl=document.createElement("a");aEl.href=u;aEl.download=name;document.body.append(aEl);aEl.click();aEl.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},"image/png");
+}
+
+/* ---------- export ---------- */
+function abRows(){const D=S.ab.data,C=abCompute(D);const res=[];
+  for(const r of C.rounds)for(const d of AB_DISC)for(const x of C.out[r.id].disc[d])res.push({Datum:r.date,Kolo:r.closed?"vyhodnocené":"otevřené",Závodník:abName(x.res.rider_id),Disciplína:d+" m",Čas:abT(x.res.time_s),"Čas (s)":Number(x.res.time_s),"km/h":x.res.kmh,W:x.res.watts,RPM:x.res.rpm,kcal:x.res.kcal,Pořadí:x.rank,Body:x.pts,"Bonus PR":x.bonus});
+  const lb=C.table.map(s=>({Pořadí:s.rank,Závodník:C.riders[s.id].name,Body:s.pts,Výhry:s.l.wins,"Osobní rekordy":s.l.prs,Účasti:s.l.rounds,"Nejlepší 500 m":C.best[s.id+"|500"]?abT(C.best[s.id+"|500"].t):"","Nejlepší 1000 m":C.best[s.id+"|1000"]?abT(C.best[s.id+"|1000"].t):""}));
+  const pr=C.prs.map(p=>({Datum:p.date,Závodník:abName(p.rider),Disciplína:p.disc+" m","Původní rekord":abT(p.old),"Nový rekord":abT(p.neu),"Zlepšení (s)":p.impr,Bonus:p.bonus}));
+  const rd=C.rounds.map(r=>({Datum:r.date,Stav:r.closed?"vyhodnocené":"otevřené","Vítěz dne":C.out[r.id].winners.map(abName).join(", "),Poznámka:r.note}));
+  return{C,res,lb,pr,rd}}
+function abExcel(){
+  const go=()=>{const {res,lb,pr,rd}=abRows(),wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(lb),"Žebříček");XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(res),"Výsledky");
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rd),"Kola");XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pr),"Osobní rekordy");
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.ab.data.riders.map(r=>({Jméno:r.name,Aktivní:r.active?"ano":"ne",Účet:r.user_id?who(r.user_id):""}))),"Závodníci");
+    XLSX.writeFile(wb,`pedalove-peklo-${todayStr()}.xlsx`)};
+  if(window.XLSX)return go();toast("Připravuju Excel…");
+  const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=go;s.onerror=()=>toast("Excel se nepodařilo připravit");document.head.append(s)}
+function abPdf(){
+  const {C,lb}=abRows(),tbl=(rows)=>rows.length?`<table><tr>${Object.keys(rows[0]).map(k=>`<th>${esc(k)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${Object.values(r).map(v=>`<td>${esc(v==null?"":String(v))}</td>`).join("")}</tr>`).join("")}</table>`:"<p>Bez dat.</p>";
+  const rounds=[...C.rounds].reverse().map(r=>{const o=C.out[r.id];return`<h2>${esc(dczy(r.date))} ${esc(r.date.slice(0,4))} ${r.closed?"":"(otevřené)"}${o.winners.length?` · vítěz dne ${esc(o.winners.map(abName).join(", "))}`:""}</h2>${AB_DISC.map(d=>`<h3>${d} m</h3>${tbl(o.disc[d].map(x=>({"#":x.rank,Závodník:abName(x.res.rider_id),Čas:abT(x.res.time_s),"km/h":x.res.kmh??"",W:x.res.watts??"",RPM:x.res.rpm??"",kcal:x.res.kcal??"",Body:x.pts+(x.bonus?" +"+x.bonus+" PR":"")})))}`).join("")}`}).join("");
+  const html=`<!doctype html><html lang="cs"><head><meta charset="utf-8"><title>Pedálové peklo – výsledky</title><style>body{font:13px Arial,sans-serif;margin:24px;color:#111}h1{margin:0;color:#c00}h2{margin:22px 0 6px;font-size:16px}h3{margin:10px 0 4px;font-size:13px}table{border-collapse:collapse;width:100%;margin-bottom:8px}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}th{background:#111;color:#fff}</style></head><body><h1>PEDÁLOVÉ PEKLO – AIRBIKE LEAGUE</h1><p>Stav k ${esc(new Date().toLocaleDateString("cs-CZ"))}. „Žádné výmluvy. Jen watty.“</p><h2>Ligový žebříček</h2>${tbl(lb)}${rounds}<script>setTimeout(()=>print(),300)<\/script></body></html>`;
+  const w=window.open("","_blank");if(!w){toast("Povol vyskakovací okna");return}w.document.write(html);w.document.close()}

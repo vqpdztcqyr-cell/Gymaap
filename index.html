@@ -530,6 +530,57 @@ body.inwo footer.wrap{display:none}
 .ttv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ttl2{display:block;text-align:center;font-size:13px;color:var(--mute);margin:2px 0 6px}
 .mgh{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:16px}.mgh:first-of-type{margin-top:4px}.rxl{font-size:15px;font-weight:600;white-space:nowrap}
+
+/* ---------- Pedálové peklo (Airbike liga) ---------- */
+.abgo-btn{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:12px;align-items:center;width:100%;text-align:left;margin:6px 0 14px;padding:14px 16px;border:0;border-radius:16px;background:linear-gradient(120deg,#111 0%,#2a0705 60%,#b30500 100%);color:#fff;cursor:pointer}
+.abgo-btn span{grid-row:1/3;font-size:30px}.abgo-btn b{font-size:18px;letter-spacing:.5px}.abgo-btn small{grid-column:2;opacity:.75}.abgo-btn i{grid-row:1/3;grid-column:3;font-style:normal;font-size:26px;opacity:.8}
+body.abmode{background:#0c0c0e;color:#f4f4f4;--ink:#f4f4f4;--mute:#9a9ca1;--line:#2c2c30;--panel:#17171a;--bg:#0c0c0e}
+.ab{--abred:#e10600;color:#f4f4f4}
+.ab .lnk{color:#ff4a3d}
+.abhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.abtitle{position:relative;text-align:center;padding:22px 10px 18px;margin:0 0 14px;border-radius:18px;overflow:hidden;background:repeating-linear-gradient(115deg,rgba(225,6,0,.10) 0 18px,transparent 18px 46px),linear-gradient(180deg,#19191c,#0f0f11);border:1px solid #2a2a2e}
+.abtitle b{display:block;font:900 clamp(30px,9vw,44px)/1 "Arial Black",system-ui,sans-serif;letter-spacing:1px;color:#fff;text-shadow:0 2px 0 #7a0300}
+.abtitle span{display:block;margin-top:6px;font-weight:800;letter-spacing:4px;color:var(--abred);font-size:14px}
+.abtitle em{display:block;margin-top:10px;font-style:normal;font-weight:700;font-size:13px;color:#c9c9cc}
+.abtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#17171a;border:1px solid #2a2a2e;border-radius:999px;padding:4px;margin-bottom:14px}
+.abtabs button{border:0;background:none;color:#bdbdc2;font-weight:700;font-size:13.5px;padding:9px 2px;border-radius:999px;cursor:pointer}
+.abtabs button.on{background:var(--abred);color:#fff}
+.abbox,.abnote{color:#a3a3a8}.abbox{padding:18px;border:1px dashed #333;border-radius:14px;text-align:center}.abnote{font-size:12.5px;margin:10px 2px}
+.ablb,.abtbl{display:grid;gap:6px}
+.abrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#17171a;border:1px solid #26262a;border-radius:14px;padding:10px 12px;color:inherit;cursor:pointer;margin-bottom:6px;animation:abIn .35s ease both}
+.ablb .abrow{margin:0}
+.abrow.abking{background:linear-gradient(110deg,#3a0a06,#b30500);border-color:#ff3b30;box-shadow:0 6px 24px rgba(225,6,0,.35)}
+.abrow.abking .abrk{background:#fff;color:#b30500}
+.abrk{flex:none;display:grid;place-items:center;min-width:30px;height:30px;border-radius:8px;background:#26262a;font-weight:900}
+.abchg{flex:none;width:30px;font-size:12px;font-weight:800;color:#8d8d92;text-align:center}.abchg.up{color:#2fd36b}.abchg.dn{color:#ff4a3d}
+.abnm{flex:1;min-width:0;display:flex;flex-direction:column}.abnm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.abnm small{color:#a3a3a8;font-size:12px}
+.abrow.abking .abnm small{color:#ffd9d6;font-weight:800;letter-spacing:.5px}
+.abpts{flex:none;text-align:right;font:900 22px/1 "Arial Black",system-ui,sans-serif}.abpts small{display:block;font:600 11px system-ui;color:#a3a3a8}.abtr .abpts small{display:inline;color:#2fd36b;margin-left:3px;font-weight:800}
+.abgo{font-size:22px;color:#777}
+.ab .av{flex:none;width:34px;height:34px;font-size:14px;background:#2a2a2e;color:#fff}
+.abcard{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;margin:12px 0;padding:14px 16px;border-radius:16px;border:1px solid #3a1210;background:linear-gradient(120deg,#1a0f0e,#2a0a08);color:#fff;cursor:pointer}
+.abcard small{color:#ff8a80;font-weight:700;text-transform:uppercase;font-size:11.5px;letter-spacing:1px}.abcard b{font-size:19px}.abcard span{color:#bbb;font-size:13px}
+.abact{display:flex;gap:8px;margin:12px 0}.abgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.abgrid .abbtn{padding:10px}
+.abrow.abking .abnm b{color:#fff;font-size:17px}.abact.wrap{flex-wrap:wrap}
+.abbtn{flex:1;min-height:44px;border-radius:12px;border:1px solid #333;background:#1c1c20;color:#fff;font-weight:800;padding:0 12px;cursor:pointer}.abbtn.red{background:var(--abred);border-color:var(--abred)}.abbtn.ghost{background:none}.abbtn.wide{width:100%;margin-bottom:12px}
+.abh{font:900 22px/1.15 "Arial Black",system-ui,sans-serif;margin:10px 0 8px}.abh small{display:block;font:600 13px system-ui;color:#a3a3a8;margin-top:4px}
+.abh3{margin:18px 0 8px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--abred)}
+.abth{display:grid;grid-template-columns:34px 1fr auto 52px;gap:8px;padding:0 12px;font-size:11px;color:#8d8d92;text-transform:uppercase;letter-spacing:1px}
+.abtr{display:grid;grid-template-columns:34px 1fr auto 52px;gap:8px;align-items:center;width:100%;text-align:left;background:#17171a;border:1px solid #26262a;border-radius:12px;padding:8px 12px;color:inherit;font:inherit}
+.abtr:disabled{opacity:1;cursor:default}.abtr.gold{border-color:#e10600}
+.abtr .abrk{min-width:28px;height:28px;font-size:14px}
+.abtime{font:900 18px/1 "Arial Black",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.abpr{font-style:normal;font-size:10.5px;font-weight:900;background:var(--abred);color:#fff;border-radius:6px;padding:1px 5px;margin-left:4px;vertical-align:2px}
+.abprl{margin:0 0 6px;font-size:14px;color:#ddd}
+.abprof{display:flex;gap:12px;align-items:center;margin:10px 0 12px}.abprof .av{width:56px;height:56px;font-size:22px}.abprof small{color:#a3a3a8}
+.abstats,.abrecs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.abstats div,.abrec{background:#17171a;border:1px solid #26262a;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.abstats b{font:900 22px/1.1 "Arial Black",system-ui,sans-serif}.abstats small,.abrec small{color:#a3a3a8;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px}
+.abrec b{font:900 24px/1.1 "Arial Black",system-ui,sans-serif;color:#fff}.abrec span{font-size:12.5px;color:#ff8a80}
+.abchart{display:block;width:100%;margin:4px 0 10px;background:#141417;border-radius:12px}.abchart .abln{fill:none;stroke:#e10600;stroke-width:2.5}.abchart .abdt{fill:#fff}.abchart .abcl{fill:#8d8d92;font-size:9px}.abchart .abcv{fill:#fff;font-size:9px;font-weight:700}
+.abrf{display:grid;grid-template-columns:1fr 1fr;gap:6px}.abrf2{display:flex;gap:6px;align-items:center;margin:6px 0 14px}.abrf2 .btn{margin-left:auto}
+@keyframes abIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.abrow{animation:none}}
 </style>
 </head>
 <body>
@@ -1526,7 +1577,7 @@ function muscleSvg(c){const [v,hi]=MUSC[c]||["f",[]],H=k=>hi.includes(k)?"var(--
   return`<svg class="musc" viewBox="0 0 30 45" aria-hidden="true"><circle cx="15" cy="4.6" r="3.3" fill="var(--mline)"/>${Object.entries(P).map(([k,x])=>`<g fill="${H(k)}">${x}</g>`).join("")}${hi.includes("hr")?`<path d="M15 15.6l-2.6-2.5a1.6 1.6 0 0 1 2.6-1.9 1.6 1.6 0 0 1 2.6 1.9z" fill="var(--red)"/>`:""}${v==="b"?`<text x="27" y="44" font-size="5" fill="var(--mute)" text-anchor="end">záda</text>`:""}</svg>`}
 /* ---------- spodní lišta a lišta rozjetého tréninku ---------- */
 const IC={home:`<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>`,train:`<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>`,comm:`<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/>`,stat:`<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>`,me:`<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.6 8-6.6s7 2.2 8 6.6"/>`};
-function tabBarHtml(nb){const v=S.view,on=k=>({home:["home","gym","settings"],train:["train","public"],comm:["comm"],stat:["prog"],me:["me","admin"]})[k].includes(v)?" on":"";
+function tabBarHtml(nb){const v=S.view,on=k=>({home:["home","gym","settings","ab"],train:["train","public"],comm:["comm"],stat:["prog"],me:["me","admin"]})[k].includes(v)?" on":"";
   const b=(k,act,l,x)=>`<button class="tb${on(k)}" data-act="${act}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>${l}${x||""}</button>`;
   return b("home","home","Domů")+b("train","gotrain","Tréninky")+b("comm","gocomm","Komunita",nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:"")+b("stat","goprog","Statistiky")+b("me","gome","Profil")}
 const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return`${String(Math.floor(s/3600)).padStart(2,"0")}:${String(Math.floor(s%3600/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`};
@@ -1557,6 +1608,7 @@ function libView(g){
    ${more.length?fold("moreex","Další cviky",`<p class="meta" style="margin:0 0 10px">Cviky, které nepoužíváš. Otevři cvik a dej „Přidat k mým cvikům“, nebo ho rovnou zapiš.</p>${CATS.map(c=>{const cs=more.filter(m=>(m.category||"Jiné")===c).sort((a,b)=>String(a.name).localeCompare(b.name,"cs"));return cs.length?`<h4 class="mgh">${muscleSvg(c)}${esc(c)} <small class="meta">${cs.length}</small></h4><div class="rows">${cs.map(row).join("")}</div>`:""}).join("")}`,false,more.length):""}
    ${canEdit()?`<div class="ghostrow"><button class="btn" data-act="newmachine">+ Stroj</button><button class="btn" data-act="newex">+ Cvik</button></div>`:""}`;
 }
+const abIsJudoSafe=g=>typeof abIsJudo==="function"&&abIsJudo(g);
 function gymView(){
   const g=gym();if(!g){S.view="home";return home()}
   const ms=machinesOf(g.id);
@@ -1566,6 +1618,7 @@ function gymView(){
   const est=ms.filter(m=>m.estimated).length;
   return`${banner()}${logo(g)?`<div class="logoband"><img src="${esc(logo(g))}" alt="Logo ${esc(g.name)}"></div>`:""}<div class="ghead"><div><h1>${esc(g.name)}</h1><div class="meta">${esc(g.city||"")}${g.city?" · ":""}${ms.length} strojů · ${myExercises().length} cviků · <button class="lnk" data-act="home">← Domů</button></div></div>
     ${canEdit()?`<button class="btn sm ghost" data-act="settings" aria-label="Nastavení gymu" title="Nastavení gymu" style="font-size:22px">⚙︎</button>`:""}</div>
+    ${abIsJudoSafe(g)?`<button class="abgo-btn" data-act="abopen"><span>🔥</span><b>Airbike</b><small>Pedálové peklo · liga</small><i>›</i></button>`:""}
     <div class="tabs">${[["lib","Stroje a cviky"],["board","Žebříček"]].map(([k,v])=>`<button class="tab${S.tab===k?" on":""}" data-act="tab" data-t="${k}">${v}</button>`).join("")}</div>
     ${S.tab==="board"?leaderView(g,[...ms,...exercises()]):libView(g)}`;
 }
@@ -1680,10 +1733,10 @@ function setHtml(el,h){if(el._h===h&&el.innerHTML)return;
 function render(){
   const app=$("#app");saveWo();
   if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v+":"+S.trOk+":"+!!gym():"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app._h="";app.dataset.wk=key}setTimeout(tick,0)}
-  else{app.dataset.wk="";setHtml(app,S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="train"?trainsView():S.view==="me"?meView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home())}
+  else{app.dataset.wk="";setHtml(app,S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="train"?trainsView():S.view==="me"?meView():S.view==="gym"?gymView():S.view==="settings"?settingsView():S.view==="ab"&&typeof abView==="function"?abView():home())}
   if(S.view==="comm"&&S.cmOk)try{localStorage.setItem(SEENK,new Date().toISOString())}catch(e){}
   const nb=S.view==="comm"?0:unread();
-  setHtml($("#tabBar"),tabBarHtml(nb));$("#tabBar").hidden=S.view==="workout";document.body.classList.toggle("inwo",S.view==="workout");
+  setHtml($("#tabBar"),tabBarHtml(nb));$("#tabBar").hidden=S.view==="workout";document.body.classList.toggle("inwo",S.view==="workout");document.body.classList.toggle("abmode",S.view==="ab");
   {const wn=$("#woBarName");if(wn)wn.textContent=woName();woTick()}
   document.title=nb?`(${nb}) Gymapp`:"Gymapp";try{nb?navigator.setAppBadge&&navigator.setAppBadge(nb):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
   setHtml($("#barRight"),(S.me&&db?"":(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:"")));
@@ -1710,6 +1763,7 @@ function render(){
   if(sh.type==="rxwho")inner=rxWhoSheet(sh.id);
   if(sh.type==="profile")inner=profileForm();
   if(sh.type==="login")inner=loginForm();
+  if(sh.type.startsWith("ab")&&typeof abSheet==="function")inner=abSheet(sh);
   if(sh.type==="guide")inner=guideSheet();
   if(sh.type==="edit")inner=machineForm(sh.id?S.machines.find(x=>x.id===sh.id):null);
   if(sh.type==="newgym")inner=`<div class="top"><h2>Nová posilovna</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${gymForm(null)}`;
@@ -1732,6 +1786,7 @@ function closeSheet(){S.sheet=null;$("#sheet").dataset.key="";render()}
 document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-act]");if(!t)return;
   const a=t.dataset.act,id=t.dataset.id;
+  if(a.startsWith("ab")&&a!=="aban"&&typeof abAct==="function"){abAct(a,t);return}
   if(a==="backdrop"){if(e.target===t)closeSheet();return}
   if(!S.me&&["newgym","settings","newmachine","newex","edit","delm","delgym"].includes(a)){S.loginMode=S.loginMode||"login";openSheet("login",null);toast("Nejdřív se přihlas nebo zaregistruj");return}
   if(a==="home"){S.view="home";closeSheet();scrollTo(0,0)}
@@ -1902,6 +1957,7 @@ document.addEventListener("change",async e=>{
 });
 document.addEventListener("submit",async e=>{
   e.preventDefault();const f=e.target,btn=f.querySelector("[type=submit]");btn.classList.add("busy");
+  if((/^ab/.test(f.id)||f.classList.contains("abRiderForm"))&&typeof abSubmit==="function"){await abSubmit(f,btn);return}
   try{
     if(f.id==="gymForm"){
       const id=f.dataset.id||uid(),old=S.gyms.find(g=>g.id===id)||{};
@@ -2030,8 +2086,11 @@ document.addEventListener("submit",async e=>{
     }
   }catch(err){btn.classList.remove("busy");toast((err&&err.code==="offline"?"Zapisování funguje jen online":"Uložení se nepovedlo")+(err&&err.code?" ("+err.code+")":""))}finally{if(btn&&btn.isConnected)btn.classList.remove("busy")}
 });
+/* pro airbike.js (Pedálové peklo) */
+Object.assign(window,{S,esc,$,openSheet,closeSheet,render,toast,avatar,prof,who,todayStr,dcz,dczy,gym});
 boot();
 }
 </script>
+<script src="airbike.js"></script>
 </body>
 </html>
