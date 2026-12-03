@@ -105,6 +105,13 @@ Deno.serve(async (req) => {
       return (p && p.nick) || "Někdo";
     };
     let to: string[] | "all" = [], author = "", msg: Record<string, string> = {};
+    // komunita jen v rámci vybraných posiloven
+    type P = { id: string; nick: string; prefs: { gyms?: string[] } | null };
+    let PR: P[] | null = null;
+    const profsAll = async () => (PR = PR || ((await db("profiles?select=id,nick,prefs")) as P[]));
+    const gymsOf = (p?: P) => (p && p.prefs && Array.isArray(p.prefs.gyms) ? p.prefs.gyms : []);
+    const inGym = async (gid: string) => (await profsAll()).filter((p) => gymsOf(p).includes(gid)).map((p) => p.id);
+    const sharing = async (uid: string) => { const ps = await profsAll(), mine = gymsOf(ps.find((p) => p.id === uid)); return ps.filter((p) => gymsOf(p).some((g) => mine.includes(g))).map((p) => p.id); };
 
     if (table === "posts") {
       author = r.user_id;
@@ -115,7 +122,7 @@ Deno.serve(async (req) => {
         if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
         const where = [gym, r.when_at ? when(r.when_at) : ""].filter(Boolean).join(" · ");
         msg = { title: r.to_user ? `🏋️ ${n} tě zve na trénink` : `🏋️ ${n} zve na trénink`, body: [where, cut(r.text)].filter(Boolean).join("\n"), url, tag: "p-" + r.id };
-        to = r.to_user ? [r.to_user] : "all";
+        to = r.to_user ? [r.to_user] : (r.gym_id ? await inGym(r.gym_id) : await sharing(r.user_id)).filter((id) => id !== r.user_id);
       } else if (r.kind === "duel") {
         const x = r.extra || {};
         let mach = "";
@@ -133,7 +140,7 @@ Deno.serve(async (req) => {
         };
         const b = r.kind === "pr" && x.w != null ? `${mach} ${x.w} kg × ${x.r}${r.text ? "\n" + cut(r.text) : ""}` : cut(r.text);
         msg = { title: t[r.kind] || `Nový příspěvek od ${n}`, body: b, url, tag: "p-" + r.id };
-        to = "all";
+        to = (await sharing(r.user_id)).filter((id) => id !== r.user_id);
       }
     } else if (table === "reactions") {
       const [p] = await db(`posts?id=eq.${encodeURIComponent(r.post_id)}&select=user_id,kind,text`);
@@ -164,7 +171,7 @@ Deno.serve(async (req) => {
       let gym = "";
       if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
       msg = { title: `📍 ${n} je teď v gymu, ${any(GOOD)} 💪`, body: gym ? `${gym} · přidáš se?` : "Přidáš se?", url: APP + "#komunita", tag: "ch-" + r.user_id };
-      to = "all";
+      to = (r.gym_id ? await inGym(r.gym_id) : await sharing(r.user_id)).filter((id) => id !== r.user_id);
     } else if (table === "titles_runs") {
       // tituly minulého týdne (stejná pravidla jako v aplikaci v Komunitě)
       const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -176,25 +183,32 @@ Deno.serve(async (req) => {
       const lw = iso(lwD), end = iso(endD), from = iso(fromD);
       type W = { user_id: string; week: string; days: number; sets: number; leg_sets: number };
       const weeks = ((await db(`week_stats?select=*&week=gte.${from}`)) as W[]).map((x) => ({ ...x, week: String(x.week).slice(0, 10), days: +x.days, sets: +x.sets, leg_sets: +x.leg_sets }));
-      const profs = (await db("profiles?select=id,nick")) as { id: string; nick: string }[];
-      const nm = (id: string) => (profs.find((p) => p.id === id) || { nick: "" }).nick;
-      const last = weeks.filter((x) => x.week === lw && nm(x.user_id));
-      const lines: string[] = [];
-      const rat = [...last].sort((a, b) => b.days - a.days || b.sets - a.sets)[0];
-      if (rat && rat.days) lines.push(`🐀 Gym krysa: ${nm(rat.user_id)} (${rat.days}× v gymu) – ${any(GOOD)}`);
+      const profs = await profsAll();
       const recs = (await db(`records?select=user_id&date=gte.${lw}&date=lte.${end}`)) as { user_id: string }[];
-      const rc: Record<string, number> = {};
-      for (const r of recs) if (nm(r.user_id)) rc[r.user_id] = (rc[r.user_id] || 0) + 1;
-      const king = Object.entries(rc).sort((a, b) => b[1] - a[1])[0];
-      if (king) lines.push(`👑 Král rekordů: ${nm(king[0])} (${king[1]}) – ${any(GOOD)}`);
-      const skip = last.filter((x) => x.days >= 2 && x.leg_sets === 0).map((x) => nm(x.user_id));
-      if (skip.length) lines.push(`🍗 Skipnul nohy: ${skip.join(", ")} – ${any(BAD)}`);
-      const before = new Set(weeks.filter((x) => x.week < lw && x.week >= from).map((x) => x.user_id));
-      const lazy = [...before].filter((id) => nm(id) && !last.some((x) => x.user_id === id)).map(nm);
-      if (lazy.length) lines.push(`🛌 Gaučák: ${lazy.join(", ")} – ${any(BAD)}`);
-      if (!lines.length) return new Response("skip");
-      msg = { title: "🏅 Tituly minulého týdne", body: lines.join("\n"), url: APP + "#komunita", tag: "titles-" + lw };
-      to = "all";
+      const subsAll = (await db("push_subs?select=*")) as Sub[];
+      const users = [...new Set(subsAll.map((x) => x.user_id))];
+      const sent: unknown[] = [];
+      for (const u of users) {
+        const mem = new Set(await sharing(u));
+        const nm = (id: string) => (mem.has(id) && (profs.find((p) => p.id === id) || { nick: "" }).nick) || "";
+        const last = weeks.filter((x) => x.week === lw && nm(x.user_id));
+        const lines: string[] = [];
+        const rat = [...last].sort((a, b) => b.days - a.days || b.sets - a.sets)[0];
+        if (rat && rat.days) lines.push(`🐀 Gym krysa: ${nm(rat.user_id)} (${rat.days}× v gymu) – ${any(GOOD)}`);
+        const rc: Record<string, number> = {};
+        for (const r of recs) if (nm(r.user_id)) rc[r.user_id] = (rc[r.user_id] || 0) + 1;
+        const king = Object.entries(rc).sort((a, b) => b[1] - a[1])[0];
+        if (king) lines.push(`👑 Král rekordů: ${nm(king[0])} (${king[1]}) – ${any(GOOD)}`);
+        const skip = last.filter((x) => x.days >= 2 && x.leg_sets === 0).map((x) => nm(x.user_id));
+        if (skip.length) lines.push(`🍗 Skipnul nohy: ${skip.join(", ")} – ${any(BAD)}`);
+        const before = new Set(weeks.filter((x) => x.week < lw && x.week >= from).map((x) => x.user_id));
+        const lazy = [...before].filter((id) => nm(id) && !last.some((x) => x.user_id === id)).map(nm);
+        if (lazy.length) lines.push(`🛌 Gaučák: ${lazy.join(", ")} – ${any(BAD)}`);
+        if (!lines.length) continue;
+        const m = { title: "🏅 Tituly minulého týdne", body: lines.join("\n"), url: APP + "#komunita", tag: "titles-" + lw };
+        for (const sb of subsAll.filter((x) => x.user_id === u)) sent.push(await send(cfg, sb, m).catch((e) => String(e)));
+      }
+      return Response.json({ sent });
     } else return new Response("skip");
     if (Array.isArray(to) && !to.length) return new Response("skip");
 

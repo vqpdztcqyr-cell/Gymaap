@@ -14,7 +14,7 @@
     machines: { createdBy: 'created_by', kind: 'kind', gymId: 'gym_id', name: 'name', category: 'category', muscles: 'muscles', grips: 'grips', load: 'load', step: 'step', base: 'base', place: 'place', seat: 'seat', note: 'note', cats: 'cats', estimated: 'estimated', photoId: 'photo_path', photoUrl: 'photo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
     logs: { machineId: 'machine_id', gymId: 'gym_id', date: 'date', grip: 'grip', sets: 'sets', drop: 'drop_set', note: 'note', createdAt: 'created_at', updatedAt: 'updated_at' },
     plans: { name: 'name', gymId: 'gym_id', machineIds: 'machine_ids', updatedAt: 'updated_at' },
-    trainings: { userId: 'user_id', gymId: 'gym_id', name: 'name', cats: 'cats', days: 'days', machineIds: 'machine_ids', public: 'public', sourceId: 'source_id', createdAt: 'created_at', updatedAt: 'updated_at' },
+    trainings: { userId: 'user_id', gymId: 'gym_id', name: 'name', cats: 'cats', days: 'days', machineIds: 'machine_ids', public: 'public', tags: 'tags', sourceId: 'source_id', createdAt: 'created_at', updatedAt: 'updated_at' },
     posts: { userId: 'user_id', kind: 'kind', text: 'text', gymId: 'gym_id', machineId: 'machine_id', whenAt: 'when_at', toUser: 'to_user', photoId: 'photo_path', photoUrl: 'photo_url', photo2Id: 'photo2_path', photo2Url: 'photo2_url', extra: 'extra', createdAt: 'created_at', updatedAt: 'updated_at' },
     reactions: { postId: 'post_id', userId: 'user_id', kind: 'kind', createdAt: 'created_at' },
     comments: { postId: 'post_id', userId: 'user_id', text: 'text', createdAt: 'created_at' },
@@ -99,6 +99,7 @@
         // starší databáze bez sloupce cats (9-vice-partii.sql ještě nespuštěn): ulož bez něj
         if (error && k === 'machines' && 'cats' in row && /cats/.test(error.message || '')) { delete row.cats; ({ error } = await sb.from(k).upsert(row)); }
         // starší databáze bez sloupce prefs (11-moje.sql ještě nespuštěn): výběr zůstane jen v telefonu
+        if (error && k === 'trainings' && 'tags' in row && /tags/.test(error.message || '')) { delete row.tags; ({ error } = await sb.from(k).upsert(row)); }
         if (error && k === 'profiles' && 'prefs' in row && /prefs/.test(error.message || '')) { delete row.prefs; if (Object.keys(row).length > 1) ({ error } = await sb.from(k).upsert(row)); else error = null; }
         if (error) throw error;
         refresh(k); if (k === 'logs' || k === 'profiles') refresh('prs');

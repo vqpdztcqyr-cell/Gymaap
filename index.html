@@ -414,6 +414,95 @@ main{padding-bottom:24px}
 @media(max-width:420px){.row2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.nb{padding:4px 3px;font-size:11px}.logo{display:none}#barNav{justify-content:space-between;gap:2px;margin-right:8px}}
 @media (max-width:370px){.nb{font-size:10px;padding:4px 2px}}
+/* ---------- nový vzhled: spodní lišta, Domů, Profil, trénink ---------- */
+:root{--mline:light-dark(#d6d6d6,#3a3a3a);--tbh:64px}
+.bar{display:none}
+#barNav{display:none}
+main{padding-bottom:calc(var(--tbh) + 90px + env(safe-area-inset-bottom,0px))}
+footer.wrap{padding-bottom:calc(var(--tbh) + 24px + env(safe-area-inset-bottom,0px))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(5,1fr);background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.tb{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:var(--mute);font-size:11px;font-weight:600;padding:4px 0;min-height:48px}
+.tb svg{width:24px;height:24px}
+.tb.on{color:var(--red)}
+.tb .bdg{position:absolute;top:0;left:calc(50% + 6px)}
+.wobar2{position:fixed;left:12px;right:12px;bottom:calc(var(--tbh) + 10px + env(safe-area-inset-bottom,0px));z-index:14;display:flex;align-items:center;gap:10px;max-width:736px;margin:0 auto;border:0;border-radius:14px;background:var(--ink);color:var(--bg);padding:10px 14px;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.wobar2>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}
+.wobar2 small{font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.05em}
+.wobar2 #woBarName{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wobar2 b{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-variant-numeric:tabular-nums}
+.wobar2 .go{width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:14px}
+.pulse{width:10px;height:10px;border-radius:50%;background:var(--red);animation:pl 1.4s infinite}
+@keyframes pl{50%{opacity:.3}}
+.timer{bottom:calc(var(--tbh) + 86px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(var(--tbh) + 74px + env(safe-area-inset-bottom,0px))}
+body.inwo .toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+body.inwo .timer{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto}
+body.inwo .dots{flex-wrap:nowrap;gap:3px}body.inwo .dots button{min-width:3px}
+body.inwo main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+body.inwo footer.wrap{display:none}
+.sh{font-size:20px;margin:18px 0 10px}
+.shrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.shrow .sh{margin-bottom:10px}
+.sec1{border:1px solid var(--line);border-radius:16px;padding:4px 14px 12px;margin-bottom:14px}
+.wkcard{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px 14px;align-items:center;border-radius:18px;padding:14px;margin:6px 0 16px;background:var(--panel)}
+.wkcard small{display:block;color:var(--red);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:12px}
+.wkcard b{display:block;font-size:19px}
+.wkcard .btn{grid-column:1/-1;width:100%}
+.ring{width:76px;height:76px}.ring text{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:19px;fill:var(--ink)}
+.gsel{display:grid;gap:8px;margin:6px 0 4px}
+.gsi{display:grid;grid-template-columns:22px 52px minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer}
+.gsi:has(input:checked){border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--bg))}
+.gsi input{width:20px;height:20px;accent-color:var(--red)}
+.gsi .lg{width:52px;height:36px;border-radius:8px;background:#161616;display:grid;place-items:center;overflow:hidden}.gsi .lg img{max-height:32px;object-fit:contain}
+.gsi b{display:block}
+.mecard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--bg);color:inherit;font:inherit;margin-bottom:14px}
+.mecard b{display:block;font-size:19px}
+.goal{display:flex;gap:6px;flex-wrap:wrap}
+.cal{border:1px solid var(--line);border-radius:16px;padding:10px 12px 12px;margin-bottom:14px}
+.calh{display:flex;align-items:center;justify-content:space-between;text-align:center}.calh b{display:block;text-transform:capitalize}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:8px}
+.calg b{font-size:12px;color:var(--mute);font-weight:600}
+.calg span{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font-variant-numeric:tabular-nums;font-size:15px}
+.calg span.on{background:var(--red);color:#fff;font-weight:700}
+.calg span.td{box-shadow:inset 0 0 0 2px var(--ink)}
+.musc{width:22px;height:33px;flex:none;vertical-align:middle}
+.mt{display:inline-flex;align-items:center;gap:10px}
+.tpills{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.tpills i{font-style:normal;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mute)}
+.trow2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;margin-bottom:8px}.trow2 .trrow{margin:0}
+.trow2 .play{min-height:100%;width:52px;font-size:18px;border-radius:14px}
+.wotop{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-bottom:2px}
+.wotop .meta{text-align:right}
+.woclock{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:34px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.woname{text-align:center;font-size:22px;margin:0 0 10px}
+.wocard{border:1px solid var(--line);border-radius:16px;padding:12px}
+.wobar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px max(12px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.wobar button{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:14px;min-height:56px;font-weight:700;font-size:14px}
+.wobar button span{font-size:18px;line-height:1}
+.wobar button.red{background:var(--red);border-color:var(--red);color:#fff}
+.wobar button.armed{background:var(--ink);color:var(--bg)}
+.empty.dashed{border:2px dashed var(--line);border-radius:16px;padding:24px 16px}
+.sethead,.setrow{grid-template-columns:56px minmax(0,1fr) minmax(0,1fr) 40px 30px;gap:6px}
+.sethead span{text-align:center}.sethead span:first-child{text-align:left}
+.setrow .ok{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font-weight:800;font-size:18px}
+.setrow.ok .ok{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.setrow.ok input{background:color-mix(in srgb,#1f9d55 10%,var(--bg))}
+.setrow .btn{width:30px;color:var(--mute)}
+/* reakce jako na WhatsAppu */
+.post{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.post img{-webkit-touch-callout:none}
+.post .cmf,.post .cms{-webkit-user-select:text;user-select:text}
+.rxrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.rx{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:var(--panel);border-radius:999px;height:30px;padding:0 9px;font-size:16px;line-height:1;color:inherit}
+.rx small{font-size:12px;font-weight:700;color:var(--mute)}
+.rx.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--bg))}
+.rx.rxadd{color:var(--mute);background:var(--bg)}
+.cmc{margin-left:auto;border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;padding:4px 2px}
+.cmc.on{color:var(--ink)}
+.quick{display:flex;justify-content:space-between;gap:4px;background:var(--panel);border-radius:999px;padding:6px 10px;margin-bottom:12px}
+.quick button{border:0;background:none;font-size:28px;width:44px;height:44px;border-radius:50%}
+.quick button.on{background:color-mix(in srgb,var(--red) 18%,var(--bg))}
+.rxwho{display:grid;gap:8px}
+.rxw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.rxw b{display:block}.rxl{font-size:15px;font-weight:600;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -425,6 +514,8 @@ main{padding-bottom:24px}
 </div></div>
 <main class="wrap" id="app"><p class="lead">Načítám posilovny…</p></main>
 <footer class="wrap pw"><span>powered by</span><img src="data:image/png;base64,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" alt="NP"><strong>nahodpotisk</strong></footer>
+<button id="woBar" class="wobar2" data-act="gowo" hidden><span class="pulse"></span><span><small>Trénink běží</small><span id="woBarName"></span></span><b>00:00:00</b><span class="go">▶</span></button>
+<nav id="tabBar" class="tabbar"></nav>
 <div id="sheet"></div>
 <div id="toast" class="toast" hidden></div>
 <div id="timer" class="timer" hidden><span>Pauza</span><b>1:30</b><button data-act="tplus">+30 s</button><button data-act="tstop">Stop</button></div>
@@ -472,8 +563,8 @@ async function del(coll,id){
 }
 function goLocal(){S.mode="local";local.load();render();applyHash()}
 async function boot(){
-  S.gymId=ls.get("gymapp-gym");if(S.gymId)S.view="gym";
-  {const sw=ls.get("gymapp-wo");if(sw&&sw.wo&&Date.now()-(sw.at||0)<8*3600e3){S.wo=sw.wo;S.gymId=sw.gymId||S.gymId;S.view="workout";if(sw.timer&&sw.timer.end>Date.now())S.timer=sw.timer;setTimeout(()=>{tick();toast("Pokračuješ v rozpracovaném tréninku")},400)}else if(sw)ls.set("gymapp-wo",null)}
+  S.gymId=ls.get("gymapp-gym");
+  {const sw=ls.get("gymapp-wo");if(sw&&sw.wo&&Date.now()-(sw.at||0)<8*3600e3){S.wo=sw.wo;S.wo.start=S.wo.start||Date.now();S.gymId=sw.gymId||S.gymId;S.view="workout";if(sw.timer&&sw.timer.end>Date.now())S.timer=sw.timer;setTimeout(()=>{tick();toast("Pokračuješ v rozpracovaném tréninku")},400)}else if(sw)ls.set("gymapp-wo",null)}
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(()=>pushCheck()).catch(()=>{});
   readHash();addEventListener("hashchange",()=>{readHash();applyHash()});
   render();
@@ -536,7 +627,6 @@ function profileForm(){
    <label class="f">Popisek <small>ukáže se pod jménem v žebříčku</small><input type="text" id="p_bio" maxlength="60" value="${esc(p.bio)}" placeholder="např. Iron Gym, cíl 100 kg na bench"></label>
    <div class="f"><span>Pauza po zapsání série</span><div class="rest" style="margin-top:6px">${[60,90,120,180].map(v=>`<button type="button" class="chip${S.restSec===v?" on":""}" data-act="rest" data-v="${v}">${v} s</button>`).join("")}</div></div>
    <label class="chip" style="margin:4px 0 14px"><input type="checkbox" id="p_autopr"${(()=>{try{return localStorage.getItem("gymapp-autopr")!=="0"}catch(e){return true}})()?" checked":""}>🏆 Sdílet moje nové rekordy do komunity</label>
-   <div class="f"><span>Upozornění na telefon</span><div id="pushBox" style="margin-top:6px">${pushHtml()}</div></div>
    <div class="actions"><button type="button" class="btn" data-act="logout">Odhlásit</button><button class="btn red" type="submit">Uložit profil</button></div>
    <p class="meta">Profil vidí všichni, kdo aplikaci používají.</p>
   </form>`;
@@ -553,7 +643,7 @@ function bestByMachine(logs){
 }
 const dczy=d=>{const t=new Date(d+"T12:00:00");return isNaN(t)?"":["ne","po","út","st","čt","pá","so"][t.getDay()]+" "+t.getDate()+". "+(t.getMonth()+1)+"."};
 function progView(){
-  const head=`<h1 style="margin-bottom:10px">Progres</h1><div class="tabs">${[["rec","Rekordy"],["stat","Statistiky"],["hist","Historie"]].map(([k,v])=>`<button class="tab${(S.ptab||"rec")===k?" on":""}" data-act="ptab" data-t="${k}">${v}</button>`).join("")}</div>`;
+  const head=`<h1 style="margin-bottom:10px">Statistiky</h1><div class="tabs">${[["rec","Rekordy"],["stat","Statistiky"],["hist","Historie"]].map(([k,v])=>`<button class="tab${(S.ptab||"rec")===k?" on":""}" data-act="ptab" data-t="${k}">${v}</button>`).join("")}</div>`;
   if(!S.me)return head+`<div class="empty"><p class="lead">Přihlas se a uvidíš svoje rekordy, váhy a historii tréninků.</p><button class="btn red" data-act="login">Přihlásit</button></div>`;
   const L=S.myLogs.filter(l=>l.date);if(!L.length)return head+`<div class="empty"><p class="lead">Zatím tu nic není. Zapiš první výkon u stroje nebo cviku a tady uvidíš svoje rekordy a progres.</p></div>`;
   const t=S.ptab||"rec",mOf=id=>S.machines.find(x=>x.id===id);
@@ -618,7 +708,7 @@ function titlesHtml(){
   const lw=(()=>{const t=new Date(monday(todayStr())+"T12:00:00");t.setDate(t.getDate()-7);return t.toISOString().slice(0,10)})();
   const end=(()=>{const t=new Date(lw+"T12:00:00");t.setDate(t.getDate()+6);return t.toISOString().slice(0,10)})();
   const W=S.st.weeks.map(x=>({...x,week:String(x.week).slice(0,10),days:+x.days,sets:+x.sets,leg:+x.leg_sets}));
-  const last=W.filter(x=>x.week===lw),named=id=>prof(id).nick;
+  const last=W.filter(x=>x.week===lw),named=id=>prof(id).nick&&shares(id);
   const out=[];
   const rat=[...last].filter(x=>named(x.user_id)).sort((a,b)=>b.days-a.days||b.sets-a.sets)[0];
   if(rat&&rat.days)out.push(["🐀","Gym krysa týdne",[rat.user_id],`${rat.days}× v gymu`]);
@@ -635,10 +725,10 @@ function titlesHtml(){
 }
 const CHK_MS=2*3600e3;
 function checkinHtml(){
-  const act=S.checkins.filter(c=>Date.now()-new Date(c.at)<CHK_MS).sort((a,b)=>String(b.at).localeCompare(a.at)),mine=act.find(c=>c.userId===S.me);
+  const act=S.checkins.filter(c=>Date.now()-new Date(c.at)<CHK_MS&&chkVis(c)).sort((a,b)=>String(b.at).localeCompare(a.at)),mine=act.find(c=>c.userId===S.me);
   return`<div class="chk"><div class="chkh"><b>📍 Teď v gymu</b>${S.me&&!S.banned?(mine?`<button class="btn sm" data-act="checkout">Odcházím</button>`:`<button class="btn sm red" data-act="checkin">📍 Jsem v gymu</button>`):""}</div>
    ${act.length?`<div class="chkl">${act.map(c=>{const g=S.gyms.find(x=>x.id===c.gymId);return`<div class="chki">${avatar(c.userId)}<span><b>${esc(who(c.userId))}</b><small class="meta">${esc(g?g.name:"")} · ${esc(ago(c.at))}</small></span></div>`}).join("")}</div>`:`<p class="meta" style="margin:4px 0 0">Nikdo se zrovna nehlásil. Jdeš? Dej vědět ostatním.</p>`}</div>`}
-function checkinSheet(){return`<div class="top"><h2>📍 Ve kterém jsi gymu?</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div><div class="kinds">${S.gyms.map(g=>`<button class="kind" data-act="checkgym" data-id="${esc(g.id)}">${logo(g)?`<img src="${esc(logo(g))}" alt="" style="max-height:44px;max-width:100%;background:#161616;border-radius:8px;padding:4px">`:"🏋️"}${esc(g.name)}</button>`).join("")}</div>`}
+function checkinSheet(){return`<div class="top"><h2>📍 Ve kterém jsi gymu?</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div><div class="kinds">${(selGyms().length?selGyms():S.gyms).map(g=>`<button class="kind" data-act="checkgym" data-id="${esc(g.id)}">${logo(g)?`<img src="${esc(logo(g))}" alt="" style="max-height:44px;max-width:100%;background:#161616;border-radius:8px;padding:4px">`:"🏋️"}${esc(g.name)}</button>`).join("")}</div>`}
 async function doCheckin(gid){if(!db||!S.me)return;try{const d={gymId:gid,at:new Date().toISOString()};await db.doc("checkins/"+S.me).set(d);S.checkins=[...S.checkins.filter(c=>c.userId!==S.me),{...d,id:S.me,userId:S.me}];closeSheet();toast("Ostatní vidí, že jsi v gymu 💪")}catch(e){{const m=String(e&&e.message||e);toast(/does not exist|schema cache|Could not find/i.test(m)?"V databázi chybí 10-komunita-plus.sql":"Nepovedlo se: "+m.slice(0,80))}}}
 function commentsHtml(p){
   const cs=S.comments.filter(c=>c.postId===p.id);if(!S.cmOpen[p.id])return"";
@@ -666,7 +756,7 @@ function memberSheet(id){const p=prof(id),pr=S.prs.find(x=>x.id===id)||{},n=[...
    ${id!==S.me&&S.me&&!S.banned?`<div class="actions"><button class="btn" data-act="duelwith" data-id="${esc(id)}">⚔️ Duel</button><button class="btn red" data-act="invite" data-id="${esc(id)}">Pozvat na trénink</button></div>`:""}`}
 function big3Board(){
   const ids=new Set([...(S.st?S.st.big3.map(x=>x.user_id):[]),...(S.myLogs.some(l=>BIG3.some(([id])=>id===l.machineId))?[S.me]:[])]);
-  const rows=[...ids].filter(id=>prof(id).nick||id===S.me).map(id=>({id,b:big3Of(id)})).filter(x=>x.b.total>0).sort((a,b)=>b.b.total-a.b.total);
+  const rows=[...ids].filter(id=>(prof(id).nick&&shares(id))||id===S.me).map(id=>({id,b:big3Of(id)})).filter(x=>x.b.total>0).sort((a,b)=>b.b.total-a.b.total);
   if(!rows.length)return`<p class="meta">Zatím nikdo nezapsal bench, dřep ani mrtvý tah. Zapisuj je u cviků „Bench press s velkou činkou“, „Dřep s velkou činkou“ a „Mrtvý tah“.</p>`;
   return`<p class="meta" style="margin-top:0">Nejtěžší zvednutá váha (aspoň 1 opakování). Celkem = součet všech tří.</p><div class="b3t"><div class="b3r hd"><span>#</span><span></span><span>B</span><span>D</span><span>MT</span><span>Σ</span></div>${rows.map((x,i)=>`<button class="b3r${x.id===S.me?" me":""}" data-act="member" data-id="${esc(x.id)}"><span>${i<3?["🥇","🥈","🥉"][i]:i+1}</span><span class="nm">${avatar(x.id)}${esc(who(x.id))}</span>${BIG3.map(([k])=>`<span>${x.b[k]?esc(fmt(x.b[k].w)):"–"}</span>`).join("")}<b>${esc(fmt(x.b.total))}</b></button>`).join("")}</div>`}
 
@@ -832,7 +922,7 @@ function planSets(last,sg){
   return ss.length?ss:[{},{},{}];
 }
 function setRowHtml(x,i){
-  return`<div class="setrow${x.d?" drop":""}" data-d="${x.d?1:""}"><b>${x.d?"↳ drop":(i+1)+". série"}</b><input type="number" class="sw" aria-label="Váha" inputmode="decimal" step="0.5" min="0" value="${esc(x.w??"")}"><input type="number" class="sr" aria-label="Opakování" inputmode="numeric" step="1" min="0" value="${esc(x.r??"")}" placeholder="${esc(x.ph??"")}"><button type="button" class="btn sm ghost" data-act="delset" aria-label="Smazat sérii">✕</button></div>`;
+  return`<div class="setrow${x.d?" drop":""}" data-d="${x.d?1:""}"><b>${x.d?"↳ drop":(i+1)+". série"}</b><input type="number" class="sw" aria-label="Váha" inputmode="decimal" step="0.5" min="0" value="${esc(x.w??"")}"><input type="number" class="sr" aria-label="Opakování" inputmode="numeric" step="1" min="0" value="${esc(x.r??"")}" placeholder="${esc(x.ph??"")}"><button type="button" class="ok" data-act="setok" aria-label="Série hotová">✓</button><button type="button" class="btn sm ghost" data-act="delset" aria-label="Smazat sérii">✕</button></div>`;
 }
 function setRows(list){let n=0;return list.map(x=>setRowHtml(x,x.d?0:n++)).join("")}
 function renumberSets(){let n=0;document.querySelectorAll("#setsBox .setrow").forEach(r=>{if(!r.dataset.d)r.querySelector("b").textContent=(++n)+". série"})}
@@ -854,11 +944,11 @@ function logForm(m,ent,inline){
     ${inline?"":`<div class="row2"><input type="text" id="l_newgrip" placeholder="Jiný úchop…"><button type="button" class="btn" data-act="addlgrip">Přidat úchop</button></div>`}</fieldset>
    <p class="meta" id="l_last" style="margin:0">${dr?`<span class="tag st">obnoveno</span> Rozepsané série z ${esc(new Date(dr.at).toLocaleTimeString("cs-CZ",{hour:"2-digit",minute:"2-digit"}))}, ještě neuložené. `:""}${ent?"Upravuješ uložený zápis.":lastTxt(last)+(sg?` Návrh na nejtěžší sérii: ${esc(fmt(sg.w))} ${esc(u)}.`:"")}</p>
    ${inline?`<input type="hidden" id="l_date" value="${esc(todayStr())}">`:`<label class="f">Datum<input type="date" id="l_date" value="${esc(ent?ent.date:todayStr())}" required></label>`}
-   <div class="sets"><div class="sethead"><span></span><span>Váha (${esc(u)})</span><span>Opakování</span><span></span></div>
+   <div class="sets"><div class="sethead"><span>Série</span><span>${esc(u)}</span><span>Opak.</span><span>✓</span><span></span></div>
     <div id="setsBox">${setRows(dr&&dr.sets.length?dr.sets:ent?setsOf(ent):planSets(last,sg),!ent)}</div>
     <div class="setadd"><button type="button" class="btn" data-act="addset">+ Série</button><button type="button" class="btn" data-act="adddrop">+ Drop</button></div></div>
    <label class="f">Poznámka<input type="text" id="l_note" value="${esc(dr?dr.note:ent?ent.note:"")}"></label>
-   <div class="actions">${ent?`<button type="button" class="btn danger" data-act="dellog" data-id="${esc(ent.id)}">Smazat zápis</button>`:`<span class="meta">Rekordy se počítají zvlášť pro každý úchop.</span>`}<button class="btn red" type="submit">${inline?"Uložit a další stroj":ent?"Uložit změny":"Uložit výkon"}</button></div>
+   <div class="actions">${ent?`<button type="button" class="btn danger" data-act="dellog" data-id="${esc(ent.id)}">Smazat zápis</button>`:`<span class="meta">Rekordy se počítají zvlášť pro každý úchop.</span>`}<button class="btn red" type="submit">${inline?"Uložit cvik a další":ent?"Uložit změny":"Uložit výkon"}</button></div>
   </form>`;
 }
 
@@ -965,12 +1055,13 @@ function trainView(g){
      <div class="meta">${items.length} ${items.length===1?"cvik":items.length<5?"cviky":"cviků"}: ${esc(items.slice(0,4).map(m=>m.name).join(", "))}${items.length>4?"…":""}</div>
      <button class="btn red big1" data-act="startwo" data-id="${esc(todayT.id)}">Zahájit trénink</button>
      ${n?`<div class="meta" style="margin-top:8px">Dnes máš zapsáno ${n} ${n===1?"cvik":n<5?"cviky":"cviků"}.</div>`:""}</section>`
-   :`<section class="todaycard"><small>${esc(DAYS_L[d-1])}</small><h2>Dnes volno</h2><div class="meta">${mine.length?"Chceš i tak cvičit? Vyber trénink níž.":"Začni tím, že si vytvoříš první trénink."}</div>${mine.length?"":`<button class="btn red big1" data-act="newtr">Vytvořit trénink</button>`}</section>`;
+   :`<section class="todaycard"><small>${esc(DAYS_L[d-1])}</small><h2>Dnes volno</h2><div class="meta">${mine.length?"Chceš i tak cvičit? Vyber šablonu níž nebo začni prázdný trénink.":"Začni prázdný trénink, nebo si vytvoř první šablonu."}</div><button class="btn red big1" data-act="startwo" data-id="">Začít prázdný trénink</button></section>`;
   const pick=others.length?`<div class="tpick"><span class="meta">Jiný trénink dnes:</span>${others.map(t=>`<button class="chip" data-act="trtoday" data-id="${esc(t.id)}">${esc(trName(t))}</button>`).join("")}</div>`:"";
   const week=`<div class="week">${DAYS.map((x,i)=>{const ts=mine.filter(t=>(t.days||[]).includes(i+1));return`<div class="wd${i+1===d?" today":""}"><b>${x}</b><span>${ts.length?ts.map(t=>esc(trName(t))).join(", "):`<i>volno</i>`}</span></div>`}).join("")}</div>`;
   return`${trSetupNote()}${card}${pick}
    ${fold("week","Můj týden",week,false)}
-   ${fold("mytr","Moje tréninky",`${mine.map(t=>`<button class="trrow" data-act="edittr" data-id="${esc(t.id)}"><span><strong>${esc(trName(t))}</strong><small class="meta">${esc((t.days||[]).sort().map(x=>DAYS[x-1]).join(" ")||"bez dnů")} · ${trItems(t,g.id).length} cviků</small></span><span class="trd">${t.public?`<small class="tag pub">veřejný</small>`:t.fav?`<small class="tag pub">★ oblíbený</small>`:""}<small class="meta">Upravit ›</small></span></button>`).join("")}<button class="add" style="width:100%" data-act="newtr">+ Nový trénink</button>`,!mine.length,String(mine.length))}`;
+   ${(()=>{const tg=[...new Set(mine.flatMap(t=>t.tags||[]))],tf=S.tagF&&tg.includes(S.tagF)?S.tagF:"",ml=tf?mine.filter(t=>(t.tags||[]).includes(tf)):mine;
+   return fold("mytr","Moje šablony",`${tg.length?`<div class="chips">${["",...tg].map(x=>`<button class="chip${x===tf?" on":""}" data-act="tagf" data-v="${esc(x)}">${esc(x||"Vše")}</button>`).join("")}</div>`:""}${ml.map(t=>`<div class="trow2"><button class="trrow" data-act="edittr" data-id="${esc(t.id)}"><span><strong>${esc(trName(t))}</strong><small class="meta">${esc((t.days||[]).sort().map(x=>DAYS[x-1]).join(" ")||"bez dnů")} · ${trItems(t,g.id).length} cviků</small>${tagPills(t)}</span><span class="trd">${t.public?`<small class="tag pub">veřejný</small>`:t.fav?`<small class="tag pub">★ oblíbený</small>`:""}<small class="meta">Upravit ›</small></span></button><button class="btn red sm play" data-act="startwo" data-id="${esc(t.id)}" aria-label="Spustit">▶</button></div>`).join("")}<div class="ghostrow"><button class="btn" data-act="newtr">+ Nová šablona</button><button class="btn" data-act="startwo" data-id="">Prázdný trénink</button></div>`,true,String(mine.length))})()}`;
 }
 function publicView(){
   const pub=S.trainings.filter(t=>t.public);
@@ -997,13 +1088,13 @@ function trainingForm(t){
 }
 /* průvodce vytvořením tréninku: 1 název, 2 dny, 3 partie, 4 stroje, 5 shrnutí */
 const WSTEPS=["Název","Dny","Partie","Stroje a cviky","Hotovo"];
-function wizStart(t){const g=gym();S.wiz=t?{id:t.id,step:t.id?5:1,name:t.name||"",days:[...(t.days||[])],cats:[...(t.cats||[])],ids:[...trItemsRaw(t)],pub:!!t.public,gymId:t.gymId||(g&&g.id)}:{step:1,name:"",days:[],cats:[],ids:[],pub:false,gymId:g&&g.id};openSheet("trw","s"+S.wiz.step+Date.now())}
+function wizStart(t){const g=gym();S.wiz=t?{id:t.id,step:t.id?5:1,name:t.name||"",days:[...(t.days||[])],cats:[...(t.cats||[])],ids:[...trItemsRaw(t)],tags:[...(t.tags||[])],pub:!!t.public,gymId:t.gymId||(g&&g.id)}:{step:1,name:"",days:[],cats:[],ids:[],tags:[],pub:false,gymId:g&&g.id};openSheet("trw","s"+S.wiz.step+Date.now())}
 function trItemsRaw(t){return t.machineIds&&t.machineIds.length?t.machineIds:(gym()?trItems(t,gym().id):[])}
 function wizRead(){const w=S.wiz,f=$("#wizForm");if(!w||!f)return;
   if(w.step===1)w.name=$("#wz_name").value.trim();
   if(w.step===2)w.days=[...f.querySelectorAll("input[name=wz_day]:checked")].map(i=>+i.value);
   if(w.step===3)w.cats=[...f.querySelectorAll("input[name=wz_cat]:checked")].map(i=>i.value);
-  if(w.step===5)w.pub=$("#wz_pub").checked}
+  if(w.step===5){w.pub=$("#wz_pub").checked;w.tags=[...f.querySelectorAll("input[name=wz_tag]:checked")].map(i=>i.value)}}
 function wizView(){
   const w=S.wiz,g=gym();if(!w)return"";
   const bar=`<div class="wzbar">${WSTEPS.map((x,i)=>`<span class="${i+1<w.step?"done":i+1===w.step?"cur":""}"></span>`).join("")}</div><p class="meta" style="margin:6px 0 14px">Krok ${w.step} z 5 · ${WSTEPS[w.step-1]}</p>`;
@@ -1019,6 +1110,7 @@ function wizView(){
      <div><span class="meta">Dny</span><b>${w.days.length?w.days.sort().map(x=>DAYS[x-1]).join(" "):"bez pevných dnů"}</b><button type="button" class="lnk" data-act="wzgo" data-s="2">změnit</button></div>
      <div><span class="meta">Partie</span><b>${esc(w.cats.join(", "))}</b><button type="button" class="lnk" data-act="wzgo" data-s="3">změnit</button></div>
      <div><span class="meta">Pořadí</span><b>${ms.map((m,i)=>`${i+1}. ${esc(m.name)}`).join("<br>")}</b><button type="button" class="lnk" data-act="wzgo" data-s="4">změnit</button></div></div>
+     <p class="wzq" style="margin:14px 0 6px">Štítky</p><div class="wrapchips">${TAGS.map(x=>`<label class="chip"><input type="checkbox" name="wz_tag" value="${esc(x)}"${(w.tags||[]).includes(x)?" checked":""}>${esc(x)}</label>`).join("")}</div>
      <label class="check" style="margin-top:14px"><input type="checkbox" id="wz_pub"${w.pub?" checked":""}>Veřejný trénink <small class="meta">(ostatní ho uvidí ve Veřejných u ${esc(g?g.name:"této posilovny")})</small></label>`}
   const back=w.step>1?`<button type="button" class="btn" data-act="wzback">Zpět</button>`:(w.id?`<button type="button" class="btn danger" data-act="deltr" data-id="${esc(w.id)}">Smazat</button>`:"<span></span>");
   const next=w.step<5?`<button type="submit" class="btn red">Dál</button>`:`<button type="submit" class="btn red">${w.id?"Uložit změny":"Uložit trénink"}</button>`;
@@ -1049,19 +1141,40 @@ function planForm(p){
   </form>`;
 }
 function restChips(){return`<div class="rest"><span class="meta">Pauza:</span>${[60,90,120,180].map(v=>`<button type="button" class="chip${S.restSec===v?" on":""}" data-act="rest" data-v="${v}">${v} s</button>`).join("")}<button type="button" class="btn sm" data-act="timer">Spustit pauzu</button></div>`}
+function confirmWo(t){if(t.classList.contains("armed"))return true;t.classList.add("armed");const o=t.innerHTML;t.textContent="Už máš rozjetý trénink. Klepni znovu a začni nový";setTimeout(()=>{if(t.isConnected){t.classList.remove("armed");t.innerHTML=o}},3500);return false}
+function woPool(){const g=gym();return[...(g?machinesOf(g.id):[]),...myExercises()]}
 function workoutView(){
-  const w=S.wo,t0=S.trainings.find(x=>x.id===w.planId),g0=gym();if((!t0||!g0)&&(S.mode==="loading"||S.trOk==null))return`<p class="lead">Načítám rozpracovaný trénink…</p>`;if(!t0||!g0){S.view="gym";S.wo=null;return gymView()}
-  const p=eff(t0),ids=w.ids||(w.ids=trItems(p,g0.id));p.name=trName(p);
-  const dots=`<div class="dots">${ids.map((id,i)=>`<button class="${w.done[id]?"done":i===w.idx?"cur":""}" data-act="wojump" data-i="${i}" aria-label="Cvik ${i+1}"></button>`).join("")}</div>`;
-  if(w.idx>=ids.length){const n=Object.keys(w.done).length;
-    return`<div class="wohead"><h1>Hotovo!</h1></div>${dots}<div class="empty"><h2>${n} z ${ids.length} strojů</h2><p class="lead">${w.prs?`Nové osobní rekordy: ${w.prs}.`:"Tentokrát bez nového rekordu, ale každý trénink se počítá."}</p><button class="btn red" data-act="endwo">Zpět</button></div>`}
-  const m=S.machines.find(x=>x.id===ids[w.idx]),g=gym(),u=(g&&g.unit)||"kg";
-  return`<div class="wohead"><h1>${esc(p.name)}</h1><span class="meta">${w.idx+1} / ${ids.length}</span><button class="btn sm" data-act="endwo">Ukončit</button></div>${dots}
-   <div class="wom"><div class="ph">${thumb(m)}</div><div><h2>${esc(m.name)}</h2><div class="meta">${esc(catTxt(m))}${m.seat?" · "+esc(m.seat):""}</div>
-   ${(()=>{const l=lastFor(m.id,null),sg=l&&suggest(m,l.grip||"");return sg?`<div class="sug"><span class="meta">Příště zkus</span><b>${esc(fmt(sg.w))} ${esc(u)} × ${esc(sg.reps)}</b></div>`:""})()}</div></div>
-   ${restChips()}
-   <div style="margin-top:14px">${logForm(m,null,true)}</div>
-   <div class="actions" style="border:0;padding-top:8px"><button class="btn" data-act="skipwo">Přeskočit</button><span class="meta">Další: ${esc((S.machines.find(x=>x.id===ids[w.idx+1])||{name:"konec"}).name)}</span></div>`;
+  const w=S.wo,free=!w.planId,t0=free?null:S.trainings.find(x=>x.id===w.planId),g0=gym();
+  if(!free&&!t0&&(S.mode==="loading"||S.trOk==null))return`<p class="lead">Načítám rozpracovaný trénink…</p>`;
+  if(!free&&!t0){S.wo=null;S.view="train";return trainsView()}
+  const ids=w.ids||(w.ids=free||!g0?[]:trItems(eff(t0),g0.id));
+  const n=ids.length,cur=Math.min(w.idx,n);
+  const top=`<div class="wotop"><button class="btn sm ghost" data-act="womin" aria-label="Schovat trénink">⌄</button><div class="woclock" id="woClock">${clock(Date.now()-(w.start||Date.now()))}</div><span class="meta">${n?`${Math.min(cur+1,n)}/${n}`:""}</span></div>
+   <h1 class="woname">${esc(woName())}</h1>${n?`<div class="dots">${ids.map((id,i)=>`<button class="${w.done[id]?"done":i===w.idx?"cur":""}" data-act="wojump" data-i="${i}" aria-label="Cvik ${i+1}"></button>`).join("")}</div>`:""}`;
+  const bar=`<div class="wobar"><button data-act="wocvik"><span>☰</span>Cvik</button><button data-act="wopause"><span>⏱</span>Pauza</button><button class="red" data-act="wodone"><span>✓</span>Dokončit</button></div>`;
+  if(!n)return`${top}<div class="empty dashed"><h2>Zatím žádné cviky</h2><p class="lead">Přidej první cvik a začni.</p><button class="btn red" data-act="wocvik">+ Přidat cvik</button></div>${bar}`;
+  if(w.idx>=n){const dn=Object.keys(w.done).length;
+    return`${top}<div class="empty"><h2>Hotovo! ${dn} z ${n} cviků</h2><p class="lead">${w.prs?`Nové osobní rekordy: ${w.prs} 🏆`:"Tentokrát bez nového rekordu, ale každý trénink se počítá."} Čas ${clock(Date.now()-(w.start||Date.now()))}.</p></div>
+     ${free&&dn?`<form id="woTplForm" class="sec1"><h2 class="sh">Uložit jako šablonu</h2><p class="meta" style="margin-top:-4px">Příště ho spustíš jedním klepnutím v Trénincích.</p>
+       <label class="f">Název<input type="text" id="wt_name" maxlength="40" placeholder="např. Tahy A" required></label>
+       <div class="wrapchips">${TAGS.map(x=>`<label class="chip"><input type="checkbox" name="wt_tag" value="${esc(x)}">${esc(x)}</label>`).join("")}</div>
+       <div class="actions"><span></span><button class="btn" type="submit">Uložit šablonu</button></div></form>`:""}
+     <button class="btn red" style="width:100%" data-act="endwo">Ukončit trénink</button>
+     <button class="btn ghost" style="width:100%;margin-top:6px" data-act="wojump" data-i="${n-1}">Zpět k cvikům</button>`}
+  const m=S.machines.find(x=>x.id===ids[w.idx]);if(!m){w.idx++;return workoutView()}
+  const g=gym(),u=(g&&g.unit)||"kg",l=lastFor(m.id,null),sg=l&&suggest(m,l.grip||"");
+  return`${top}<div class="wocard"><div class="wom"><div class="ph">${thumb(m)}</div><div><h2>${esc(m.name)}</h2><div class="meta">${esc(catTxt(m))}${m.seat?" · "+esc(m.seat):""}</div>
+   ${sg?`<div class="sug"><span class="meta">Příště zkus</span><b>${esc(fmt(sg.w))} ${esc(u)} × ${esc(sg.reps)}</b></div>`:""}
+   <button class="btn sm" data-act="wohist" data-id="${esc(m.id)}">Historie</button></div></div>
+   ${logForm(m,null,true)}</div>${bar}`;
+}
+function woCvikSheet(){const w=S.wo;if(!w)return"";const ids=w.ids||[],have=new Set(ids);
+  const pool=woPool().filter(m=>!have.has(m.id));
+  return`<div class="top"><h2>Cviky v tréninku</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+   ${ids.length?`<div class="rows">${ids.map((id,i)=>{const m=S.machines.find(x=>x.id===id);return m?`<button class="rowi${w.done[id]?" done":""}" data-act="wojump" data-i="${i}"><span class="th${pic(m)?"":" np"}">${pic(m)?`<img src="${esc(pic(m))}" alt="" loading="lazy">`:esc(m.name.slice(0,1))}</span><span><strong>${i+1}. ${esc(m.name)}</strong><small class="meta">${w.done[id]?"hotovo ✓":i===w.idx?"teď":""}</small></span><span></span></button>`:""}).join("")}</div>`:`<p class="meta">Zatím žádné cviky.</p>`}
+   ${ids.length&&w.idx<ids.length?`<button class="btn" style="width:100%;margin:10px 0" data-act="skipwo">Přeskočit aktuální cvik</button>`:""}
+   <h3 style="margin:16px 0 8px">+ Přidat cvik</h3>
+   ${CATS.map(c=>{const cs=pool.filter(m=>inCat(m,c));return cs.length?fold("wa-"+c,`<span class="mt">${muscleSvg(c)}${esc(c)}</span>`,`<div class="rows">${cs.map(m=>`<button class="rowi" data-act="woadd" data-id="${esc(m.id)}"><span class="th${pic(m)?"":" np"}">${pic(m)?`<img src="${esc(pic(m))}" alt="" loading="lazy">`:esc(m.name.slice(0,1))}</span><span><strong>${esc(m.name)}</strong><small class="meta">${isEx(m)?"cvik":"stroj"}</small></span><span class="meta">+</span></button>`).join("")}</div>`,false,String(cs.length)):""}).join("")}`;
 }
 /* ---------- odpočet pauzy ---------- */
 let actx=null;
@@ -1083,11 +1196,16 @@ const exercises=()=>S.machines.filter(isEx).sort((a,b)=>(CATS.indexOf(a.category
 const machinesOf=id=>S.machines.filter(m=>!isEx(m)&&m.gymId===id).sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs"));
 /* Moje posilovny a moje cviky: kde cvičíš, co jsi založil nebo přidal. Zbytek je schovaný v "Další". */
 function prefs(){const pr=S.me&&S.profiles[S.me]&&S.profiles[S.me].prefs,p=pr&&typeof pr==="object"&&Object.keys(pr).length?pr:(ls.get("gymapp-prefs")||{});
-  return{gyms:p.gyms||[],hideGyms:p.hideGyms||[],ex:p.ex||[],hideEx:p.hideEx||[]}}
-async function setPrefs(fn){const p=prefs();fn(p);for(const k in p)p[k]=[...new Set(p[k])];ls.set("gymapp-prefs",p);
+  return{gyms:p.gyms||[],hideGyms:p.hideGyms||[],ex:p.ex||[],hideEx:p.hideEx||[],goal:+p.goal||3,sel:!!p.sel}}
+async function setPrefs(fn){const p=prefs();fn(p);for(const k in p)if(Array.isArray(p[k]))p[k]=[...new Set(p[k])];ls.set("gymapp-prefs",p);
   if(S.me){S.profiles[S.me]={...(S.profiles[S.me]||{}),prefs:p};render();try{await db.doc("profiles/"+S.me).set({prefs:p,updatedAt:new Date().toISOString()})}catch(e){}}else render()}
-function myGymIds(){if(!S.me)return null;const p=prefs(),ids=new Set([...S.myLogs.map(l=>l.gymId),...S.gyms.filter(g=>g.createdBy===S.me).map(g=>g.id),...p.gyms]);
-  p.hideGyms.forEach(id=>ids.delete(id));const r=new Set(S.gyms.map(g=>g.id).filter(id=>ids.has(id)));return r.size?r:null}
+function myGymIds(){if(!S.me)return null;const p=prefs(),r=new Set(S.gyms.map(g=>g.id).filter(id=>p.gyms.includes(id)));return r.size?r:null}
+const selGyms=()=>{const s=myGymIds();return s?S.gyms.filter(g=>s.has(g.id)).sort((a,b)=>String(a.name).localeCompare(b.name,"cs")):[]};
+/* komunita jen v rámci mých posiloven */
+const myGymSet=()=>new Set(S.me?prefs().gyms:[]);
+function shares(uid){if(!uid)return false;if(uid===S.me)return true;const mg=myGymSet(),pp=prof(uid).prefs,og=pp&&Array.isArray(pp.gyms)?pp.gyms:[];return og.some(x=>mg.has(x))}
+const postVis=p=>p.userId===S.me||p.toUser===S.me||(!p.toUser&&(shares(p.userId)||(p.gymId&&myGymSet().has(p.gymId))));
+const chkVis=c=>c.userId===S.me||(c.gymId?myGymSet().has(c.gymId):shares(c.userId));
 function myExIds(){if(!S.me)return null;const p=prefs(),xs=exercises(),ids=new Set([...S.myLogs.map(l=>l.machineId),...xs.filter(m=>m.createdBy===S.me).map(m=>m.id),...S.trainings.filter(t=>t.userId===S.me).map(eff).flatMap(t=>t.machineIds||[]),...p.ex]);
   p.hideEx.forEach(id=>ids.delete(id));const r=new Set(xs.map(m=>m.id).filter(id=>ids.has(id)));return r.size?r:null}
 const isMyEx=m=>{const s=myExIds();return!s||s.has(m.id)};
@@ -1109,8 +1227,17 @@ const EMO=[
  ["Brainrot",["🗿 Sigma","💀 Cooked","📈 +1000 aura","📉 −1000 aura","🤫🧏 Mewing","6️⃣7️⃣","🚽 Skibidi","🐺 Alpha","🧢 No cap","🔥 Bussin","🐐 GOAT","🇼 W","🇱 L","🤓 Nerd","🌽 Ohio","🍟 Fanum tax","😈 Rizz","🦈👟 Tralalero tralala","🪵🥁 Tung tung sahur","🐊✈️ Bombardiro crocodilo","☕🩰 Ballerina cappuccina","🐒🍌 Chimpanzini bananini","🌳👃 Brr brr patapim","🐸 Pepe","💅 Slay","🫃 Bulk season","✂️ Cut season","🦴 Skinny legend","🍞 Bread","🛌 Rest day? Never"]]];
 const emoOf=pid=>{const m=new Map();for(const r of S.reacts)if(r.postId===pid&&/^e:/.test(r.kind)){const k=r.kind.slice(2);if(!m.has(k))m.set(k,[]);m.get(k).push(r.userId)}return[...m].sort((a,b)=>b[1].length-a[1].length)};
 function emoSheet(pid){const mine=new Set(S.reacts.filter(r=>r.postId===pid&&r.userId===S.me&&/^e:/.test(r.kind)).map(r=>r.kind.slice(2)));
-  return`<div class="top"><h2>Reakce</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${EMO.map(([t,l])=>`<h3 class="emh">${t}</h3><div class="emog${t==="Brainrot"?" txt":""}">${l.map(e=>`<button type="button" class="emo${mine.has(e)?" on":""}" data-act="react" data-id="${esc(pid)}" data-k="${esc("e:"+e)}" data-close="1">${esc(e)}</button>`).join("")}</div>`).join("")}`}
+  const q=[["like","💪"],["e:🔥","🔥"],["e:😂","😂"],["e:💀","💀"],["e:👑","👑"],["e:❤️","❤️"],["e:😮","😮"]];
+  return`<div class="top"><h2>Reakce</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div><div class="quick">${q.map(([k,e])=>`<button type="button" class="${(k==="like"?myRx(pid,"like"):mine.has(k.slice(2)))?"on":""}" data-act="react" data-id="${esc(pid)}" data-k="${esc(k)}" data-close="1">${e}</button>`).join("")}</div>${EMO.map(([t,l])=>`<h3 class="emh">${t}</h3><div class="emog${t==="Brainrot"?" txt":""}">${l.map(e=>`<button type="button" class="emo${mine.has(e)?" on":""}" data-act="react" data-id="${esc(pid)}" data-k="${esc("e:"+e)}" data-close="1">${esc(e)}</button>`).join("")}</div>`).join("")}`}
 const rx=(pid,k)=>S.reacts.filter(r=>r.postId===pid&&r.kind===k);
+/* reakce jako na WhatsAppu: jen emoji s počtem; text (např. −1000 aura) až v seznamu, kdo reagoval */
+const rxEm=k=>k==="like"?"💪":k.slice(2).split(" ")[0];
+const rxAll=pid=>S.reacts.filter(r=>r.postId===pid&&(r.kind==="like"||/^e:/.test(r.kind)));
+function rxPills(pid){const m=new Map();for(const r of rxAll(pid)){const e=rxEm(r.kind),x=m.get(e)||[e,0,false];x[1]++;if(r.userId===S.me)x[2]=true;m.set(e,x)}return[...m.values()].sort((a,b)=>b[1]-a[1])}
+function rxWhoSheet(pid){const rs=rxAll(pid).sort((a,b)=>(b.userId===S.me)-(a.userId===S.me));
+  return`<div class="top"><h2>Reakce ${rs.length}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+   <div class="rxwho">${rs.map(r=>`<div class="rxw">${avatar(r.userId)}<span><b>${esc(who(r.userId))}${r.userId===S.me?" (ty)":""}</b>${r.userId===S.me?`<button class="lnk" data-act="react" data-id="${esc(pid)}" data-k="${esc(r.kind)}" data-close="1">klepni pro odebrání</button>`:""}</span><span class="rxl">${esc(r.kind==="like"?"💪":r.kind.slice(2))}</span></div>`).join("")||`<p class="meta">Zatím nikdo.</p>`}</div>
+   ${S.me?`<button class="btn" style="width:100%;margin-top:12px" data-act="emopick" data-id="${esc(pid)}">☺︎ Přidat reakci</button>`:""}`}
 const myRx=(pid,k)=>S.reacts.some(r=>r.postId===pid&&r.kind===k&&r.userId===S.me);
 function postCard(p){
   const [ic,lab]=PKINDS[p.kind]||["",""],own=p.userId===S.me,g=S.gyms.find(x=>x.id===p.gymId),m=S.machines.find(x=>x.id===p.machineId);
@@ -1128,25 +1255,26 @@ function postCard(p){
   const act=p.kind==="invite"?`<button class="rbtn${myRx(p.id,"going")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="going">✓ Jdu${going.length?" "+going.length:""}</button><button class="rbtn${myRx(p.id,"notgoing")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="notgoing">Nejdu${ng.length?" "+ng.length:""}</button>`
     :p.kind==="challenge"?`<button class="rbtn${myRx(p.id,"going")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="going">🔥 Beru výzvu${going.length?" "+going.length:""}</button>`
     :`<button class="rbtn${myRx(p.id,"like")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="like">💪 ${likes||""}</button>`;
-  const emos=emoOf(p.id).map(([e,us])=>`<button class="rbtn${us.includes(S.me)?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="${esc("e:"+e)}" title="${esc(us.map(who).join(", "))}">${esc(e)} ${us.length}</button>`).join("");
-  const emoAdd=S.me?`<button class="rbtn add" data-act="emopick" data-id="${esc(p.id)}" aria-label="Přidat reakci">😀+</button>`:"";
+  const pills=rxPills(p.id),nc=S.comments.filter(c=>c.postId===p.id).length;
+  const rxrow=`<div class="rxrow">${pills.map(([em,n,mine])=>`<button class="rx${mine?" on":""}" data-act="rxwho" data-id="${esc(p.id)}">${esc(em)}${n>1?`<small>${n}</small>`:""}</button>`).join("")}${S.me?`<button class="rx rxadd" data-act="emopick" data-id="${esc(p.id)}" aria-label="Přidat reakci">☺︎<small>+</small></button>`:""}<button class="cmc${S.cmOpen[p.id]?" on":""}" data-act="cmtoggle" data-id="${esc(p.id)}">💬 ${nc?nc+" "+(nc===1?"komentář":nc<5?"komentáře":"komentářů"):"Komentovat"}</button></div>`;
   const goers=(p.kind==="invite"||p.kind==="challenge")&&going.length?`<div class="goers">${going.slice(0,8).map(r=>avatar(r.userId)).join("")}<small class="meta">${esc(going.map(r=>who(r.userId)).slice(0,3).join(", "))}${going.length>3?" a další":""}</small></div>`:"";
-  return`<article class="post"><header>${avatar(p.userId)}<span><b>${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)}${p.extra&&p.extra.auto?" (automaticky)":""}${p.kind==="duel"&&p.extra?` s ${esc(who(p.extra.opponent))}`:""} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}<footer>${S.me&&p.kind!=="poll"&&p.kind!=="duel"?act:""}${emos}${emoAdd}<button class="rbtn${S.cmOpen[p.id]?" on":""}" data-act="cmtoggle" data-id="${esc(p.id)}">💬 ${S.comments.filter(c=>c.postId===p.id).length||""}</button></footer>${commentsHtml(p)}</article>`;
+  return`<article class="post" data-pid="${esc(p.id)}"><header>${avatar(p.userId)}<span><b>${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)}${p.extra&&p.extra.auto?" (automaticky)":""}${p.kind==="duel"&&p.extra?` s ${esc(who(p.extra.opponent))}`:""} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}${S.me&&(p.kind==="invite"||p.kind==="challenge")?`<footer>${act}</footer>`:""}${rxrow}${commentsHtml(p)}</article>`;
 }
 function commView(){
   const head=`<h1 style="margin-bottom:10px">Komunita</h1><div class="tabs">${[["feed","Příspěvky"],["members","Členové"],["big3","Big 3"]].map(([k,v])=>`<button class="tab${S.ctab===k?" on":""}" data-act="ctab" data-t="${k}">${v}</button>`).join("")}</div>`;
   if(S.cmOk===false)return head+`<div class="note">Komunita ještě není zapnutá v databázi. Je potřeba jednou spustit soubor 5-komunita.sql v Supabase.</div>`;
   if(S.ctab==="big3")return head+big3Board();
   if(S.ctab==="members"){
-    const ids=Object.keys(S.profiles).filter(id=>prof(id).nick).sort((a,b)=>(b===S.me)-(a===S.me)||who(a).localeCompare(who(b),"cs"));
-    return head+`<p class="meta" style="margin-top:0">${ids.length} ${ids.length===1?"člen":ids.length<5?"členové":"členů"}</p><div class="members">${ids.map(id=>{const pr=S.prs.find(x=>x.id===id),wk0=wk(todayStr()),n=pr?[...new Set(pr.days||[])].filter(d=>wk(d)===wk0).length:0;
+    const ids=Object.keys(S.profiles).filter(id=>prof(id).nick&&shares(id)).sort((a,b)=>(b===S.me)-(a===S.me)||who(a).localeCompare(who(b),"cs"));
+    return head+`<p class="meta" style="margin-top:0">${ids.length} ${ids.length===1?"člen":ids.length<5?"členové":"členů"} z tvých posiloven</p><div class="members">${ids.map(id=>{const pr=S.prs.find(x=>x.id===id),wk0=wk(todayStr()),n=pr?[...new Set(pr.days||[])].filter(d=>wk(d)===wk0).length:0;
       const bs=badgesOf(id).slice(0,4).map(b=>b[0]).join("");
       return`<div class="mem"><button class="memb" data-act="member" data-id="${esc(id)}">${avatar(id)}<span><b>${esc(who(id))}${id===S.me?" (ty)":""} <small>${bs}</small></b><small class="meta">${esc(prof(id).bio||"")}${n?`${prof(id).bio?" · ":""}${n}× tento týden`:""}</small></span></button>${id!==S.me&&S.me?`<button class="btn sm" data-act="invite" data-id="${esc(id)}">Pozvat</button>`:""}</div>`}).join("")}</div>`;
   }
   const now=Date.now()-6*3600e3;
+  if(S.me&&!myGymSet().size)return head+`<div class="empty"><h2>Vyber si posilovny</h2><p class="lead">Komunita ukazuje jen lidi z posiloven, které máš vybrané na Domů.</p><button class="btn red" data-act="gymsel">Vybrat posilovny</button></div>`;
   const forMe=S.posts.filter(p=>p.kind==="invite"&&p.toUser===S.me&&(!p.whenAt||new Date(p.whenAt)>now));
   const sent=S.posts.filter(p=>p.toUser&&p.userId===S.me&&(!p.whenAt||new Date(p.whenAt)>now));
-  const feed=S.posts.filter(p=>!p.toUser);
+  const feed=S.posts.filter(p=>!p.toUser&&postVis(p));
   return head+`${S.banned?`<div class="note">Tvůj účet je zablokovaný správcem. Můžeš si zapisovat cvičení, ale nemůžeš přidávat příspěvky ani upravovat stroje.</div>`:S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="newpost">+ Přidat příspěvek</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a přidej příspěvek</button>`}
    ${checkinHtml()}${titlesHtml()}
    ${forMe.length?`<h3 style="margin:4px 0 8px">🔒 Pozvánky pro tebe</h3>${forMe.map(postCard).join("")}`:""}
@@ -1181,19 +1309,107 @@ function postForm(k){
    <div class="actions"><span></span><button class="btn red" type="submit">Zveřejnit</button></div>
   </form>`;
 }
-function home(){
-  if(S.mode==="loading")return`<p class="lead">Načítám posilovny…</p>`;
-  const mine=myGymIds(),card=g=>{
-    const ms=machinesOf(g.id),ph=ms.filter(pic).slice(0,4);
-    return`<button class="gym" data-act="pick" data-id="${esc(g.id)}">
+/* ---------- Domů ---------- */
+const gymCard=g=>{const ms=machinesOf(g.id);
+  return`<button class="gym" data-act="pick" data-id="${esc(g.id)}">
       <div class="strip">${logo(g)?`<span class="lg"><img src="${esc(logo(g))}" alt="Logo ${esc(g.name)}"></span>`:`<span class="lg nm">${esc(g.name)}</span>`}</div>
       <div class="txt"><h2>${esc(g.name)}</h2><div class="meta">${esc(g.city||"")}${g.city?" · ":""}${ms.length} ${ms.length===1?"stroj":ms.length>=2&&ms.length<=4?"stroje":"strojů"}</div></div>
-      <span class="go">Vybrat</span></button>`};
-  const all=S.gyms.slice().sort((a,b)=>String(a.name).localeCompare(b.name,"cs")),top=mine?all.filter(g=>mine.has(g.id)):all,rest=mine?all.filter(g=>!mine.has(g.id)):[];
-  return`${banner()}<h1>Kde dnes cvičíš?</h1><p class="lead">${mine?"Tvoje posilovny. Další najdeš níž.":"Vyber posilovnu a načtou se její stroje."}</p>
-    <div class="gyms">${top.map(card).join("")}${canEdit()&&!rest.length?`<button class="add" data-act="newgym">+ Přidat posilovnu</button>`:""}</div>
-    ${rest.length?fold("moregyms","Další posilovny",`<p class="meta" style="margin:0 0 10px">Když nějakou otevřeš, přidá se k tvým.</p><div class="gyms">${rest.map(card).join("")}${canEdit()?`<button class="add" data-act="newgym">+ Přidat posilovnu</button>`:""}</div>`,false,rest.length):""}${weekHtml()}${activityHtml()}`;
+      <span class="go">Otevřít</span></button>`};
+const weekDone=()=>{const w0=wk(todayStr());return new Set(S.myLogs.filter(l=>l.date&&wk(l.date)===w0).map(l=>l.date)).size};
+function ring(a,b){const r=30,c=2*Math.PI*r,f=Math.min(1,b?a/b:0);return`<svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/><circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--red)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/><text x="36" y="41" text-anchor="middle">${a}/${b}</text></svg>`}
+function nextTraining(){const g=gym()||selGyms()[0];if(!g)return null;const mine=myTrainings(g.id),d=dow();return mine.find(t=>(t.days||[]).includes(d))||null}
+function weekCard(){
+  if(!S.me)return"";
+  const goal=prefs().goal,done=weekDone(),nt=!S.wo&&nextTraining();
+  const left=Math.max(0,goal-done);
+  return`<section class="wkcard">${ring(done,goal)}<div><small>Tento týden</small><b>${done>=goal?"Cíl splněný 💪":`Hotovo ${done} z ${goal} tréninků`}</b><span class="meta">${done>=goal?"Každý další trénink je bonus.":`Zbývá ${left} ${left===1?"trénink":left<5?"tréninky":"tréninků"}.`}${nt?` Dnes: ${esc(trName(eff(nt)))}.`:""}</span></div>
+   <button class="btn red big1" data-act="${S.wo?"gowo":nt?"startwo":"gotrain"}"${nt?` data-id="${esc(nt.id)}"`:""}>▶ ${S.wo?"Pokračovat v tréninku":"Pokračovat"}</button></section>`;
 }
+function gymSelForm(first){
+  const p=prefs(),sug=new Set(p.sel?p.gyms:[...p.gyms,...S.myLogs.map(l=>l.gymId),...S.gyms.filter(g=>g.createdBy===S.me).map(g=>g.id)]);
+  const all=S.gyms.slice().sort((a,b)=>String(a.name).localeCompare(b.name,"cs"));
+  return`${first?"":`<div class="top"><h2>Moje posilovny</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>`}
+   <form id="gymSelForm"><p class="meta" style="margin-top:0">Vyber posilovny, kam chodíš. Uvidíš jen jejich stroje a komunitu, tedy lidi, kteří chodí tam co ty.</p>
+   <div class="gsel">${all.map(g=>`<label class="gsi"><input type="checkbox" name="gs" value="${esc(g.id)}"${sug.has(g.id)?" checked":""}><span class="lg">${logo(g)?`<img src="${esc(logo(g))}" alt="">`:"🏋️"}</span><span><b>${esc(g.name)}</b><small class="meta">${esc(g.city||"")}</small></span></label>`).join("")}</div>
+   <div class="actions">${canEdit()?`<button type="button" class="btn" data-act="newgym">+ Nová posilovna</button>`:"<span></span>"}<button class="btn red" type="submit">Uložit výběr</button></div></form>`;
+}
+function home(){
+  if(S.mode==="loading")return`<p class="lead">Načítám…</p>`;
+  const nick=S.me&&prof(S.me).nick;
+  const head=`${banner()}<h1>${nick?`Ahoj, ${esc(nick.split(" ")[0])}`:"Gymapp"}</h1>`;
+  if(!S.me){const all=S.gyms.slice().sort((a,b)=>String(a.name).localeCompare(b.name,"cs"));
+    return`${head}<p class="lead">Přihlas se a zapisuj si tréninky, rekordy a progres.</p><button class="btn red" style="width:100%;margin-bottom:16px" data-act="login">Přihlásit nebo registrovat</button><h2 class="sh">Posilovny</h2><div class="gyms">${all.map(gymCard).join("")}</div>`}
+  const p=prefs(),mine=selGyms();
+  if(!p.sel||!mine.length)return`${head}${weekCard()}<section class="sec1"><h2 class="sh">Vyber si svoje posilovny</h2>${gymSelForm(true)}</section>`;
+  return`${head}${weekCard()}
+   <div class="shrow"><h2 class="sh">Moje posilovny</h2><button class="lnk" data-act="gymsel">Upravit</button></div>
+   <div class="gyms">${mine.map(gymCard).join("")}</div>${weekHtml()}${activityHtml()}`;
+}
+/* ---------- Tréninky ---------- */
+const TAGS=["Tahy","Tlaky","Nohy","Horní část","Spodek","Celé tělo","Síla","Objem","Kardio"];
+function trGym(){const mine=selGyms();let g=gym();if(!g||(mine.length&&!mine.some(x=>x.id===g.id))){g=mine[0]||g;if(g&&S.gymId!==g.id){S.gymId=g.id;ls.set("gymapp-gym",g.id)}}return g}
+function trainsView(){
+  const head=`<h1>Tréninky</h1>`;
+  if(!S.me||!db)return head+`<div class="empty"><p class="lead">Přihlas se a nastav si, co budeš cvičit v jednotlivé dny.</p><button class="btn red" data-act="login">Přihlásit nebo registrovat</button></div>`;
+  const mine=selGyms(),g=trGym();
+  if(!g)return head+`<div class="empty"><p class="lead">Nejdřív si na Domů vyber svoje posilovny.</p><button class="btn red" data-act="home">Vybrat posilovny</button></div>`;
+  return`${head}${mine.length>1?`<div class="chips">${mine.map(x=>`<button class="chip${x.id===g.id?" on":""}" data-act="trgym" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div>`:`<p class="meta" style="margin-top:-6px">${esc(g.name)}</p>`}
+   ${S.wo?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="gowo">▶ Pokračovat v rozjetém tréninku</button>`:""}
+   ${trainView(g)}
+   ${fold("pubtr","Veřejné tréninky",pubList(g.id),false,String(S.trainings.filter(t=>t.public&&t.gymId===g.id).length))}`;
+}
+function pubList(gid){
+  const favOf=id=>S.trainings.find(t=>t.userId===S.me&&t.sourceId===id);
+  const list=S.trainings.filter(t=>t.public&&t.gymId===gid).sort((a,b)=>String(b.updatedAt||"").localeCompare(a.updatedAt||""));
+  if(!list.length)return`<p class="meta" style="margin:0">Tady zatím nikdo nic nesdílí. Když u svého tréninku zaškrtneš „Veřejný“, objeví se tady ostatním.</p>`;
+  return list.map(t=>{const own=t.userId===S.me,f=favOf(t.id);return`<div class="pubt"><div class="ph1">${avatar(t.userId)}<span><strong>${esc(trName(t))}</strong><small class="meta">${esc(who(t.userId))}${own?" (ty)":""}</small></span></div>
+     <div class="meta">${esc((t.cats||[]).join(" · "))}</div>${tagPills(t)}
+     ${own?`<span class="meta">Tvůj trénink</span>`:`<button class="favb${f?" on":""}" data-act="favtr" data-id="${esc(t.id)}">${f?"★ V oblíbených":"☆ Do oblíbených"}</button>`}</div>`}).join("");
+}
+const tagPills=t=>(t.tags||[]).length?`<span class="tpills">${t.tags.map(x=>`<i>${esc(x)}</i>`).join("")}</span>`:"";
+/* ---------- Profil ---------- */
+function calHtml(){
+  const now=new Date(),off=S.calOff||0,d0=new Date(now.getFullYear(),now.getMonth()+off,1),y=d0.getFullYear(),mo=d0.getMonth();
+  const days=new Date(y,mo+1,0).getDate(),lead=(d0.getDay()+6)%7,key=n=>`${y}-${String(mo+1).padStart(2,"0")}-${String(n).padStart(2,"0")}`;
+  const on=new Set(S.myLogs.map(l=>l.date)),t=todayStr();
+  const cnt=[...on].filter(d=>d&&d.startsWith(key(1).slice(0,7))).length;
+  const name=d0.toLocaleDateString("cs-CZ",{month:"long",year:"numeric"});
+  let cells="";for(let i=0;i<lead;i++)cells+="<span></span>";
+  for(let n=1;n<=days;n++){const k=key(n);cells+=`<span class="${on.has(k)?"on":""}${k===t?" td":""}">${n}</span>`}
+  return`<section class="cal"><div class="calh"><button class="btn sm ghost" data-act="calm" data-v="-1" aria-label="Předchozí měsíc">‹</button><div><b>${esc(name)}</b><small class="meta">${cnt} ${cnt===1?"trénink":cnt>=2&&cnt<=4?"tréninky":"tréninků"}</small></div><button class="btn sm ghost" data-act="calm" data-v="1" aria-label="Další měsíc"${off>=0?" disabled":""}>›</button></div>
+   <div class="calg">${["P","Ú","S","Č","P","S","N"].map(x=>`<b>${x}</b>`).join("")}${cells}</div></section>`;
+}
+function meView(){
+  if(!S.me||!db)return`<h1>Profil</h1><div class="empty"><p class="lead">Přihlas se a uvidíš svůj profil, kalendář tréninků a nastavení.</p><button class="btn red" data-act="login">Přihlásit nebo registrovat</button></div>`;
+  const p=prof(S.me),g=prefs().goal;
+  return`<h1>Profil</h1>
+   <button class="mecard" data-act="profile">${avatar(S.me,true)}<span><b>${esc(p.nick||"Bez jména")}</b><small class="meta">${esc(p.bio||"Klepni a uprav profil")}</small></span><span class="meta">Upravit ›</span></button>
+   <section class="sec1"><h2 class="sh">Kolikrát týdně cvičíš?</h2><p class="meta" style="margin:-4px 0 10px">Podle toho se na Domů počítá týdenní cíl.</p>
+    <div class="goal">${[1,2,3,4,5,6,7].map(n=>`<button class="chip${n===g?" on":""}" data-act="goal" data-v="${n}">${n}×</button>`).join("")}</div></section>
+   ${calHtml()}
+   ${fold("mygyms","Moje posilovny",`<p class="meta" style="margin:0 0 10px">${esc(selGyms().map(x=>x.name).join(", ")||"Zatím žádné")}</p><button class="btn" data-act="gymsel">Upravit výběr</button>`,false)}
+   ${fold("notif","Upozornění na telefon",`<div id="pushBox">${pushHtml()}</div>`,false)}
+   ${S.admin?`<button class="trrow" data-act="goadmin"><span><strong>🛡️ Admin</strong><small class="meta">Historie změn, členové, skryté rekordy</small></span><span class="meta">›</span></button>`:""}
+   <div class="actions" style="border:0"><button class="btn" data-act="logout">Odhlásit</button><span></span></div>`;
+}
+/* ---------- svaly: malý obrázek postavy se zvýrazněnou partií ---------- */
+const MUSC={Prsa:["f",["ch"]],Ramena:["f",["sh"]],"Záda":["b",["ch","ab"]],Nohy:["f",["th","ca"]],"Hýždě":["b",["hp"]],Biceps:["f",["ua"]],Triceps:["b",["ua"]],"Předloktí":["f",["fa"]],"Břicho":["f",["ab"]],Kardio:["f",["hr"]]};
+function muscleSvg(c){const [v,hi]=MUSC[c]||["f",[]],H=k=>hi.includes(k)?"var(--red)":"var(--mline)";
+  const P={sh:`<circle cx="8.6" cy="11.2" r="2.7"/><circle cx="21.4" cy="11.2" r="2.7"/>`,ch:`<rect x="10.6" y="9.6" width="8.8" height="6.4" rx="1.6"/>`,ab:`<rect x="11.1" y="16.6" width="7.8" height="7.6" rx="1.6"/>`,
+    ua:`<rect x="5.6" y="13.6" width="3" height="7.6" rx="1.5"/><rect x="21.4" y="13.6" width="3" height="7.6" rx="1.5"/>`,fa:`<rect x="4.9" y="21.8" width="2.8" height="7.6" rx="1.4"/><rect x="22.3" y="21.8" width="2.8" height="7.6" rx="1.4"/>`,
+    hp:`<rect x="10.6" y="24.8" width="8.8" height="4.6" rx="2"/>`,th:`<rect x="10.6" y="29.8" width="4.1" height="8" rx="2"/><rect x="15.3" y="29.8" width="4.1" height="8" rx="2"/>`,ca:`<rect x="10.9" y="38.4" width="3.5" height="5.4" rx="1.7"/><rect x="15.6" y="38.4" width="3.5" height="5.4" rx="1.7"/>`};
+  return`<svg class="musc" viewBox="0 0 30 45" aria-hidden="true"><circle cx="15" cy="4.6" r="3.3" fill="var(--mline)"/>${Object.entries(P).map(([k,x])=>`<g fill="${H(k)}">${x}</g>`).join("")}${hi.includes("hr")?`<path d="M15 15.6l-2.6-2.5a1.6 1.6 0 0 1 2.6-1.9 1.6 1.6 0 0 1 2.6 1.9z" fill="var(--red)"/>`:""}${v==="b"?`<text x="27" y="44" font-size="5" fill="var(--mute)" text-anchor="end">záda</text>`:""}</svg>`}
+/* ---------- spodní lišta a lišta rozjetého tréninku ---------- */
+const IC={home:`<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>`,train:`<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>`,comm:`<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/>`,stat:`<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>`,me:`<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.6 8-6.6s7 2.2 8 6.6"/>`};
+function tabBarHtml(nb){const v=S.view,on=k=>({home:["home","gym","settings"],train:["train","public"],comm:["comm"],stat:["prog"],me:["me","admin"]})[k].includes(v)?" on":"";
+  const b=(k,act,l,x)=>`<button class="tb${on(k)}" data-act="${act}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>${l}${x||""}</button>`;
+  return b("home","home","Domů")+b("train","gotrain","Tréninky")+b("comm","gocomm","Komunita",nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:"")+b("stat","goprog","Statistiky")+b("me","gome","Profil")}
+const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return`${String(Math.floor(s/3600)).padStart(2,"0")}:${String(Math.floor(s%3600/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`};
+function woName(){const w=S.wo;if(!w)return"";const t=w.planId&&S.trainings.find(x=>x.id===w.planId);return t?trName(eff(t)):(w.name||"Volný trénink")}
+function woTick(){const w=S.wo,el=$("#woBar");const ms=w?Date.now()-(w.start||Date.now()):0;
+  if(el){const show=!!w&&S.view!=="workout";el.hidden=!show;if(show){const t=el.querySelector("b");if(t)t.textContent=clock(ms)}}
+  const c=$("#woClock");if(c&&w)c.textContent=clock(ms)}
+setInterval(woTick,1000);
 /* cviky: volné váhy a vlastní váha, společné pro všechny posilovny */
 function exView(g){
   const xs=exercises(),u=g.unit||"kg";
@@ -1212,7 +1428,7 @@ function libView(g){
      <span><strong>${esc(m.name)}</strong><small class="meta">${isEx(m)?`<span class="tag ex">cvik</span>`:""}${st?`<span class="tag st">stagnace</span>`:""}${l?esc(entryTxt(l).split(" · ")[0]||""):""}</small></span><span></span></button>`};
   return`${CATS.map(c=>{const cs=all.filter(m=>inCat(m,c)).sort((a,b)=>isEx(a)-isEx(b)||String(a.name).localeCompare(b.name,"cs"));if(!cs.length)return"";
      const nm=cs.filter(m=>!isEx(m)).length,ne=cs.length-nm;
-     return fold("l-"+c,esc(c),`<div class="rows">${cs.map(row).join("")}</div>`,false,[nm?nm+" "+(nm===1?"stroj":nm<5?"stroje":"strojů"):"",ne?ne+" "+(ne===1?"cvik":ne<5?"cviky":"cviků"):""].filter(Boolean).join(" · "))}).join("")}
+     return fold("l-"+c,`<span class="mt">${muscleSvg(c)}${esc(c)}</span>`,`<div class="rows">${cs.map(row).join("")}</div>`,false,[nm?nm+" "+(nm===1?"stroj":nm<5?"stroje":"strojů"):"",ne?ne+" "+(ne===1?"cvik":ne<5?"cviky":"cviků"):""].filter(Boolean).join(" · "))}).join("")}
    ${more.length?fold("moreex","Další cviky",`<p class="meta" style="margin:0 0 10px">Cviky, které nepoužíváš. Otevři cvik a dej „Přidat k mým cvikům“, nebo ho rovnou zapiš.</p><div class="rows">${more.sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs")).map(row).join("")}</div>`,false,more.length):""}
    ${canEdit()?`<div class="ghostrow"><button class="btn" data-act="newmachine">+ Stroj</button><button class="btn" data-act="newex">+ Cvik</button></div>`:""}`;
 }
@@ -1223,10 +1439,10 @@ function gymView(){
   if(S.cat!=="Vše"&&!used.includes(S.cat))S.cat="Vše";
   const shown=S.cat==="Vše"?ms:ms.filter(m=>inCat(m,S.cat));
   const est=ms.filter(m=>m.estimated).length;
-  return`${banner()}${logo(g)?`<div class="logoband"><img src="${esc(logo(g))}" alt="Logo ${esc(g.name)}"></div>`:""}<div class="ghead"><div><h1>${esc(g.name)}</h1><div class="meta">${esc(g.city||"")}${g.city?" · ":""}${ms.length} strojů · ${myExercises().length} cviků · <button class="lnk" data-act="home">změnit gym</button>${S.me&&myGymIds()&&myGymIds().has(g.id)?` · <button class="lnk" data-act="hidegym" data-id="${esc(g.id)}">skrýt z mých</button>`:""}</div></div>
+  return`${banner()}${logo(g)?`<div class="logoband"><img src="${esc(logo(g))}" alt="Logo ${esc(g.name)}"></div>`:""}<div class="ghead"><div><h1>${esc(g.name)}</h1><div class="meta">${esc(g.city||"")}${g.city?" · ":""}${ms.length} strojů · ${myExercises().length} cviků · <button class="lnk" data-act="home">← Domů</button></div></div>
     ${canEdit()?`<button class="btn sm ghost" data-act="settings" aria-label="Nastavení gymu" title="Nastavení gymu" style="font-size:22px">⚙︎</button>`:""}</div>
-    <div class="tabs">${[["train","Trénink"],["lib","Stroje a cviky"],["board","Žebříček"]].map(([k,v])=>`<button class="tab${S.tab===k?" on":""}" data-act="tab" data-t="${k}">${v}</button>`).join("")}</div>
-    ${S.tab==="board"?leaderView(g,[...ms,...exercises()]):S.tab==="lib"?libView(g):trainView(g)}`;
+    <div class="tabs">${[["lib","Stroje a cviky"],["board","Žebříček"]].map(([k,v])=>`<button class="tab${S.tab===k?" on":""}" data-act="tab" data-t="${k}">${v}</button>`).join("")}</div>
+    ${S.tab==="board"?leaderView(g,[...ms,...exercises()]):libView(g)}`;
 }
 function settingsView(){
   const g=gym();if(!g){S.view="home";return home()}
@@ -1314,7 +1530,7 @@ const SEENK="gymapp-comm-seen";
 function seenAt(){let v="";try{v=localStorage.getItem(SEENK)||""}catch(e){}if(!v){v=new Date().toISOString();try{localStorage.setItem(SEENK,v)}catch(e){}}return v}
 function unread(){if(!S.me)return 0;const t=seenAt(),mine=new Set(S.posts.filter(p=>p.userId===S.me).map(p=>p.id));
   const myC=new Set(S.comments.filter(c=>c.userId===S.me).map(c=>c.postId));
-  return S.posts.filter(p=>p.userId!==S.me&&(p.createdAt||"")>t).length+S.comments.filter(c=>c.userId!==S.me&&(mine.has(c.postId)||myC.has(c.postId))&&(c.createdAt||"")>t).length+S.reacts.filter(r=>r.userId!==S.me&&mine.has(r.postId)&&(r.createdAt||"")>t).length}
+  return S.posts.filter(p=>p.userId!==S.me&&postVis(p)&&(p.createdAt||"")>t).length+S.comments.filter(c=>c.userId!==S.me&&(mine.has(c.postId)||myC.has(c.postId))&&(c.createdAt||"")>t).length+S.reacts.filter(r=>r.userId!==S.me&&mine.has(r.postId)&&(r.createdAt||"")>t).length}
 /* průběžné ukládání: rozpracovaný trénink a rozepsané série přežijí pád nebo zavření aplikace */
 function saveWo(){ls.set("gymapp-wo",S.wo?{wo:S.wo,gymId:S.gymId,timer:S.timer,at:Date.now()}:null)}
 function getDraft(mid,eid){const d=ls.get("gymapp-draft");return d&&d.mid===mid&&(d.entry||"")===(eid||"")&&Date.now()-(d.at||0)<12*3600e3?d:null}
@@ -1335,12 +1551,13 @@ function setHtml(el,h){if(el._h===h&&el.innerHTML)return;el.innerHTML=h;el._h=h}
 function render(){
   const app=$("#app");saveWo();
   if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v+":"+S.trOk+":"+!!gym():"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app._h="";app.dataset.wk=key}}
-  else{app.dataset.wk="";setHtml(app,S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home())}
+  else{app.dataset.wk="";setHtml(app,S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="train"?trainsView():S.view==="me"?meView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home())}
   if(S.view==="comm"&&S.cmOk)try{localStorage.setItem(SEENK,new Date().toISOString())}catch(e){}
   const nb=S.view==="comm"?0:unread();
-  setHtml($("#barNav"),`<button class="nb${S.view==="home"||S.view==="gym"?" on":""}" data-act="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Posilovny</button><button class="nb${S.view==="prog"?" on":""}" data-act="goprog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Progres</button><button class="nb${S.view==="public"?" on":""}" data-act="gopublic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Veřejné</button><button class="nb${S.view==="comm"?" on":""}" data-act="gocomm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/></svg>Komunita${nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:""}</button>${S.admin?`<button class="nb${S.view==="admin"?" on":""}" data-act="goadmin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Admin</button>`:""}`);
+  setHtml($("#tabBar"),tabBarHtml(nb));$("#tabBar").hidden=S.view==="workout";document.body.classList.toggle("inwo",S.view==="workout");
+  {const wn=$("#woBarName");if(wn)wn.textContent=woName();woTick()}
   document.title=nb?`(${nb}) Gymapp`:"Gymapp";try{nb?navigator.setAppBadge&&navigator.setAppBadge(nb):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}
-  setHtml($("#barRight"),(S.me&&db?`<button class="pbtn" data-act="profile" aria-label="Můj profil">${avatar(S.me)}</button>`:(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:"")));
+  setHtml($("#barRight"),(S.me&&db?"":(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:"")));
   const sh=S.sheet,box=$("#sheet");
   if(!sh){box.innerHTML="";document.body.style.overflow="";return}
   const live=sh.type==="machine";
@@ -1357,6 +1574,10 @@ function render(){
   if(sh.type==="emo")inner=emoSheet(sh.id);
   if(sh.type==="member")inner=memberSheet(sh.id);
   if(sh.type==="checkin")inner=checkinSheet();
+  if(sh.type==="gymsel")inner=gymSelForm(false);
+  if(sh.type==="wocvik")inner=woCvikSheet();
+  if(sh.type==="hist"){const m=S.machines.find(x=>x.id===sh.id);if(!m){S.sheet=null;box.innerHTML="";return}const g=gym();inner=`<div class="top"><h2>Historie: ${esc(m.name)}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${progressHtml(m,(g&&g.unit)||"kg")}<h3 style="margin:16px 0 8px">Moje zápisy</h3>${histHtml(m)}`}
+  if(sh.type==="rxwho")inner=rxWhoSheet(sh.id);
   if(sh.type==="profile")inner=profileForm();
   if(sh.type==="login")inner=loginForm();
   if(sh.type==="edit")inner=machineForm(sh.id?S.machines.find(x=>x.id===sh.id):null);
@@ -1369,17 +1590,40 @@ function render(){
 function openSheet(type,id){S.sheet={type,id,key:type+":"+(id||"")+":"+Date.now()};render()}
 function closeSheet(){S.sheet=null;$("#sheet").dataset.key="";render()}
 
+/* dlouhé podržení příspěvku otevře výběr reakcí (jako na WhatsAppu) */
+{let lpT=null,lpX=0,lpY=0;const stop=()=>{clearTimeout(lpT);lpT=null};
+ document.addEventListener("pointerdown",e=>{const a=e.target.closest&&e.target.closest(".post[data-pid]");if(!a||e.target.closest("button,a,input,textarea,select,form,details"))return;lpX=e.clientX;lpY=e.clientY;stop();
+   lpT=setTimeout(()=>{lpT=null;try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}if(!S.me){openSheet("login",null);return}openSheet("emo",a.dataset.pid)},450)});
+ document.addEventListener("pointermove",e=>{if(lpT&&Math.hypot(e.clientX-lpX,e.clientY-lpY)>8)stop()});
+ ["pointerup","pointercancel","scroll"].forEach(ev=>document.addEventListener(ev,stop,{passive:true}));
+ document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".post[data-pid]"))e.preventDefault()})}
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-act]");if(!t)return;
   const a=t.dataset.act,id=t.dataset.id;
   if(a==="backdrop"){if(e.target===t)closeSheet();return}
   if(!S.me&&["newgym","settings","newmachine","newex","edit","delm","delgym"].includes(a)){S.loginMode=S.loginMode||"login";openSheet("login",null);toast("Nejdřív se přihlas nebo zaregistruj");return}
-  if(a==="home"){S.view="home";S.gymId=null;ls.set("gymapp-gym",null);closeSheet();scrollTo(0,0)}
+  if(a==="home"){S.view="home";closeSheet();scrollTo(0,0)}
+  if(a==="gotrain"){S.view="train";closeSheet();scrollTo(0,0);return}
+  if(a==="gome"){S.view="me";closeSheet();scrollTo(0,0);return}
+  if(a==="gowo"){if(S.wo){S.view="workout";closeSheet();scrollTo(0,0)}return}
+  if(a==="wopause"){if(S.timer&&!S.timer.done){S.timer=null;tick()}else startTimer(S.restSec);return}
+  if(a==="womin"){S.view="train";render();scrollTo(0,0);return}
+  if(a==="wocvik"){openSheet("wocvik",null);return}
+  if(a==="wohist"){openSheet("hist",id);return}
+  if(a==="woadd"&&S.wo){const w=S.wo;w.ids=w.ids||[];if(!w.ids.includes(id))w.ids.push(id);w.idx=w.ids.indexOf(id);w.v++;closeSheet();scrollTo(0,0);return}
+  if(a==="wodone"&&S.wo){if(!t.classList.contains("armed")&&Object.keys(S.wo.done).length<(S.wo.ids||[]).length&&(S.wo.ids||[]).length){t.classList.add("armed");t.lastChild.textContent="Opravdu?";setTimeout(()=>{if(t.isConnected){t.classList.remove("armed");t.lastChild.textContent="Dokončit"}},3000);return}S.wo.idx=(S.wo.ids||[]).length;S.wo.v++;S.timer=null;tick();render();scrollTo(0,0);return}
+  if(a==="setok"){const r=t.closest(".setrow"),on=!r.classList.contains("ok");r.classList.toggle("ok",on);if(on){const sr=r.querySelector(".sr");if(sr&&sr.value===""&&sr.placeholder)sr.value=sr.placeholder;startTimer(S.restSec)}const f=t.closest("#logForm");if(f){f.dataset.dirty=1;draftLater()}return}
+  if(a==="goal"){setPrefs(p=>{p.goal=+t.dataset.v});return}
+  if(a==="calm"){S.calOff=Math.min(0,(S.calOff||0)+(+t.dataset.v));render();return}
+  if(a==="gymsel"){if(!S.me){openSheet("login",null);return}openSheet("gymsel",null);return}
+  if(a==="trgym"){S.gymId=id;ls.set("gymapp-gym",id);render();return}
+  if(a==="tagf"){S.tagF=t.dataset.v;render();return}
+  if(a==="rxwho"){openSheet("rxwho",id);return}
   if(a==="hidegym"){setPrefs(p=>{p.gyms=p.gyms.filter(x=>x!==id);p.hideGyms.push(id)});S.view="home";S.gymId=null;ls.set("gymapp-gym",null);render();scrollTo(0,0);toast("Posilovna schovaná v Další posilovny");return}
   if(a==="addex"){setPrefs(p=>{p.hideEx=p.hideEx.filter(x=>x!==id);p.ex.push(id)});toast("Přidáno k tvým cvikům");return}
   if(a==="hideex"){setPrefs(p=>{p.ex=p.ex.filter(x=>x!==id);p.hideEx.push(id)});toast("Cvik schovaný v Další cviky");return}
-  if(a==="pick"){if(S.me){const mg=myGymIds();if(!mg||!mg.has(id))setPrefs(p=>{p.hideGyms=p.hideGyms.filter(x=>x!==id);p.gyms.push(id)})}S.gymId=id;S.view="gym";S.cat="Vše";S.tab=S.me?"train":"lib";ls.set("gymapp-gym",id);render();scrollTo(0,0)}
+  if(a==="pick"){S.gymId=id;S.view="gym";S.cat="Vše";S.tab="lib";ls.set("gymapp-gym",id);render();scrollTo(0,0)}
   if(a==="cat"){S.cat=t.dataset.c;render()}
   if(a==="addlgrip"){const inp=$("#l_newgrip"),v=inp.value.trim();if(!v)return;
     const l=document.createElement("label");l.className="chip";const i=document.createElement("input");i.type="radio";i.name="l_grip";i.value=v;l.append(i,v);$("#lgBox").prepend(l);i.checked=true;i.dispatchEvent(new Event("change",{bubbles:true}));inp.value=""}
@@ -1465,10 +1709,10 @@ document.addEventListener("click",async e=>{
     if(!t.classList.contains("armed")){t.classList.add("armed");t.textContent="Opravdu smazat?";return}
     try{await db.doc("data/users/"+S.me+"/"+id).delete();closeSheet();toast("Trénink smazán")}catch(err){toast("Smazání se nepovedlo")}
   }
-  if(a==="startwo"){S.wo={planId:id,idx:0,done:{},prs:0,v:0};S.view="workout";closeSheet();scrollTo(0,0)}
-  if(a==="wojump"&&S.wo){S.wo.idx=+t.dataset.i;S.wo.v++;render();scrollTo(0,0);return}
-  if(a==="skipwo"){S.wo.idx++;S.wo.v++;render();scrollTo(0,0)}
-  if(a==="endwo"){S.wo=null;S.view="gym";S.tab="train";render();scrollTo(0,0)}
+  if(a==="startwo"){if(!S.me){openSheet("login",null);return}if(S.wo&&!confirmWo(t))return;const tt=id&&S.trainings.find(x=>x.id===id);if(tt){const e0=eff(tt);if(e0.gymId&&S.gymId!==e0.gymId){S.gymId=e0.gymId;ls.set("gymapp-gym",e0.gymId)}}if(!gym()){const g0=selGyms()[0];if(g0)S.gymId=g0.id}S.wo={planId:id||null,idx:0,done:{},prs:0,v:0,start:Date.now(),...(id?{}:{ids:[]})};S.view="workout";closeSheet();scrollTo(0,0)}
+  if(a==="wojump"&&S.wo){S.wo.idx=+t.dataset.i;S.wo.v++;S.view="workout";if(S.sheet)closeSheet();else render();scrollTo(0,0);return}
+  if(a==="skipwo"){S.wo.idx++;S.wo.v++;if(S.sheet)closeSheet();else render();scrollTo(0,0)}
+  if(a==="endwo"){S.wo=null;S.timer=null;tick();S.view="train";render();scrollTo(0,0)}
   if(a==="rest"){S.restSec=+t.dataset.v;try{localStorage.setItem("gymapp-rest",S.restSec)}catch(e){}document.querySelectorAll('[data-act=rest]').forEach(b=>b.classList.toggle("on",b===t))}
   if(a==="timer")startTimer(S.restSec);
   if(a==="tplus"&&S.timer){S.timer.end=Math.max(S.timer.end,Date.now())+30000;S.timer.done=false;tick()}
@@ -1562,6 +1806,11 @@ document.addEventListener("submit",async e=>{
       const id=uid();await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me});
       if(data.toUser)S.open.sentinv=true;closeSheet();S.view="comm";S.ctab="feed";render();scrollTo(0,0);toast(k==="invite"?"Pozvánka odeslána":"Zveřejněno");return;
     }
+    if(f.id==="gymSelForm"){btn.classList.remove("busy");const ids=[...f.querySelectorAll("input[name=gs]:checked")].map(i=>i.value);if(!ids.length){toast("Vyber aspoň jednu posilovnu");return}
+      await setPrefs(p=>{p.gyms=ids;p.sel=true});if(!ids.includes(S.gymId)){S.gymId=ids[0];ls.set("gymapp-gym",ids[0])}closeSheet();toast("Posilovny uloženy");return}
+    if(f.id==="woTplForm"){if(!db||!S.me||!S.wo)throw{code:"offline"};const w=S.wo,id=uid(),now=new Date().toISOString(),ms=(w.ids||[]).map(x=>S.machines.find(m=>m.id===x)).filter(Boolean);
+      const data={gymId:S.gymId||null,name:$("#wt_name").value.trim(),cats:[...new Set(ms.map(m=>m.category).filter(Boolean))],days:[],machineIds:w.ids||[],tags:[...f.querySelectorAll("input[name=wt_tag]:checked")].map(i=>i.value),public:false,sourceId:null,createdAt:now,updatedAt:now};
+      await db.doc("trainings/"+id).set(data);S.trainings.push({...data,id,userId:S.me});w.planId=id;w.v++;render();toast("Šablona uložena");return}
     if(f.id==="wizForm"){
       const w=S.wiz;wizRead();btn.classList.remove("busy");
       if(w.step===3&&!w.cats.length){toast("Vyber aspoň jednu partii");return}
@@ -1570,7 +1819,7 @@ document.addEventListener("submit",async e=>{
       if(w.step<5){w.step=w.id&&w.step>=1&&w.ids.length&&w.cats.length&&w.step!==3?5:w.step+1;openSheet("trw","s"+w.step+Date.now());return}
       if(!db||!S.me)throw{code:"offline"};
       const id=w.id||uid(),old=S.trainings.find(x=>x.id===id)||{},now=new Date().toISOString();
-      const data={gymId:old.gymId||w.gymId||null,name:w.name,cats:w.cats,days:w.days,machineIds:w.ids,public:w.pub,sourceId:null,createdAt:old.createdAt||now,updatedAt:now};
+      const data={gymId:old.gymId||w.gymId||null,name:w.name,cats:w.cats,days:w.days,machineIds:w.ids,tags:w.tags||[],public:w.pub,sourceId:null,createdAt:old.createdAt||now,updatedAt:now};
       await db.doc("trainings/"+id).set(data);
       const i=S.trainings.findIndex(x=>x.id===id),row={...data,id,userId:S.me};if(i<0)S.trainings.push(row);else S.trainings[i]=row;
       S.wiz=null;closeSheet();toast(w.id?"Trénink uložen":"Trénink vytvořen");return;
