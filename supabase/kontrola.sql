@@ -13,7 +13,7 @@ select co, case when ok then 'OK' else 'CHYBÍ – spusť ' || soubor end as sta
   ('Tituly každé pondělí',  to_regclass('public.titles_runs') is not null,                                          '13-gym-tituly.sql'),
   ('Šablony se štítky',     exists(select 1 from information_schema.columns where table_name='trainings' and column_name='tags'), '14-redesign.sql'),
   ('Zdi posiloven',         exists(select 1 from pg_policies where tablename='posts' and policyname='posts read' and qual like '%my_gyms%'), '14-redesign.sql a 15-komunita-gymy.sql'),
-  ('Staré příspěvky mají gym', not exists(select 1 from public.posts where gym_id is null and to_user is null), '15-komunita-gymy.sql'),
+  ('Staré příspěvky mají gym', not exists(select 1 from public.posts where gym_id is null and to_user is null), '18-zbyle-prispevky.sql'),
   ('TikTok videa',          exists(select 1 from pg_constraint where conname='posts_kind_check' and pg_get_constraintdef(oid) like '%tiktok%'), '16-tiktok.sql'),
   ('Vlastní videa',         exists(select 1 from pg_constraint where conname='posts_kind_check' and pg_get_constraintdef(oid) like '%''video''%'), '17-videa.sql')
 ) t(co, ok, soubor);
