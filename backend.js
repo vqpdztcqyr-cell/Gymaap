@@ -56,10 +56,11 @@
       return data.map(r => [r.id, fromRow(k, r)]);
     }
     if (k === 'prs') {
-      const [rec, act, pro] = await Promise.all([sb.from('records').select('*'), sb.from('activity').select('*'), sb.from('profiles').select('id,hidden')]);
+      const [rec, act, pro, rg] = await Promise.all([sb.from('records').select('*'), sb.from('activity').select('*'), sb.from('profiles').select('id,hidden'), sb.from('records_gym').select('*')]);
       if (rec.error) throw rec.error;
       const by = {};
-      const get = id => (by[id] = by[id] || { best: {}, days: [], hidden: false });
+      const get = id => (by[id] = by[id] || { best: {}, bg: rg.error ? null : {}, days: [], hidden: false });
+      if (!rg.error) for (const r of rg.data || []) get(r.user_id).bg[r.machine_id + '|' + (r.grip || '') + '|' + r.gym_id] = { w: Number(r.w), r: r.r, e1: Number(r.e1), date: r.date, grip: r.grip || '' };
       for (const r of rec.data) get(r.user_id).best[r.machine_id + '|' + (r.grip || '')] = { w: Number(r.w), r: r.r, e1: Number(r.e1), date: r.date, grip: r.grip || '' };
       for (const a of (act.data || [])) get(a.user_id).days = a.days || [];
       for (const p of (pro.data || [])) if (by[p.id]) by[p.id].hidden = !!p.hidden;

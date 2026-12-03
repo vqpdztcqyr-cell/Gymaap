@@ -1001,8 +1001,11 @@ function bestOf(e){let b=null;for(const x of [...(e.sets||[]),e.drop].filter(Boo
 const visible=p=>p.id===S.me||!p.hidden;
 const bkey=(mid,g)=>mid+"|"+(g||"");
 const pick=(best,mid,g)=>best&&(best[bkey(mid,g)]||(!g?best[mid]:null));
-function board(mid,g){return S.prs.filter(visible).map(p=>({uid:p.id,hidden:p.hidden,mid,gg:g,...pick(p.best,mid,g)})).filter(x=>e1(x)>0).sort((a,b)=>e1(b)-e1(a)||b.w-a.w)}
-function gripsOf(mid){const set=new Set();for(const p of S.prs.filter(visible))for(const k of Object.keys(p.best||{})){const [m,g]=k.split("|");if(m===mid)set.add(g||"")}
+/* gid = žebříček jedné posilovny: jen výkony zapsané v ní (records_gym) */
+const gymBoardOk=()=>S.prs.some(p=>p.bg);
+const bestIn=(p,gid)=>{if(!gid||!p.bg)return p.best||{};const o={};for(const [k,v] of Object.entries(p.bg)){const i=k.lastIndexOf("|");if(k.slice(i+1)===gid)o[k.slice(0,i)]=v}return o};
+function board(mid,g,gid){return S.prs.filter(visible).map(p=>({uid:p.id,hidden:p.hidden,mid,gg:g,...pick(bestIn(p,gid),mid,g)})).filter(x=>e1(x)>0).sort((a,b)=>e1(b)-e1(a)||b.w-a.w)}
+function gripsOf(mid,gid){const set=new Set();for(const p of S.prs.filter(visible))for(const k of Object.keys(bestIn(p,gid))){const [m,g]=k.split("|");if(m===mid)set.add(g||"")}
   const m=S.machines.find(x=>x.id===mid),order=(m&&m.grips)||[];return[...set].sort((a,b)=>(order.indexOf(a)+1||99)-(order.indexOf(b)+1||99))}
 const gripLabel=g=>g?g+" úchop":"Bez úchopu";
 function lastFor(mid,g){return S.myLogs.filter(l=>l.machineId===mid&&(g==null||(l.grip||"")===g)).sort((a,b)=>String(b.date+b.createdAt).localeCompare(a.date+a.createdAt))[0]}
@@ -1032,7 +1035,8 @@ const setsOf=e=>[...((e&&e.sets)||[]),...(e&&e.drop?[{...e.drop,d:true}]:[])];
 const entryTxt=e=>setsOf(e).map(x=>(x.d?"drop ":"")+setTxt(x)).filter(x=>x&&x!=="drop ").join(" · ");
 function leaderView(g,ms){
   const u=g.unit||"kg";
-  const rows=ms.flatMap(m=>gripsOf(m.id).map(g=>({m,g,b:board(m.id,g)}))).filter(x=>x.b.length);
+  const gid=gymBoardOk()?g.id:null;
+  const rows=ms.flatMap(m=>gripsOf(m.id,gid).map(gr=>({m,g:gr,b:board(m.id,gr,gid)}))).filter(x=>x.b.length);
   const crowns={};rows.forEach(x=>{const k=x.b[0].uid;crowns[k]=(crowns[k]||0)+1});
   const kings=Object.entries(crowns).sort((a,b)=>b[1]-a[1]).slice(0,3);
   const toggle=hideToggle();
@@ -1119,7 +1123,7 @@ function chartSvg(mid,g,u){
    <text x="${L}" y="${H-8}" font-size="20" fill="var(--mute)">${esc(dcz(pts[0][0]))}</text><text x="${W-Rr}" y="${H-8}" font-size="20" text-anchor="end" fill="var(--mute)">${esc(dcz(pts[pts.length-1][0]))}</text>
   </svg><p class="meta" style="margin:0">Odhad 1RM v ${esc(u)} (nejlepší série tréninku).</p>`;
 }
-function lbHtml(m,u){const gs=gripsOf(m.id);return gs.length?gs.map(g=>`<div class="meta" style="margin-top:4px;font-weight:600">${esc(gripLabel(g))}</div>${lbRows(board(m.id,g),u,10)}`).join(""):""}
+function lbHtml(m,u){const gid=gymBoardOk()?(m.gymId||S.gymId||null):null,gs=gripsOf(m.id,gid);return gs.length?gs.map(g=>`<div class="meta" style="margin-top:4px;font-weight:600">${esc(gripLabel(g))}</div>${lbRows(board(m.id,g,gid),u,10)}`).join(""):`<p class="meta">V téhle posilovně tu zatím nikdo nemá zápis.</p>`}
 function histHtml(m){const h=S.myLogs.filter(l=>l.machineId===m.id).sort((a,b)=>String(b.date+b.createdAt).localeCompare(a.date+a.createdAt)).slice(0,10);
   return h.length?`<p class="meta" style="margin:0 0 4px">Klepnutím zápis upravíš nebo smažeš.</p><div class="hist">${h.map(l=>`<button data-act="editlog" data-id="${esc(l.id)}"><strong>${esc(entryTxt(l))}</strong><span>${esc(l.grip?l.grip+" · ":"")}${esc(dcz(l.date))}</span></button>`).join("")}</div>`:""}
 function sugHtml(m,u){const l=lastFor(m.id,null);if(!l)return"";const g=l.grip||"",sg=suggest(m,g);
