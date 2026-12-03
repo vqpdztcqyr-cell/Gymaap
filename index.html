@@ -286,6 +286,8 @@ main{padding-bottom:24px}
 .kind span{font-size:32px}
 .post .pvid,.ppv video{display:block;width:100%;max-height:70svh;border-radius:12px;background:#000}
 .ppv video{max-height:240px;margin:-6px 0 10px}
+.gbody{font-size:16px;line-height:1.5;min-height:150px}.gbody .gl{margin:0;padding-left:20px}.gbody .gl li{margin-bottom:8px}
+.gdots{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}.gdots span{width:7px;height:7px;border-radius:50%;background:var(--line)}.gdots span.on{background:var(--red);width:18px;border-radius:4px}
 .ppv img{max-width:100%;max-height:200px;border-radius:10px;margin:-6px 0 10px}
 .prpick{grid-template-columns:24px minmax(0,1fr) auto}
 .prpick input{width:20px;height:20px;accent-color:var(--red)}
@@ -596,6 +598,7 @@ async function boot(){
   try{user=await C.use("user")}catch(e){user=null}
   if(user){
     try{S.me=await user.id()}catch(e){S.me=null}
+    if(S.me&&ls.get("gymapp-guide")==="new"){ls.set("gymapp-guide","seen");S.gstep=0;setTimeout(()=>openSheet("guide",null),600)}
     try{const cw=await user.can("data.write");S.canWrite=cw}catch(e){}
     if(C.admin)C.admin.status().then(x=>{S.admin=!!x.admin;S.banned=!!x.banned;render()}).catch(()=>{});
   }
@@ -631,6 +634,20 @@ function loginForm(){
    <div class="actions"><button type="button" class="btn ghost" data-act="loginmode">${reg?"Už mám účet":"Nemám účet, registrovat"}</button><button class="btn red" type="submit">${reg?"Vytvořit účet":"Přihlásit"}</button></div>
   </form>`;
 }
+/* ---------- průvodce pro nové členy (ukáže se po registraci, znovu v Profilu) ---------- */
+const GUIDE=[
+ ["👋","Vítej v Gymapp","Zapisuješ si tu tréninky, sleduješ progres a jsi v kontaktu s lidmi ze své posilovny. Všechno je zdarma. Tady je ve zkratce, jak to funguje."],
+ ["🏠","Domů","Nahoře si vyber <b>svoje posilovny</b>. Podle nich se ti ukazují stroje, žebříček i komunita. V Profilu nastav, <b>kolikrát týdně cvičíš</b>, a na Domů uvidíš, jak plníš týdenní cíl."],
+ ["🏋️","Trénink","V <b>Tréninky</b> spusť šablonu ▶ nebo prázdný trénink. U každé série zadej kg a opakování a klepni na <b>✓</b>, tím se spustí pauza. Na konci dej <b>Dokončit</b>. Rozdělaný trénink se ukládá sám, takže o nic nepřijdeš."],
+ ["📈","Statistiky a žebříček","Ve <b>Statistikách</b> máš rekordy, graf a návrh, kolik dát příště. U posilovny je <b>žebříček</b> podle odhadu maxima na 1 opakování."],
+ ["👥","Komunita","Každá posilovna má <b>svoji zeď</b>. Přidávej fotky, videa, TikToky, výzvy a <b>pozvánky na trénink</b>. Klepni na 📍 <b>Jsem v gymu</b>, ať ostatní ví, že tam jsi. Když na příspěvku <b>podržíš prst</b>, můžeš reagovat emoji."],
+ ["📜","Pravidla","<ul class='gl'><li><b>Zapisuj jen skutečné výkony.</b> Jinak žebříček nedává smysl.</li><li><b>Buď slušný.</b> Žádné urážky ani nevhodné fotky. Vtipné přezdívky v upozorněních jsou jen pro srandu.</li><li><b>Stroj nebo cvik přidej, jen když chybí</b>, a cizí neupravuj bez důvodu.</li><li>Videa nahrávej krátká, do 50 MB.</li><li>Admin může skrýt podvodné rekordy a smazat nevhodné příspěvky.</li></ul>"],
+ ["📲","Poslední tip","Přidej si aplikaci na plochu: v Safari dej <b>Sdílet → Přidat na plochu</b>. Pak v Profilu zapni <b>upozornění</b> a dozvíš se o pozvánkách na trénink. Průvodce najdeš kdykoli v Profilu."]];
+function guideSheet(){const i=Math.max(0,Math.min(GUIDE.length-1,S.gstep||0)),[ic,t,b]=GUIDE[i],last=i===GUIDE.length-1;
+  return`<div class="top"><h2>${ic} ${esc(t)}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+  <div class="gbody">${b}</div>
+  <div class="gdots">${GUIDE.map((_,k)=>`<span class="${k===i?"on":""}"></span>`).join("")}</div>
+  <div class="actions">${i?`<button class="btn ghost" data-act="gstep" data-v="${i-1}">Zpět</button>`:`<button class="btn ghost" data-act="close">Přeskočit</button>`}<button class="btn red" data-act="${last?"gdone":"gstep"}" data-v="${i+1}">${last?"Začít":"Další"}</button></div>`}
 function profileForm(){
   const p=prof(S.me);
   return`<div class="top"><h2>Můj profil</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
@@ -1439,6 +1456,7 @@ function meView(){
    ${calHtml()}
    ${fold("mygyms","Moje posilovny",`<p class="meta" style="margin:0 0 10px">${esc(selGyms().map(x=>x.name).join(", ")||"Zatím žádné")}</p><button class="btn" data-act="gymsel">Upravit výběr</button>`,false)}
    ${fold("notif","Upozornění na telefon",`<div id="pushBox">${pushHtml()}</div>`,false)}
+   <button class="trrow" data-act="guide"><span><strong>📖 Jak to funguje a pravidla</strong><small class="meta">Krátký průvodce aplikací</small></span><span class="meta">›</span></button>
    ${S.admin?`<button class="trrow" data-act="goadmin"><span><strong>🛡️ Admin</strong><small class="meta">Historie změn, členové, skryté rekordy</small></span><span class="meta">›</span></button>`:""}
    <div class="actions" style="border:0"><button class="btn" data-act="logout">Odhlásit</button><span></span></div>`;
 }
@@ -1631,6 +1649,7 @@ function render(){
   if(sh.type==="rxwho")inner=rxWhoSheet(sh.id);
   if(sh.type==="profile")inner=profileForm();
   if(sh.type==="login")inner=loginForm();
+  if(sh.type==="guide")inner=guideSheet();
   if(sh.type==="edit")inner=machineForm(sh.id?S.machines.find(x=>x.id===sh.id):null);
   if(sh.type==="newgym")inner=`<div class="top"><h2>Nová posilovna</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${gymForm(null)}`;
   if(box.dataset.key===sh.key&&box._h===inner&&box.innerHTML)return;
@@ -1671,6 +1690,9 @@ document.addEventListener("click",async e=>{
   if(a==="setok"){const r=t.closest(".setrow"),on=!r.classList.contains("ok");r.classList.toggle("ok",on);if(on){const sr=r.querySelector(".sr");if(sr&&sr.value===""&&sr.placeholder)sr.value=sr.placeholder;startTimer(S.restSec)}const f=t.closest("#logForm");if(f){f.dataset.dirty=1;draftLater()}return}
   if(a==="goal"){setPrefs(p=>{p.goal=+t.dataset.v});return}
   if(a==="calm"){S.calOff=Math.min(0,(S.calOff||0)+(+t.dataset.v));render();return}
+  if(a==="guide"){S.gstep=0;openSheet("guide",null);return}
+  if(a==="gstep"){S.gstep=+t.dataset.v||0;openSheet("guide",null);return}
+  if(a==="gdone"){closeSheet();if(S.me&&!selGyms().length)openSheet("gymsel",null);return}
   if(a==="gymsel"){if(!S.me){openSheet("login",null);return}openSheet("gymsel",null);return}
   if(a==="trgym"){S.gymId=id;ls.set("gymapp-gym",id);render();return}
   if(a==="tagf"){S.tagF=t.dataset.v;render();return}
@@ -1831,7 +1853,7 @@ document.addEventListener("submit",async e=>{
     }
     if(f.id==="loginForm"){
       const em=$("#a_email").value.trim(),pw=$("#a_pass").value,reg=S.loginMode==="reg";
-      try{await window.gymBackend.signIn(em,pw,reg,reg?$("#a_nick").value.trim():"");location.reload()}
+      try{await window.gymBackend.signIn(em,pw,reg,reg?$("#a_nick").value.trim():"");if(reg)ls.set("gymapp-guide","new");location.reload()}
       catch(err){btn.classList.remove("busy");$("#a_err").textContent=window.gymBackend.errText(err)}
       return;
     }
