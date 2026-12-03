@@ -1523,14 +1523,14 @@ function commView(){
   }
   const now=Date.now()-6*3600e3;
   if(S.me&&!myGymSet().size)return head+`<div class="empty"><h2>Vyber si posilovny</h2><p class="lead">Komunita ukazuje jen lidi z posiloven, které máš vybrané na Domů.</p><button class="btn red" data-act="gymsel">Vybrat posilovny</button></div>`;
-  if(S.ctab==="inv"){const A=invActive(),old=S.posts.filter(p=>p.kind==="invite"&&invVis(p)&&!A.includes(p)).slice(0,10);
+  if(S.ctab==="inv"){const A=invActive();sweepInvites();
     const forMe=A.filter(p=>p.toUser===S.me),pub=A.filter(p=>!p.toUser),sent=A.filter(p=>p.toUser&&p.userId===S.me);
     return head+`${S.me&&!S.banned?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="postkind" data-k="invite">🏋️ Pozvat na trénink</button>`:""}
      ${forMe.length?`<h3 style="margin:4px 0 8px">🔒 Pozvánky pro tebe</h3>${forMe.map(postCard).join("")}`:""}
      ${pub.length?`<h3 style="margin:4px 0 8px">🏋️ Kdo jde trénovat</h3>${pub.map(postCard).join("")}`:""}
      ${sent.length?fold("sentinv",`🔒 Moje soukromé pozvánky`,sent.map(postCard).join(""),false,`${sent.length}`):""}
      ${!A.length?`<div class="empty"><h2>Žádná pozvánka</h2><p class="lead">Pozvi ostatní na trénink a uvidíš, kdo jde s tebou.</p></div>`:""}
-     ${old.length?fold("oldinv",`Proběhlé pozvánky`,old.map(postCard).join(""),false,`${old.length}`):""}`}
+`}
   const feed=S.posts.filter(p=>!p.toUser&&p.kind!=="invite"&&postVis(p));
   return head+`${S.banned?`<div class="note">Tvůj účet je zablokovaný správcem. Můžeš si zapisovat cvičení, ale nemůžeš přidávat příspěvky ani upravovat stroje.</div>`:S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="newpost">+ Přidat příspěvek</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a přidej příspěvek</button>`}
    ${checkinHtml()}${invCount()?`<button class="invnote" data-act="ctab" data-t="inv">🏋️ ${invCount()===1?"1 pozvánka na trénink":invCount()<5?invCount()+" pozvánky na trénink":invCount()+" pozvánek na trénink"} · zobrazit</button>`:""}${titlesHtml()}
@@ -1538,7 +1538,14 @@ function commView(){
 }
 /* pozvánky: soukromé vidí jen ti dva, veřejné podle zdi; aktivní = budoucí (do 6 h po začátku) nebo bez času do 2 dnů */
 function invVis(p){return p.toUser?(p.toUser===S.me||p.userId===S.me):postVis(p)}
-function invActive(){const now=Date.now();return S.posts.filter(p=>p.kind==="invite"&&invVis(p)&&(p.whenAt?new Date(p.whenAt)>now-6*3600e3:now-new Date(p.createdAt)<2*864e5))}
+const invLive=p=>{const now=Date.now();return p.whenAt?new Date(p.whenAt)>now-6*3600e3:now-new Date(p.createdAt)<2*864e5};
+/* když na cizí pozvánku odpovím (Jdu/Nejdu), po 5 minutách mi z Pozvánek zmizí */
+const invAnswered=p=>p.userId!==S.me&&S.reacts.some(r=>r.postId===p.id&&r.userId===S.me&&(r.kind==="going"||r.kind==="notgoing")&&Date.now()-new Date(r.createdAt||Date.now())>5*60e3);
+function invActive(){return S.posts.filter(p=>p.kind==="invite"&&invVis(p)&&invLive(p)&&!invAnswered(p))}
+/* proběhlé pozvánky se průběžně mažou: svoje maže každý, admin všechny */
+let invSweep=0;async function sweepInvites(){if(!db||!S.me||S.cmOk!==true||Date.now()-invSweep<10*60e3)return;invSweep=Date.now();
+  for(const p of S.posts.filter(p=>p.kind==="invite"&&!invLive(p)&&(p.userId===S.me||S.admin)))try{await db.doc("posts/"+p.id).delete();S.posts=S.posts.filter(x=>x.id!==p.id)}catch(e){}}
+setInterval(()=>{sweepInvites();if(S.view==="comm"&&S.ctab==="inv"&&!S.sheet&&!(document.activeElement&&document.activeElement.tagName==="INPUT"))render()},60e3);
 function invCount(){return S.me?invActive().filter(p=>p.userId!==S.me&&!myRx(p.id,"going")&&!myRx(p.id,"notgoing")).length:0}
 function newPostSheet(){
   return`<div class="top"><h2>Co chceš sdílet?</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
