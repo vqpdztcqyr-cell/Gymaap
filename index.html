@@ -374,7 +374,7 @@ main{padding-bottom:24px}
 .b3 b{font-size:22px;line-height:1.1}.b3>small:first-child{font-weight:700;font-size:12px}.b3.tot{background:var(--ink);color:var(--bg);border-color:var(--ink)}.b3.tot .meta{color:inherit;opacity:.7}
 .badges{display:flex;flex-wrap:wrap;gap:6px}.badge{border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-weight:700;font-size:14px;background:var(--panel)}
 .ttw{display:block;font-size:11.5px;opacity:.8}
-.tth{margin:12px 0 8px;font-size:14px}.tth small{font-weight:500}.titles.live{opacity:.9}
+.tth{margin:12px 0 8px;font-size:14px}.ttc{margin:10px 0 6px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}.tth small{font-weight:500}.titles.live{opacity:.9}
 .titles{display:grid;gap:8px}.ttl{display:flex;align-items:center;gap:10px}.ttl .ti{font-size:28px;flex:none}.ttl>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}.tav{display:flex;flex:none}.tav .av{width:28px;height:28px;font-size:12px;margin-left:-6px;border:2px solid var(--bg)}
 .chk{border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:12px}.chkh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .chkl{display:flex;gap:12px;overflow-x:auto;padding-top:8px}.chki{display:flex;align-items:center;gap:8px;flex:none}.chki>span{display:flex;flex-direction:column}.chki .av{flex:none}
@@ -849,6 +849,56 @@ function badgesOf(uid){
   return out}
 const badgeHtml=bs=>bs.length?`<div class="badges">${bs.map(([i,t])=>`<span class="badge">${i} ${esc(t)}</span>`).join("")}</div>`:`<p class="meta">Zatím žádné odznaky. Trénuj a přibudou 💪</p>`;
 function monday(d){const t=new Date(d+"T12:00:00");t.setDate(t.getDate()-((t.getDay()+6)%7));return t.toISOString().slice(0,10)}
+/* ---------- tituly týdne: každý si musí titul vysloužit tím, co si zapsal ---------- */
+const T_CATS=[["pochvaly","🏆 Pochvaly"],["partie","🎯 Partie"],["big3","🏋️ Velká trojka"],["styl","⏱️ Styl tréninku"],["hanba","🤡 Hanba"]];
+const T_kg=v=>fmt(Math.round(+v*10)/10)+" kg",T_n=(n,a,b,c)=>`${n} ${n===1?a:n>1&&n<5?b:c}`,T_t=v=>String(v||"").slice(0,5);
+/* [kategorie, ikona, název, metrika (null = nesoutěží), min, vysvětlivka, nejmenší vyhrává, jen po skončení týdne] */
+const TITLES=[
+ ["pochvaly","🐀","Gym krysa",r=>+r.days,1,r=>`${T_n(+r.days,"den","dny","dní")} v gymu za týden`],
+ ["pochvaly","👑","Král rekordů",r=>+r.prs,1,r=>`${T_n(+r.prs,"nový osobní rekord","nové osobní rekordy","nových osobních rekordů")}`],
+ ["pochvaly","🤖","Nezaměstnaný kokot",(r,g)=>g&&+r.days>=g&&+r.prs>=1?+r.days*100+ +r.prs:null,1,(r,g)=>`splnil cíl ${r.days}/${g} tréninků a k tomu ${T_n(+r.prs,"rekord","rekordy","rekordů")}`],
+ ["pochvaly","💪","Svalnatý kokot",r=>+r.max_e1,1,r=>`nejsilnější v gymu: odhad maxima ${T_kg(r.max_e1)}`],
+ ["pochvaly","🧪","Kreatinový šulin",r=>+r.pr_gain,0.5,r=>`rekord zlepšil o ${T_kg(r.pr_gain)}`],
+ ["pochvaly","🦍","Nasypaná gorila",r=>+r.volume,1,r=>`zvedl za týden celkem ${fmt(Math.round(+r.volume))} kg`],
+ ["pochvaly","🥵","Kokot už necvič",r=>+r.sets,1,r=>`${T_n(+r.sets,"série","série","sérií")} za týden`],
+ ["partie","🫀","Hrudní hovado",r=>+r.chest_sets,6,r=>`${r.chest_sets} sérií na prsa`],
+ ["partie","🦅","Latissimus kokotus",r=>+r.back_sets,6,r=>`${r.back_sets} sérií na záda`],
+ ["partie","🍑","Kulatá prdelka",r=>+r.glute_sets,6,r=>`${r.glute_sets} sérií na hýždě`],
+ ["partie","🛏️","Ramena jak postel",r=>+r.shoulder_sets,6,r=>`${r.shoulder_sets} sérií na ramena`],
+ ["partie","💪","Ruka padesát",r=>+r.bicep_sets,6,r=>`${r.bicep_sets} sérií na biceps`],
+ ["partie","🧙","Kladkový šaman",r=>+r.cable_sets,6,r=>`${r.cable_sets} sérií na kladce`],
+ ["partie","🏋️","Činkový zmrd",r=>+r.free_sets,6,r=>`${r.free_sets} sérií s volnou váhou`],
+ ["big3","🛋️","Benchpressový psychopat",r=>+r.bench,1,r=>`nejtěžší bench: odhad maxima ${T_kg(r.bench)}`],
+ ["big3","🦵","Dřepovací hovado",r=>+r.squat,1,r=>`nejtěžší dřep: odhad maxima ${T_kg(r.squat)}`],
+ ["big3","😈","Trapézový démon",r=>+r.deadlift,1,r=>`nejtěžší mrtvý tah: odhad maxima ${T_kg(r.deadlift)}`],
+ ["styl","💦","Potící se hovado",r=>+r.longest_min,1,r=>`nejdelší trénink: ${r.longest_min} min`],
+ ["styl","🐣","Maštizmrdeček",r=>+r.max_reps,1,r=>`${r.max_reps} opakování v jedné sérii`],
+ ["styl","🧌","Nasypaná zrůda",r=>+r.avg_reps<5?+r.max_w:null,1,r=>`${T_kg(r.max_w)} na série, v průměru jen ${fmt(+r.avg_reps)} opakování`],
+ ["styl","👨‍🦲","Plešatá jebka",r=>+r.drops,1,r=>`${T_n(+r.drops,"dropset","dropsety","dropsetů")}`],
+ ["styl","🔩","Železný čurák",r=>+r.exercises,1,r=>`${r.exercises} různých cviků za týden`],
+ ["styl","🥤","Šejkr lord",r=>r.latest?+T_t(r.latest).replace(":",""):null,1,r=>`trénoval ještě v ${T_t(r.latest)}`],
+ ["styl","🌅","Nejsmardlavější prdel v gymu",r=>r.earliest?+T_t(r.earliest).replace(":",""):null,1,r=>`v gymu už v ${T_t(r.earliest)}`,true],
+ ["hanba","🍗","Skipnul nohy",r=>+r.days>=2&&+r.leg_sets===0?+r.days:null,1,r=>`${r.days}× v gymu a ani jedna série na nohy`],
+ ["hanba","🧠","Gymový bezmozek",(r,g)=>g&&+r.days<g?g-+r.days:null,1,(r,g)=>`jen ${r.days} z ${g} tréninků, co si dal za cíl`,false,true],
+ ["hanba","🥤","Proteinový dement",r=>+r.days===1?1:null,1,()=>`za celý týden jen 1 trénink`,false,true],
+ ["hanba","🌵","Vysušený dement",r=>+r.sets_per_day,0.1,r=>`v průměru jen ${fmt(+r.sets_per_day)} sérií na trénink`,true,true]];
+function titlesCalc(rows,all,wk,live,seed){
+  const goal=id=>{const p=prof(id).prefs;return p&&+p.goal||0},out=[];
+  for(const [cat,ic,name,metric,min,why,low,endOnly] of TITLES){if(live&&endOnly)continue;
+    if(name==="Vysušený dement"&&rows.length<2)continue;
+    const sc=rows.map(r=>({r,v:metric(r,goal(r.user_id))})).filter(x=>x.v!=null&&isFinite(x.v)&&x.v>=min);if(!sc.length)continue;
+    const best=low?Math.min(...sc.map(x=>x.v)):Math.max(...sc.map(x=>x.v)),win=sc.filter(x=>x.v===best);
+    out.push({cat,ic,name,ids:win.map(x=>x.r.user_id),why:why(win[0].r,goal(win[0].r.user_id))})}
+  if(!live){/* Lavicový povaleč: v posledních 4 týdnech chodil, tenhle týden ani jednou */
+    const sh=n=>{const t=new Date(wk+"T12:00:00");t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)};
+    const was=new Set(all.filter(r=>r.week<wk&&r.week>=sh(-28)).map(r=>r.user_id)),now=new Set(rows.map(r=>r.user_id));
+    const lazy=[...was].filter(id=>!now.has(id)&&prof(id).nick);
+    if(lazy.length)out.push({cat:"hanba",ic:"🛌",name:"Lavicový povaleč",ids:lazy,why:"dřív chodil, tenhle týden ani jednou"})}
+  /* z každé kategorie jen jeden titul a vždy jen jeden člověk; los je pevný pro daný týden a gym, ať všichni vidí totéž */
+  const h=x=>{let n=2166136261;for(const c of String(x))n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0};
+  return T_CATS.map(([k])=>{const xs=out.filter(t=>t.cat===k);if(!xs.length)return null;
+    const t=xs[h(seed+"|"+wk+"|"+k)%xs.length],id=t.ids[h(seed+"|"+wk+"|"+t.name)%t.ids.length];
+    return{...t,ids:[id],why:t.why+(t.ids.length>1?` · remíza ${t.ids.length} lidí, vylosován(a)`:"")}}).filter(Boolean)}
 function titlesHtml(){
   const gid=curCg(),gg=S.gyms.find(x=>x.id===gid),byGym=!!(S.st&&S.st.weeksG&&gid);
   const src=!S.st?[]:byGym?S.st.weeksG.filter(x=>x.gym_id===gid):S.st.weeks;
@@ -870,7 +920,16 @@ function titlesHtml(){
       if(lazy.length)out.push(["🛌","Gaučák týdne",lazy,"ani jednou v gymu","Dřív chodil, minulý týden nebyl ani jednou"])}
     return out};
   const row=([i,t,ids,d,why])=>`<div class="ttl"><span class="ti">${i}</span><span><b>${esc(t)}</b><small class="meta">${esc(ids.map(who).join(", "))} · ${esc(d)}</small>${why?`<small class="meta ttw">${esc(why)}</small>`:""}</span><span class="tav">${ids.slice(0,3).map(id=>avatar(id)).join("")}</span></div>`;
-  const cw=monday(todayStr()),lw=shift(cw,-7),prev=calc(lw,false),now=calc(cw,true);
+  const cw=monday(todayStr()),lw=shift(cw,-7);
+  const wt=S.st&&S.st.wt&&gid?S.st.wt.filter(r=>r.gym_id===gid&&prof(r.user_id).nick).map(r=>({...r,week:String(r.week).slice(0,10)})):null;
+  if(wt){const P=titlesCalc(wt.filter(r=>r.week===lw),wt,lw,false,gid),N=titlesCalc(wt.filter(r=>r.week===cw),wt,cw,true,gid);
+    const row=t=>`<div class="ttl"><span class="ti">${t.ic}</span><span><b>${esc(t.name)}</b><small class="meta">${esc(t.ids.map(who).join(", "))}</small><small class="meta ttw">${esc(t.why)}</small></span><span class="tav">${t.ids.slice(0,3).map(id=>avatar(id)).join("")}</span></div>`;
+    const grp=L=>T_CATS.map(([k,l])=>{const xs=L.filter(t=>t.cat===k);return xs.length?`<h5 class="ttc">${l}</h5><div class="titles">${xs.map(row).join("")}</div>`:""}).join("");
+    if(!P.length&&!N.length)return"";
+    return fold("titles",`🏅 Tituly týdne`,`<p class="meta" style="margin:0 0 8px">Počítají se jen tréninky zapsané v ${esc(gg?gg.name:"téhle posilovně")}. Každý týden 5 titulů, z každé kategorie jeden a vždy jen pro jednoho. Když jich splní víc, losuje se. Vyhlašuje se každé pondělí. Je to jen pro srandu 😄</p>
+     <h4 class="tth">🏆 Vyhlášeno za ${esc(dcz(lw))}–${esc(dcz(shift(lw,6)))}</h4>${P.length?grp(P):`<p class="meta">Minulý týden bez titulů.</p>`}
+     <h4 class="tth">⏳ Tento týden zatím vede <small class="meta">do neděle ${esc(dcz(shift(cw,6)))}</small></h4>${N.length?grp(N):`<p class="meta">Zatím nikdo, buď první 💪</p>`}`,true,"")}
+  const prev=calc(lw,false),now=calc(cw,true);
   if(!prev.length&&!now.length)return"";
   const where=byGym&&gg?`Počítají se jen tréninky zapsané v ${esc(gg.name)}. `:"";
   return fold("titles",`🏅 Tituly týdne`,`<p class="meta" style="margin:0 0 8px">${where}Každé pondělí se vyhlásí vítězové za minulý týden.</p>

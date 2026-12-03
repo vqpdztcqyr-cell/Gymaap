@@ -138,8 +138,8 @@
   /* ---------- souhrny pro komunitu (Big 3, odznaky, tituly, duely) ---------- */
   async function stats() {
     const q = async (t) => { const { data, error } = await sb.from(t).select('*'); if (error) throw error; return data || []; };
-    const [big3, users, weeks, duels, weeksG] = await Promise.all([q('big3'), q('user_stats'), q('week_stats'), q('duel_results'), q('week_stats_gym').catch(() => null)]);
-    return { big3, users, weeks, duels, weeksG };
+    const [big3, users, weeks, duels, weeksG, wt] = await Promise.all([q('big3'), q('user_stats'), q('week_stats'), q('duel_results'), q('week_stats_gym').catch(() => null), q('week_titles_gym').catch(() => null)]);
+    return { big3, users, weeks, duels, weeksG, wt };
   }
 
   /* ---------- admin (práva hlídá databáze, tohle jen volá) ---------- */

@@ -18,5 +18,6 @@ select co, case when ok then 'OK' else 'CHYBÍ – spusť ' || soubor end as sta
   ('Vlastní videa',         exists(select 1 from pg_constraint where conname='posts_kind_check' and pg_get_constraintdef(oid) like '%''video''%'), '17-videa.sql'),
   ('Airbike liga',          to_regclass('public.ab_results') is not null,                                            '20-airbike-liga.sql'),
   ('Žebříček podle posilovny', to_regclass('public.records_gym') is not null,                                     '21-zebricek-gym.sql'),
-  ('Tituly podle posilovny',  to_regclass('public.week_stats_gym') is not null,                                  '22-tituly-gym.sql')
+  ('Tituly podle posilovny',  to_regclass('public.week_stats_gym') is not null,                                  '22-tituly-gym.sql'),
+  ('Všechny tituly',          to_regclass('public.week_titles_gym') is not null,                                 '23-tituly-plus.sql')
 ) t(co, ok, soubor);
