@@ -436,7 +436,7 @@ footer.wrap{padding-bottom:calc(var(--tbh) + 24px + env(safe-area-inset-bottom,0
 .timer{bottom:calc(var(--tbh) + 86px + env(safe-area-inset-bottom,0px))}
 .toast{bottom:calc(var(--tbh) + 74px + env(safe-area-inset-bottom,0px))}
 body.inwo .toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
-body.inwo .timer{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto}
+body.inwo #timer{display:none!important}
 body.inwo .dots{flex-wrap:nowrap;gap:3px}body.inwo .dots button{min-width:3px}
 body.inwo main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 body.inwo footer.wrap{display:none}
@@ -479,6 +479,11 @@ body.inwo footer.wrap{display:none}
 .wobar button span{font-size:18px;line-height:1}
 .wobar button.red{background:var(--red);border-color:var(--red);color:#fff}
 .wobar button.armed{background:var(--ink);color:var(--bg)}
+.worest{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px auto 10px;width:max-content;max-width:100%;background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 6px 4px 16px}
+.worest b{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-variant-numeric:tabular-nums;min-width:58px}
+.worest button{background:transparent;color:inherit;border:1px solid color-mix(in srgb,var(--bg) 40%,transparent);border-radius:999px;min-height:34px;padding:0 12px;font-weight:600}
+.worest.done{background:var(--red);color:#fff}
+.woend{display:grid;gap:10px;margin:6px 0 12px}.woend .btn{width:100%;min-height:52px}
 .empty.dashed{border:2px dashed var(--line);border-radius:16px;padding:24px 16px}
 .sethead,.setrow{grid-template-columns:56px minmax(0,1fr) minmax(0,1fr) 40px 30px;gap:6px}
 .sethead span{text-align:center}.sethead span:first-child{text-align:left}
@@ -1142,6 +1147,13 @@ function planForm(p){
 }
 function restChips(){return`<div class="rest"><span class="meta">Pauza:</span>${[60,90,120,180].map(v=>`<button type="button" class="chip${S.restSec===v?" on":""}" data-act="rest" data-v="${v}">${v} s</button>`).join("")}<button type="button" class="btn sm" data-act="timer">Spustit pauzu</button></div>`}
 function confirmWo(t){if(t.classList.contains("armed"))return true;t.classList.add("armed");const o=t.innerHTML;t.textContent="Už máš rozjetý trénink. Klepni znovu a začni nový";setTimeout(()=>{if(t.isConnected){t.classList.remove("armed");t.innerHTML=o}},3500);return false}
+function woEndSheet(){const w=S.wo;if(!w)return"";const n=(w.ids||[]).length,dn=Object.keys(w.done).length,nl=(w.logs||[]).length;
+  return`<div class="top"><h2>Ukončit trénink?</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+   <p class="meta" style="margin-top:0">Hotovo ${dn}${n?` z ${n}`:""} cviků · čas ${clock(Date.now()-(w.start||Date.now()))}</p>
+   <div class="woend"><button class="btn red" data-act="wofinish">✓ Dokončit trénink</button>
+   <button class="btn" data-act="close">Pokračovat v cvičení</button>
+   <button class="btn danger" data-act="wocancel">🗑 Zrušit trénink${nl?` a smazat ${nl} ${nl===1?"zápis":nl<5?"zápisy":"zápisů"}`:""}</button></div>
+   <p class="meta">Dokončit: co jsi zapsal, zůstane uložené. Zrušit: trénink se zahodí${nl?" včetně zápisů z něj":""}.</p>`}
 function woPool(){const g=gym();return[...(g?machinesOf(g.id):[]),...myExercises()]}
 function workoutView(){
   const w=S.wo,free=!w.planId,t0=free?null:S.trainings.find(x=>x.id===w.planId),g0=gym();
@@ -1150,6 +1162,7 @@ function workoutView(){
   const ids=w.ids||(w.ids=free||!g0?[]:trItems(eff(t0),g0.id));
   const n=ids.length,cur=Math.min(w.idx,n);
   const top=`<div class="wotop"><button class="btn sm ghost" data-act="womin" aria-label="Schovat trénink">⌄</button><div class="woclock" id="woClock">${clock(Date.now()-(w.start||Date.now()))}</div><span class="meta">${n?`${Math.min(cur+1,n)}/${n}`:""}</span></div>
+   <div id="woRest" class="worest" hidden><span>Pauza</span><b>1:30</b><button data-act="tplus">+30 s</button><button data-act="tstop">Stop</button></div>
    <h1 class="woname">${esc(woName())}</h1>${n?`<div class="dots">${ids.map((id,i)=>`<button class="${w.done[id]?"done":i===w.idx?"cur":""}" data-act="wojump" data-i="${i}" aria-label="Cvik ${i+1}"></button>`).join("")}</div>`:""}`;
   const bar=`<div class="wobar"><button data-act="wocvik"><span>☰</span>Cvik</button><button data-act="wopause"><span>⏱</span>Pauza</button><button class="red" data-act="wodone"><span>✓</span>Dokončit</button></div>`;
   if(!n)return`${top}<div class="empty dashed"><h2>Zatím žádné cviky</h2><p class="lead">Přidej první cvik a začni.</p><button class="btn red" data-act="wocvik">+ Přidat cvik</button></div>${bar}`;
@@ -1181,10 +1194,12 @@ let actx=null;
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),gn=actx.createGain();o.frequency.value=880;gn.gain.value=.2;o.connect(gn);gn.connect(actx.destination);o.start();o.stop(actx.currentTime+.6)}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
 function startTimer(sec){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}S.timer={end:Date.now()+sec*1000,done:false};saveWo();tick()}
 function tick(){
-  const el=$("#timer");if(!S.timer){el.hidden=true;return}
+  /* jeden odpočet: v tréninku se ukazuje pod hodinami, jinde jako plovoucí okénko */
+  const inWo=S.view==="workout"&&$("#woRest"),el=inWo?$("#woRest"):$("#timer"),other=inWo?$("#timer"):$("#woRest");if(other)other.hidden=true;
+  if(!S.timer){el.hidden=true;return}
   const left=Math.ceil((S.timer.end-Date.now())/1000);el.hidden=false;
   if(left<=0&&!S.timer.done){S.timer.done=true;beep();setTimeout(()=>{if(S.timer&&S.timer.done){S.timer=null;tick()}},6000)}
-  el.className="timer"+(left<=0?" done":"");
+  el.className=(inWo?"worest":"timer")+(left<=0?" done":"");
   el.querySelector("b").textContent=left>0?`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`:"Jdi na to!";
   clearTimeout(tick.t);if(S.timer&&!S.timer.done)tick.t=setTimeout(tick,250);
 }
@@ -1550,7 +1565,7 @@ addEventListener("pagehide",flush);
 function setHtml(el,h){if(el._h===h&&el.innerHTML)return;el.innerHTML=h;el._h=h}
 function render(){
   const app=$("#app");saveWo();
-  if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v+":"+S.trOk+":"+!!gym():"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app._h="";app.dataset.wk=key}}
+  if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v+":"+S.trOk+":"+!!gym():"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app._h="";app.dataset.wk=key}setTimeout(tick,0)}
   else{app.dataset.wk="";setHtml(app,S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="train"?trainsView():S.view==="me"?meView():S.view==="gym"?gymView():S.view==="settings"?settingsView():home())}
   if(S.view==="comm"&&S.cmOk)try{localStorage.setItem(SEENK,new Date().toISOString())}catch(e){}
   const nb=S.view==="comm"?0:unread();
@@ -1575,6 +1590,7 @@ function render(){
   if(sh.type==="member")inner=memberSheet(sh.id);
   if(sh.type==="checkin")inner=checkinSheet();
   if(sh.type==="gymsel")inner=gymSelForm(false);
+  if(sh.type==="woend")inner=woEndSheet();
   if(sh.type==="wocvik")inner=woCvikSheet();
   if(sh.type==="hist"){const m=S.machines.find(x=>x.id===sh.id);if(!m){S.sheet=null;box.innerHTML="";return}const g=gym();inner=`<div class="top"><h2>Historie: ${esc(m.name)}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${progressHtml(m,(g&&g.unit)||"kg")}<h3 style="margin:16px 0 8px">Moje zápisy</h3>${histHtml(m)}`}
   if(sh.type==="rxwho")inner=rxWhoSheet(sh.id);
@@ -1612,7 +1628,11 @@ document.addEventListener("click",async e=>{
   if(a==="wocvik"){openSheet("wocvik",null);return}
   if(a==="wohist"){openSheet("hist",id);return}
   if(a==="woadd"&&S.wo){const w=S.wo;w.ids=w.ids||[];if(!w.ids.includes(id))w.ids.push(id);w.idx=w.ids.indexOf(id);w.v++;closeSheet();scrollTo(0,0);return}
-  if(a==="wodone"&&S.wo){if(!t.classList.contains("armed")&&Object.keys(S.wo.done).length<(S.wo.ids||[]).length&&(S.wo.ids||[]).length){t.classList.add("armed");t.lastChild.textContent="Opravdu?";setTimeout(()=>{if(t.isConnected){t.classList.remove("armed");t.lastChild.textContent="Dokončit"}},3000);return}S.wo.idx=(S.wo.ids||[]).length;S.wo.v++;S.timer=null;tick();render();scrollTo(0,0);return}
+  if(a==="wodone"&&S.wo){openSheet("woend",null);return}
+  if(a==="wofinish"&&S.wo){S.wo.idx=(S.wo.ids||[]).length;S.wo.v++;S.timer=null;S.view="workout";closeSheet();tick();scrollTo(0,0);return}
+  if(a==="wocancel"&&S.wo){if(!t.classList.contains("armed")){t.classList.add("armed");t.textContent="Opravdu zrušit? Klepni znovu";return}
+    const ids=S.wo.logs||[];for(const lid of ids){try{await db.doc("logs/"+S.me+"/entries/"+lid).delete()}catch(e){}}S.myLogs=S.myLogs.filter(l=>!ids.includes(l.id));if(ids.length)rebuildPrs().catch(()=>{});
+    S.wo=null;S.timer=null;tick();S.view="train";closeSheet();scrollTo(0,0);toast("Trénink zrušený");return}
   if(a==="setok"){const r=t.closest(".setrow"),on=!r.classList.contains("ok");r.classList.toggle("ok",on);if(on){const sr=r.querySelector(".sr");if(sr&&sr.value===""&&sr.placeholder)sr.value=sr.placeholder;startTimer(S.restSec)}const f=t.closest("#logForm");if(f){f.dataset.dirty=1;draftLater()}return}
   if(a==="goal"){setPrefs(p=>{p.goal=+t.dataset.v});return}
   if(a==="calm"){S.calOff=Math.min(0,(S.calOff||0)+(+t.dataset.v));render();return}
@@ -1860,6 +1880,7 @@ document.addEventListener("submit",async e=>{
       const i=S.myLogs.findIndex(l=>l.id===id);if(i<0)S.myLogs.push({...entry,id});else S.myLogs[i]={...entry,id};
       await rebuildPrs();
       if(pr&&cur&&e1(cur)>0)autoPrPost(m,entry,b);
+      if(S.wo&&!eid){S.wo.logs=[...(S.wo.logs||[]),id]}
       if(S.view==="workout"&&S.wo){S.wo.done[mid]=true;if(pr)S.wo.prs++;S.wo.idx++;S.wo.v++;render();scrollTo(0,0);startTimer(S.restSec)}
       else if(S.view==="gym"&&S.tab==="train"){closeSheet();startTimer(S.restSec)}
       else openSheet("machine",mid);
