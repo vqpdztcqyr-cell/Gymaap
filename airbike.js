@@ -71,14 +71,14 @@ function abView(){
   const A=S.ab=S.ab||{tab:"lb"};if(!A.data&&!A.loading&&!A.err)setTimeout(()=>abLoad(),0);
   const head=`<div class="abhead"><button class="lnk" data-act="abback">← ${esc((gym()||{}).name||"Zpět")}</button>${S.admin?`<button class="lnk" data-act="abadmin">⚙︎ Správa ligy</button>`:""}</div>
    <div class="abtitle"><b>PEDÁLOVÉ PEKLO</b><span>AIRBIKE LEAGUE</span><em>„ŽÁDNÉ VÝMLUVY. JEN WATTY.“</em></div>
-   <div class="abtabs">${[["lb","Žebříček"],["rounds","Kola"],["riders","Závodníci"],["rec",S.admin?"Rekordy":"Moje rekordy"]].map(([k,v])=>`<button class="${A.tab===k?"on":""}" data-act="abtab" data-t="${k}">${v}</button>`).join("")}</div>`;
+   <div class="abtabs">${[["lb","Žebříček"],["rounds","Kola"],["riders","Závodníci"],["rec",S.admin?"Rekordy":"Moje rek."],["hist","Historie"]].map(([k,v])=>`<button class="${A.tab===k?"on":""}" data-act="abtab" data-t="${k}">${v}</button>`).join("")}</div>`;
   let body="";
   if(A.err)body=`<div class="abbox">Liga ještě není zapnutá v databázi. Je potřeba jednou spustit soubor <b>20-airbike-liga.sql</b> v Supabase.<br><small>${esc(A.err)}</small></div>`;
   else if(!A.data)body=`<div class="abbox">Načítám…</div>`;
   else{const C=abCompute(A.data);
     if(A.round&&C.out[A.round])body=abRoundView(C,A.round);
     else if(A.rider&&C.riders[A.rider]&&abCanSee(A.rider))body=abRiderView(C,A.rider);
-    else body=A.tab==="rounds"?abRoundsView(C):A.tab==="riders"?abRidersView(C):A.tab==="rec"?(S.admin?abRecView(C):abMyRec(C)):abLbView(C)}
+    else body=A.tab==="rounds"?abRoundsView(C):A.tab==="riders"?abRidersView(C):A.tab==="rec"?(S.admin?abRecView(C):abMyRec(C)):A.tab==="hist"?abHistView(C):abLbView(C)}
   return`<div class="ab">${head}${body}</div>`;
 }
 const abChg=c=>c==null?`<span class="abchg">•</span>`:c>0?`<span class="abchg up">▲${c}</span>`:c<0?`<span class="abchg dn">▼${-c}</span>`:`<span class="abchg">=</span>`;
@@ -127,6 +127,13 @@ function abChart(C,rid,d){
    <polyline points="${pts.map((p,i)=>X(i).toFixed(1)+","+Y(p.t).toFixed(1)).join(" ")}" class="abln"/>
    ${pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.t).toFixed(1)}" r="3.5" class="abdt"/><text x="${X(i).toFixed(1)}" y="${(Y(p.t)-7).toFixed(1)}" text-anchor="middle" class="abcv">${abT(p.t)}</text><text x="${X(i).toFixed(1)}" y="${H-3}" text-anchor="middle" class="abcl">${esc(dcz(p.date))}</text>`).join("")}</svg>`;
 }
+/* jednoduchá evidence: všechny časy podle data (admin všech, ostatní jen svoje) */
+function abHistView(C){const f=S.ab.hf2||"vše",m=abMine();
+  if(!S.admin&&!m)return`<div class="abbox">${S.me?"Tvůj účet zatím není propojený se závodníkem ligy. Napiš adminovi.":"Přihlas se a uvidíš svoje časy."}</div>`;
+  const rows=[];for(const rd of C.rounds)for(const d of AB_DISC)for(const x of C.out[rd.id].disc[d])if(S.admin||x.res.rider_id===m.id)if(f==="vše"||f===d)rows.push({date:rd.date,d,x,rd});
+  rows.sort((a,b)=>String(b.date).localeCompare(a.date)||Number(a.d)-Number(b.d)||Number(a.x.res.time_s)-Number(b.x.res.time_s));
+  return`<div class="abchips">${["vše",...AB_DISC].map(k=>`<button class="${f===k?"on":""}" data-act="abhf2" data-t="${k}">${k==="vše"?"Vše":k+" m"}</button>`).join("")}</div>
+   ${rows.length?`<table class="abhist"><thead><tr><th>Datum</th><th>Závodník</th><th>Trať</th><th>Čas</th></tr></thead><tbody>${rows.map((r,i)=>`<tr${i&&rows[i-1].date!==r.date?' class="nd"':""}><td>${esc(dcz(r.date))}${r.date.slice(0,4)!==String(new Date().getFullYear())?" "+r.date.slice(0,4):""}</td><td>${esc(abName(r.x.res.rider_id))}${r.x.pr?" 🔥":""}</td><td>${r.d} m</td><td><b>${abT(r.x.res.time_s)}</b></td></tr>`).join("")}</tbody></table><p class="abnote">${rows.length} ${rows.length===1?"záznam":rows.length<5?"záznamy":"záznamů"} · 🔥 osobní rekord</p>`:`<div class="abbox">Zatím žádné časy.</div>`}`}
 let A_noBack=false;
 function abMyRec(C){const m=abMine();
   if(!S.me)return`<div class="abbox">Přihlas se a uvidíš svoje rekordy.</div>`;
@@ -234,6 +241,7 @@ async function abAct(a,t){
   if(a==="abtab"){A.tab=t.dataset.t;A.round=null;A.rider=null;render();scrollTo(0,0);return}
   if(a==="abround"){A.round=id;A.rider=null;render();scrollTo(0,0);return}
   if(a==="abrider"){if(!abCanSee(id)){toast("Rekordy a historii vidí jen ten závodník (a admin)");return}A.rider=id;A.round=null;render();scrollTo(0,0);return}
+  if(a==="abhf2"){A.hf2=t.dataset.t;render();return}
   if(a==="abhf"){A.hf=t.dataset.t;render();return}
   if(a==="abclose"){A.round=null;A.rider=null;render();return}
   if(a==="abimg"){abImage(t.dataset.k,id);return}
