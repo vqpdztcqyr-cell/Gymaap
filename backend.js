@@ -91,7 +91,7 @@
       async get() { const docs = await fetchKey(k); const f = docs.find(d => d[0] === id); return { id, exists: !!f, data: () => f && f[1] }; },
       async set(data) {
         if (k === 'prs') { // z "rekordů" se ukládá jen přepínač Skrýt mě
-          const { error } = await sb.from('profiles').upsert({ id: me, hidden: !!data.hidden, updated_at: new Date().toISOString() }); if (error) throw error;
+          const { error } = await sb.from('profiles').upsert({ id: me, hidden: !!data.hidden, updated_at: new Date().toISOString() }); if (error) throw error; refresh('profiles');
           refresh('prs'); return;
         }
         const row = { id, ...toRow(k, data) };
