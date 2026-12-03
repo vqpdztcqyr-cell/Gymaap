@@ -11,6 +11,8 @@ function abParseTime(str){str=String(str||"").trim().replace(",",".");if(!str)re
   const m=str.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);if(m){const v=+m[1]*60+ +m[2];return +m[2]<60&&v>0?v:null}
   const v=Number(str);return v>0?v:null}
 const abPl=(n,a,b,c)=>`${n} ${n===1?a:n>1&&n<5?b:c}`;
+const abTprev=v=>{const n=Number(v);if(!(n>0))return"Napiš jen číslo, třeba 62,4.";const m=Math.floor(n/60),r=Math.round((n-m*60)*10)/10;return`= ${m?m+" min ":""}${String(r).replace(".",",")} s`};
+document.addEventListener("input",e=>{if(e.target.id==="ab_time"){const el=document.getElementById("ab_tprev"),v=abParseTime(e.target.value);if(el)el.textContent=v?abTprev(v):"Napiš jen číslo, třeba 62,4."}});
 const abNum=v=>{v=String(v==null?"":v).trim().replace(",",".");if(v==="")return null;const n=Number(v);return isFinite(n)&&n>=0?n:null};
 const abF=(v,d)=>v==null||v===""?"–":String(Math.round(Number(v)*(d?10:1))/(d?10:1)).replace(".",",");
 
@@ -165,7 +167,7 @@ function abSheet(sh){
      <form id="abResForm" data-round="${esc(rid)}" data-id="${esc(ex?ex.id:"")}">
       <fieldset><legend>Disciplína</legend><div class="chips">${AB_DISC.map(d=>`<label class="chip"><input type="radio" name="ab_disc" value="${d}"${d===disc?" checked":""}${ex?" disabled":""}>${d} m</label>`).join("")}</div></fieldset>
       <label class="f">Závodník<select id="ab_rider" required${ex?" disabled":""}><option value="">Vyber…</option>${riders.map(r=>`<option value="${esc(r.id)}"${ex&&ex.rider_id===r.id?" selected":""}>${esc(r.name)}${!ex&&done.has(r.id)?" ✓ už zapsaný":""}</option>`).join("")}</select></label>
-      <label class="f">Čas v sekundách, za který ujel ${disc} m <small>např. 62,4</small><input type="text" id="ab_time" inputmode="decimal" required placeholder="62,4" value="${esc(ex?String(Number(ex.time_s)).replace(".",","):"")}"></label>
+      <label class="f">Čas na ${disc} m v sekundách<input type="text" id="ab_time" inputmode="decimal" required placeholder="${disc==="500"?"62,4":"135,8"}" value="${esc(ex?String(Number(ex.time_s)).replace(".",","):"")}"><small id="ab_tprev" class="meta">${ex?abTprev(ex.time_s):`Napiš jen číslo, třeba ${disc==="500"?"62,4":"135,8"}.`}</small></label>
       <div class="actions">${ex?`<button type="button" class="btn danger" data-act="abdelres" data-id="${esc(ex.id)}">Smazat</button>`:"<span></span>"}<button class="btn red" type="submit">${ex?"Uložit opravu":"Uložit a další"}</button></div></form>`}
   if(sh.type==="abadmin"){const pr=Object.keys(S.profiles).filter(id=>prof(id).nick);
     return top("Správa ligy")+`<h3 style="margin:0 0 8px">Závodníci</h3>
