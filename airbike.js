@@ -5,7 +5,7 @@
 
 const AB_DISC=["500","1000"];
 const abIsJudo=g=>!!g&&/judo/i.test(g.name||"");
-const abT=s=>{if(s==null||s==="")return"–";const v=Math.round(Number(s)*10)/10,m=Math.floor(v/60),r=v-m*60;return`${m}:${(r<10?"0":"")+r.toFixed(1).replace(".",",")}`};
+const abT=s=>{if(s==null||s==="")return"–";return(Math.round(Number(s)*10)/10).toFixed(1).replace(".",",")+" s"};
 const abSec=v=>{if(v==null||v==="")return"–";const n=Math.round(Number(v)*10)/10;return(n>0?"":"")+String(n).replace(".",",")+" s"};
 function abParseTime(str){str=String(str||"").trim().replace(",",".");if(!str)return null;
   const m=str.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);if(m){const v=+m[1]*60+ +m[2];return +m[2]<60&&v>0?v:null}
@@ -165,7 +165,7 @@ function abSheet(sh){
      <form id="abResForm" data-round="${esc(rid)}" data-id="${esc(ex?ex.id:"")}">
       <fieldset><legend>Disciplína</legend><div class="chips">${AB_DISC.map(d=>`<label class="chip"><input type="radio" name="ab_disc" value="${d}"${d===disc?" checked":""}${ex?" disabled":""}>${d} m</label>`).join("")}</div></fieldset>
       <label class="f">Závodník<select id="ab_rider" required${ex?" disabled":""}><option value="">Vyber…</option>${riders.map(r=>`<option value="${esc(r.id)}"${ex&&ex.rider_id===r.id?" selected":""}>${esc(r.name)}${!ex&&done.has(r.id)?" ✓ už zapsaný":""}</option>`).join("")}</select></label>
-      <label class="f">Čas, za který ujel ${disc} m <small>minuty:sekundy, např. 1:02,4</small><input type="text" id="ab_time" inputmode="decimal" required placeholder="1:02,4" value="${esc(ex?abT(ex.time_s):"")}"></label>
+      <label class="f">Čas v sekundách, za který ujel ${disc} m <small>např. 62,4</small><input type="text" id="ab_time" inputmode="decimal" required placeholder="62,4" value="${esc(ex?String(Number(ex.time_s)).replace(".",","):"")}"></label>
       <div class="actions">${ex?`<button type="button" class="btn danger" data-act="abdelres" data-id="${esc(ex.id)}">Smazat</button>`:"<span></span>"}<button class="btn red" type="submit">${ex?"Uložit opravu":"Uložit a další"}</button></div></form>`}
   if(sh.type==="abadmin"){const pr=Object.keys(S.profiles).filter(id=>prof(id).nick);
     return top("Správa ligy")+`<h3 style="margin:0 0 8px">Závodníci</h3>
@@ -192,7 +192,7 @@ async function abSubmit(f,btn){
       await abLoad(true);closeSheet();S.ab.round=r.id;S.ab.tab="rounds";render();toast(f.dataset.id?"Kolo uloženo":"Kolo vytvořeno");return}
     if(f.id==="abResForm"){const exId=f.dataset.id,ex=exId&&D.results.find(x=>x.id===exId),rid=f.dataset.round;
       const disc=ex?ex.disc:(f.querySelector("input[name=ab_disc]:checked")||{}).value,rider=ex?ex.rider_id:$("#ab_rider").value,t=abParseTime($("#ab_time").value);
-      if(!rider){done();toast("Vyber závodníka");return}if(!t){done();toast("Čas zadej jako 1:02,4 nebo 62,4");return}
+      if(!rider){done();toast("Vyber závodníka");return}if(!t){done();toast("Čas zadej v sekundách, např. 62,4");return}
       const dup=!ex&&D.results.find(x=>x.round_id===rid&&x.rider_id===rider&&x.disc===disc);
       if(dup&&!confirmAb(f,dup)){done();toast(`${abName(rider)} už má v tomhle kole ${disc} m (${abT(dup.time_s)}). Klepni znovu na Uložit, jestli ho chceš přepsat.`);return}
       const row={round_id:rid,rider_id:rider,disc,time_s:t};
