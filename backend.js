@@ -103,6 +103,8 @@
         if (error && k === 'profiles' && 'prefs' in row && /prefs/.test(error.message || '')) { delete row.prefs; if (Object.keys(row).length > 1) ({ error } = await sb.from(k).upsert(row)); else error = null; }
         if (error) throw error;
         refresh(k); if (k === 'logs' || k === 'profiles') refresh('prs');
+        // změna vybraných posiloven: znovu načíst komunitu (databáze ukazuje jen lidi z mých posiloven)
+        if (k === 'profiles' && 'prefs' in row) ['posts', 'comments', 'checkins', 'reactions'].forEach(x => refresh(x));
       },
       async update(data) { return this.set(data); },
       async delete() { const { error } = await sb.from(k).delete().eq('id', id); if (error) throw error; refresh(k); if (k === 'logs') refresh('prs'); },

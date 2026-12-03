@@ -1218,7 +1218,10 @@ function myGymIds(){if(!S.me)return null;const p=prefs(),r=new Set(S.gyms.map(g=
 const selGyms=()=>{const s=myGymIds();return s?S.gyms.filter(g=>s.has(g.id)).sort((a,b)=>String(a.name).localeCompare(b.name,"cs")):[]};
 /* komunita jen v rámci mých posiloven */
 const myGymSet=()=>new Set(S.me?prefs().gyms:[]);
-function shares(uid){if(!uid)return false;if(uid===S.me)return true;const mg=myGymSet(),pp=prof(uid).prefs,og=pp&&Array.isArray(pp.gyms)?pp.gyms:[];return og.some(x=>mg.has(x))}
+function shares(uid){if(!uid)return false;if(uid===S.me)return true;const mg=myGymSet(),pp=prof(uid).prefs,og=pp&&Array.isArray(pp.gyms)?pp.gyms:[];
+  if(og.length)return og.some(x=>mg.has(x));
+  /* kdo si posilovny ještě nevybral: podle toho, kde cvičí (rekordy na strojích mých posiloven) */
+  const pr=S.prs.find(x=>x.id===uid);return!!pr&&Object.keys(pr.best||{}).some(k=>{const m=S.machines.find(x=>x.id===k.split("|")[0]);return m&&m.gymId&&mg.has(m.gymId)})}
 const postVis=p=>p.userId===S.me||p.toUser===S.me||(!p.toUser&&(shares(p.userId)||(p.gymId&&myGymSet().has(p.gymId))));
 const chkVis=c=>c.userId===S.me||(c.gymId?myGymSet().has(c.gymId):shares(c.userId));
 function myExIds(){if(!S.me)return null;const p=prefs(),xs=exercises(),ids=new Set([...S.myLogs.map(l=>l.machineId),...xs.filter(m=>m.createdBy===S.me).map(m=>m.id),...S.trainings.filter(t=>t.userId===S.me).map(eff).flatMap(t=>t.machineIds||[]),...p.ex]);
