@@ -923,7 +923,7 @@ function titlesHtml(){
   const row=([i,t,ids,d,why])=>`<div class="ttl"><span class="ti">${i}</span><span><b>${esc(t)}</b><small class="meta">${esc(ids.map(who).join(", "))} · ${esc(d)}</small>${why?`<small class="meta ttw">${esc(why)}</small>`:""}</span><span class="tav">${ids.slice(0,3).map(id=>avatar(id)).join("")}</span></div>`;
   const cw=monday(todayStr()),lw=shift(cw,-7);
   const wt=S.st&&S.st.wt&&gid?S.st.wt.filter(r=>r.gym_id===gid&&prof(r.user_id).nick).map(r=>({...r,week:String(r.week).slice(0,10)})):null;
-  if(wt){const N=titlesCalc(wt.filter(r=>r.week===cw),wt,cw,true,gid);
+  if(wt){const N=titlesCalc(wt.filter(r=>r.week===cw),wt,cw,new Date().getDay()!==0,gid) /* v neděli i tituly, které jdou spočítat až na konci týdne */;
     const row=t=>`<div class="ttl"><span class="ti">${t.ic}</span><span><b>${esc(t.name)}</b><small class="meta">${esc(t.ids.map(who).join(", "))}</small><small class="meta ttw">${esc(t.why)}</small></span><span class="tav">${t.ids.slice(0,3).map(id=>avatar(id)).join("")}</span></div>`;
     const grp=L=>T_CATS.map(([k,l])=>{const xs=L.filter(t=>t.cat===k);return xs.length?`<h5 class="ttc">${l}</h5><div class="titles">${xs.map(row).join("")}</div>`:""}).join("");
     if(!N.length)return"";
