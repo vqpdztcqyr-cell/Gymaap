@@ -188,6 +188,8 @@ Deno.serve(async (req) => {
       msg = { title: `💬 ${n} komentuje`, body: cut(r.text, 140), url: APP + "#p-" + r.post_id, tag: "c-" + r.post_id };
     } else if (table === "checkins") {
       author = r.user_id;
+      const [hp] = await db(`profiles?id=eq.${r.user_id}&select=hidden`);
+      if (hp && hp.hidden) return new Response("skip"); // Skrýt mě = neviditelný pro komunitu
       const n = await nick(r.user_id);
       let gym = "";
       if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }

@@ -965,7 +965,7 @@ function memberSheet(id){const p=prof(id),pr=S.prs.find(x=>x.id===id)||{},n=[...
    <div class="mhead">${avatar(id,true)}<div>${p.bio?`<p style="margin:0 0 4px">${esc(p.bio)}</p>`:""}<small class="meta">${n}× v gymu tento týden${streakOf(pr.days)?` · ${streakOf(pr.days)} týdnů v řadě`:""}</small></div></div>
    <h3 class="emh">Odznaky</h3>${badgeHtml(badgesOf(id))}
    <h3 class="emh">Big 3</h3>${big3Card(id)}
-   ${id!==S.me&&S.me&&!S.banned?`<div class="actions"><button class="btn" data-act="duelwith" data-id="${esc(id)}">⚔️ Duel</button>${prof(id).hidden?"":`<button class="btn red" data-act="invite" data-id="${esc(id)}">Pozvat na trénink</button>`}</div>`:""}`}
+   ${id!==S.me&&S.me&&!S.banned&&!ghost(id)?`<div class="actions"><button class="btn" data-act="duelwith" data-id="${esc(id)}">⚔️ Duel</button>${prof(id).hidden?"":`<button class="btn red" data-act="invite" data-id="${esc(id)}">Pozvat na trénink</button>`}</div>`:""}`}
 function big3Board(){
   const ids=new Set([...(S.st?S.st.big3.map(x=>x.user_id):[]),...(S.myLogs.some(l=>BIG3.some(([id])=>id===l.machineId))?[S.me]:[])]);
   const rows=[...ids].filter(id=>(prof(id).nick&&shares(id))||id===S.me).map(id=>({id,b:big3Of(id)})).filter(x=>x.b.total>0).sort((a,b)=>b.b.total-a.b.total);
@@ -1125,7 +1125,7 @@ function leaderView(g,ms){
      return fold("b-"+c,esc(c),`<div class="lbls">${rs.map(line).join("")}</div>`,false,`${rs.length} ${rs.length===1?"rekord":rs.length<5?"rekordy":"rekordů"}${mine?` · tvoje ${mine}× 🥇`:""}`)}).join("")}
    <div style="margin-top:18px">${toggle}</div>`;
 }
-function hideToggle(){const mine=S.prs.find(p=>p.id===S.me);return S.me&&db?`<label class="check" style="margin-bottom:16px"><input type="checkbox" id="hideMe"${mine&&mine.hidden?" checked":""}>Skrýt mě v žebříčku <small class="meta">(ostatní neuvidí tvoje rekordy ani aktivitu a nemůžou tě pozvat na trénink)</small></label>`:""}
+function hideToggle(){const mine=S.prs.find(p=>p.id===S.me);return S.me&&db?`<label class="check" style="margin-bottom:16px"><input type="checkbox" id="hideMe"${mine&&mine.hidden?" checked":""}>Skrýt mě v žebříčku <small class="meta">(v komunitě budeš neviditelný: nejsi v Členech ani v Teď v gymu, nikdo tě nepozve ani nevyzve, nevidí tvoje rekordy)</small></label>`:""}
 function activityHtml(){
   const act=S.prs.filter(visible).map(p=>({uid:p.id,...activity(p)})).filter(a=>a.total).sort((a,b)=>b.week-a.week||b.streak-a.streak);
   return act.length?`<section class="sec"><h2 style="margin-bottom:2px">Aktivita tento týden</h2><p class="meta" style="margin:0 0 6px">Všechny posilovny dohromady.</p><div class="lb">${act.slice(0,10).map((a,i)=>`<div class="r${i===0&&a.week?" first":""}${a.uid===S.me?" me":""}"><span class="n">${i+1}</span><span class="who">${person(a.uid)}</span><span class="v">${a.week} ${a.week===1?"trénink":a.week>=2&&a.week<=4?"tréninky":"tréninků"} <small>${a.streak} ${a.streak===1?"týden":a.streak>=2&&a.streak<=4?"týdny":"týdnů"} v řadě</small></span></div>`).join("")}</div>${hideToggle()}</section>`:"";
@@ -1442,7 +1442,9 @@ function postVis(p){if(p.toUser)return p.userId===S.me||p.toUser===S.me;const cg
   return shares(p.userId)}
 /* pro odznak nepřečtených: příspěvky ze všech mých zdí */
 const postVisAny=p=>p.toUser?p.toUser===S.me:(p.gymId?myGymSet().has(p.gymId):false);
-const chkVis=c=>c.gymId?c.gymId===curCg():(c.userId===S.me||shares(c.userId));
+/* Skrýt mě = neviditelný pro komunitu (kromě sebe) */
+const ghost=id=>id!==S.me&&!!prof(id).hidden;
+const chkVis=c=>ghost(c.userId)?false:c.gymId?c.gymId===curCg():(c.userId===S.me||shares(c.userId));
 function myExIds(){if(!S.me)return null;const p=prefs(),xs=exercises(),ids=new Set([...S.myLogs.map(l=>l.machineId),...xs.filter(m=>m.createdBy===S.me).map(m=>m.id),...S.trainings.filter(t=>t.userId===S.me).map(eff).flatMap(t=>t.machineIds||[]),...p.ex]);
   p.hideEx.forEach(id=>ids.delete(id));const r=new Set(xs.map(m=>m.id).filter(id=>ids.has(id)));return r.size?r:null}
 const isMyEx=m=>{const s=myExIds();return!s||s.has(m.id)};
@@ -1516,7 +1518,7 @@ function commView(){
   if(S.cmOk===false)return head+`<div class="note">Komunita ještě není zapnutá v databázi. Je potřeba jednou spustit soubor 5-komunita.sql v Supabase.</div>`;
   if(S.ctab==="big3")return head+big3Board();
   if(S.ctab==="members"){
-    const ids=Object.keys(S.profiles).filter(id=>prof(id).nick&&shares(id)).sort((a,b)=>(b===S.me)-(a===S.me)||who(a).localeCompare(who(b),"cs"));
+    const ids=Object.keys(S.profiles).filter(id=>prof(id).nick&&!ghost(id)&&shares(id)).sort((a,b)=>(b===S.me)-(a===S.me)||who(a).localeCompare(who(b),"cs"));
     return head+`<p class="meta" style="margin-top:0">${ids.length} ${ids.length===1?"člen":ids.length<5?"členové":"členů"} ${cg?" z "+esc((S.gyms.find(x=>x.id===cg)||{}).name||""):""}</p><div class="members">${ids.map(id=>{const pr=S.prs.find(x=>x.id===id),wk0=wk(todayStr()),n=pr?[...new Set(pr.days||[])].filter(d=>wk(d)===wk0).length:0;
       const bs=badgesOf(id).slice(0,4).map(b=>b[0]).join("");
       return`<div class="mem"><button class="memb" data-act="member" data-id="${esc(id)}">${avatar(id)}<span><b>${esc(who(id))}${id===S.me?" (ty)":""} <small>${bs}</small></b><small class="meta">${esc(prof(id).bio||"")}${n?`${prof(id).bio?" · ":""}${n}× tento týden`:""}</small></span></button>${id!==S.me&&S.me&&!prof(id).hidden?`<button class="btn sm" data-act="invite" data-id="${esc(id)}">Pozvat</button>`:""}</div>`}).join("")}</div>`;
@@ -1565,7 +1567,7 @@ function postForm(k){
    ${k==="pr"?(recs.length?`<fieldset><legend>Který rekord</legend><div class="wzlist">${recs.slice(0,30).map((r,i)=>`<label class="wzi prpick"><input type="radio" name="po_pr" value="${esc(r.key)}"${i===0?" checked":""}><span>${esc(r.m.name)}${r.grip?` <small class="meta">${esc(r.grip)}</small>`:""}</span><b class="prv">${esc(fmt(r.w))}×${esc(r.r)}</b></label>`).join("")}</div></fieldset>`:`<p class="note">Zatím nemáš žádný zapsaný výkon.</p>`):""}
    ${k==="photo"||k==="meme"?file("po_f1",k==="meme"?"Obrázek":"Fotka",true):""}
    ${k==="poll"?`<label class="f">Otázka<input type="text" id="po_q" maxlength="140" required placeholder="např. Kdo vyhraje bench battle?"></label><fieldset><legend>Možnosti</legend>${[1,2,3,4,5,6].map(i=>`<input type="text" class="po_o" maxlength="60" placeholder="Možnost ${i}${i>2?" (nepovinné)":""}"${i<=2?" required":""} style="margin-bottom:6px">`).join("")}</fieldset>`:""}
-   ${k==="duel"?`<label class="f">Koho vyzýváš<select id="po_opp" required>${Object.keys(S.profiles).filter(id=>id!==S.me&&prof(id).nick).map(id=>`<option value="${esc(id)}"${id===S.duelWith?" selected":""}>${esc(who(id))}</option>`).join("")}</select></label>
+   ${k==="duel"?`<label class="f">Koho vyzýváš<select id="po_opp" required>${Object.keys(S.profiles).filter(id=>id!==S.me&&prof(id).nick&&!ghost(id)).map(id=>`<option value="${esc(id)}"${id===S.duelWith?" selected":""}>${esc(who(id))}</option>`).join("")}</select></label>
      <label class="f">Na čem<select id="po_dm" required>${BIG3.map(([id,l])=>{const m=S.machines.find(x=>x.id===id);return m?`<option value="${id}">${esc(m.name)}</option>`:""}).join("")}<optgroup label="Další cviky">${exercises().filter(m=>!BIG3.some(([id])=>id===m.id)).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</optgroup>${S.gyms.map(gg=>{const ms=machinesOf(gg.id);return ms.length?`<optgroup label="${esc(gg.name)}">${ms.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</optgroup>`:""}).join("")}</select></label>
      <label class="f">Jak dlouho<select id="po_days"><option value="3">3 dny</option><option value="7" selected>týden</option><option value="14">14 dní</option></select></label>
      <p class="meta" style="margin:0">Vyhrává nejlepší série (odhad 1RM), kterou si během duelu zapíšete. Poražený postuje meme 😂</p>`:""}
