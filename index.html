@@ -926,14 +926,11 @@ function titlesHtml(){
     const row=t=>`<div class="ttl"><span class="ti">${t.ic}</span><span><b>${esc(t.name)}</b><small class="meta">${esc(t.ids.map(who).join(", "))}</small><small class="meta ttw">${esc(t.why)}</small></span><span class="tav">${t.ids.slice(0,3).map(id=>avatar(id)).join("")}</span></div>`;
     const grp=L=>T_CATS.map(([k,l])=>{const xs=L.filter(t=>t.cat===k);return xs.length?`<h5 class="ttc">${l}</h5><div class="titles">${xs.map(row).join("")}</div>`:""}).join("");
     if(!P.length&&!N.length)return"";
-    return fold("titles",`🏅 Tituly týdne`,`<p class="meta" style="margin:0 0 8px">Počítají se jen tréninky zapsané v ${esc(gg?gg.name:"téhle posilovně")}. Každý týden 5 titulů, z každé kategorie jeden a vždy jen pro jednoho. Když jich splní víc, losuje se. Vyhlašuje se každé pondělí. Je to jen pro srandu 😄</p>
-     <h4 class="tth">🏆 Vyhlášeno za ${esc(dcz(lw))}–${esc(dcz(shift(lw,6)))}</h4>${P.length?grp(P):`<p class="meta">Minulý týden bez titulů.</p>`}
+    return fold("titles",`🏅 Tituly týdne`,`<h4 class="tth">🏆 Vyhlášeno za ${esc(dcz(lw))}–${esc(dcz(shift(lw,6)))}</h4>${P.length?grp(P):`<p class="meta">Minulý týden bez titulů.</p>`}
      <h4 class="tth">⏳ Tento týden zatím vede <small class="meta">do neděle ${esc(dcz(shift(cw,6)))}</small></h4>${N.length?grp(N):`<p class="meta">Zatím nikdo, buď první 💪</p>`}`,true,"")}
   const prev=calc(lw,false),now=calc(cw,true);
   if(!prev.length&&!now.length)return"";
-  const where=byGym&&gg?`Počítají se jen tréninky zapsané v ${esc(gg.name)}. `:"";
-  return fold("titles",`🏅 Tituly týdne`,`<p class="meta" style="margin:0 0 8px">${where}Každé pondělí se vyhlásí vítězové za minulý týden.</p>
-   <h4 class="tth">🏆 Vyhlášeno za ${esc(dcz(lw))}–${esc(dcz(shift(lw,6)))}</h4>${prev.length?`<div class="titles">${prev.map(row).join("")}</div>`:`<p class="meta">Minulý týden bez titulů.</p>`}
+  return fold("titles",`🏅 Tituly týdne`,`<h4 class="tth">🏆 Vyhlášeno za ${esc(dcz(lw))}–${esc(dcz(shift(lw,6)))}</h4>${prev.length?`<div class="titles">${prev.map(row).join("")}</div>`:`<p class="meta">Minulý týden bez titulů.</p>`}
    <h4 class="tth">⏳ Tento týden zatím vede <small class="meta">do neděle ${esc(dcz(shift(cw,6)))}</small></h4>${now.length?`<div class="titles live">${now.map(row).join("")}</div>`:`<p class="meta">Zatím nikdo, buď první 💪</p>`}`,true,"");
 }
 const CHK_MS=2*3600e3;
