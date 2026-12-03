@@ -278,6 +278,9 @@ main{padding-bottom:24px}
 .goers{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .post .av,.mem .av{flex:none}
 .goers .av{width:26px;height:26px;font-size:12px}
+.att{display:grid;gap:6px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.att .atl{font-size:13px;margin-right:4px}.att .gp{display:inline-flex;align-items:center;gap:5px;font-size:14px;margin-right:8px}
+.cmall{font-size:13px;margin-bottom:6px}
 .members{display:grid;gap:8px}
 .mem{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .mem>span:not(.av){flex:1;min-width:0;display:flex;flex-direction:column}
@@ -347,6 +350,14 @@ main{padding-bottom:24px}
 .emog.txt .emo{font-size:15px;font-weight:700;border-radius:999px;min-height:40px;padding:0 12px}
 .emo.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
 .rbtn.add{color:var(--mute)}
+.mnav{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px;margin-bottom:12px}.mnav>span{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}.mnav b{text-transform:capitalize}.mnav .btn{border-radius:50%;width:40px;min-height:40px;padding:0;font-size:22px}
+.mcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.mcard{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.mcard>span{font-weight:700;font-size:14px}.mcard b{font-size:24px;line-height:1.15;white-space:nowrap}.mcard small{font-size:11.5px;line-height:1.3}
+.mcard.c1>span{color:#e5534b}.mcard.c2>span{color:#1fb5c1}.mcard.c3>span{color:#e8912d}.mcard.c4>span{color:#7c6cf0}.mcard.c5>span,.mcard.c6>span{color:var(--mute)}
+.mcard small.up{color:#2da44e}.mcard small.dn{color:#e5534b}
+.radar{display:block;width:100%;max-width:340px;margin:0 auto}.radar .rg{fill:none;stroke:var(--line);stroke-width:1}.radar .rv{fill:rgba(232,145,45,.3);stroke:#e8912d;stroke-width:2}.radar .rn{fill:#e8912d;font-size:11px;font-weight:700}.radar .rl{fill:var(--mute);font-size:10.5px}
+.ratio{margin-bottom:12px}.rbar{position:relative;height:10px;border-radius:6px;background:var(--line);overflow:hidden}.rbar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);opacity:.75}.rbar em{position:absolute;left:50%;top:-2px;bottom:-2px;border-left:2px dashed var(--bg)}
+.rlab{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:4px;color:var(--mute)}.rlab b{color:var(--ink)}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .tile{border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px}
 .tile b{font-size:22px;line-height:1.1;white-space:nowrap}.tile small{color:var(--mute);font-size:12px;line-height:1.25}
@@ -555,7 +566,7 @@ const SPLITS=[
 const splitOf=c=>(SPLITS.find(x=>x.cats.includes(c))||SPLITS[3]).id;
 const splitById=id=>SPLITS.find(x=>x.id===id);
 const GRIPS=["Úzký","Široký","Střední","Neutrální","Nadhmat","Podhmat","Jednoruč"];
-const LOADS={plates:"Kotouče",stack:"Závaží na bloku",cable:"Kladka",free:"Volná váha",body:"Vlastní váha"};
+const LOADS={plates:"Kotouče",stack:"Závaží na bloku",cable:"Kladka",free:"Volná váha",body:"Vlastní váha",cardio:"Kardio (kalorie a čas)"};
 const S={open:{},trainings:[],posts:[],reacts:[],comments:[],checkins:[],st:null,cmOpen:{},ctab:"feed",plans:[],wo:null,timer:null,restSec:(()=>{try{return +localStorage.getItem("gymapp-rest")||90}catch(e){return 90}})(),chartGrip:{},profiles:{},me:null,canWrite:null,prs:[],myLogs:[],names:{},tab:"machines",gyms:[],machines:[],ready:{gyms:false,machines:false},mode:"loading",view:"home",gymId:null,cat:"Vše",sheet:null};
 let db=null,assets=null,user=null;
 const $=s=>document.querySelector(s);
@@ -698,7 +709,7 @@ function progView(){
     const svg=`<svg class="wchart" viewBox="0 -16 ${12*(bw+gap)} ${H+34}" role="img" aria-label="Tréninky za týden">${W.map((w,i)=>{const h=Math.round(w.n/mx*H);return`<rect x="${i*(bw+gap)}" y="${H-h}" width="${bw}" height="${Math.max(h,2)}" rx="5" class="${w.k===wkNow?"cur":""}"/>${w.n?`<text x="${i*(bw+gap)+bw/2}" y="${H-h-4}" text-anchor="middle">${w.n}</text>`:""}`}).join("")}<text x="0" y="${H+14}" class="ax">${W[0].lab}</text><text x="${12*(bw+gap)-gap}" y="${H+14}" text-anchor="end" class="ax">tento týden</text></svg>`;
     const c30={};for(const l of L){if(l.date<new Date(Date.now()-30*864e5).toISOString().slice(0,10))continue;const m=mOf(l.machineId),n=setsOf(l).filter(x=>x.r>0).length;for(const c of catsOf(m))c30[c]=(c30[c]||0)+n}
     const top=Object.entries(c30).sort((a,b)=>b[1]-a[1]);
-    return head+`<div class="tiles">${tiles.map(([k,v])=>`<div class="tile"><b>${esc(String(v))}</b><small>${esc(k)}</small></div>`).join("")}</div>
+    return head+monthStats(L)+`
      <section class="sec"><h2 style="margin-bottom:6px">Tréninky za posledních 12 týdnů</h2>${svg}</section>
      ${weekHtml()}
      ${top.length?`<section class="sec"><h2 style="margin-bottom:6px">Posledních 30 dní</h2><p class="meta" style="margin:0 0 6px">Série podle partií</p><div class="week">${top.map(([c,n])=>`<div class="row"><span>${esc(c)}</span><span class="bar"><i style="width:${Math.round(n/top[0][1]*100)}%"></i></span><span class="n">${n}</span></div>`).join("")}</div></section>`:""}`;
@@ -708,6 +719,51 @@ function progView(){
   return head+ds.slice(0,n).map((d,i)=>{const ls=byDay[d].sort((a,b)=>String(a.createdAt||"").localeCompare(b.createdAt||"")),ns=ls.reduce((k,l)=>k+setsOf(l).filter(x=>x.r>0).length,0),g=S.gyms.find(x=>x.id===ls[0].gymId);
     return fold("ph-"+d,`${esc(dczy(d))}${g?` <small class="meta">${esc(g.name)}</small>`:""}`,`<div class="plist">${ls.map(l=>{const m=mOf(l.machineId);return`<button class="prow" data-act="open" data-id="${esc(l.machineId)}"><span class="pn"><b>${esc(m?m.name:"Smazaný stroj")}</b><small class="meta">${l.grip?esc(l.grip):""}</small></span><span class="pv hs">${esc(entryTxt(l))}</span></button>`}).join("")}</div>`,i===0,`${ls.length} ${ls.length===1?"cvik":ls.length<5?"cviky":"cviků"} · ${ns} sérií`)}).join("")
    +(ds.length>n?`<button class="btn" style="width:100%" data-act="histmore">Zobrazit starší</button>`:"");
+}
+
+/* ---------- měsíční statistiky: objem, opakování, série, čas, partie, poměry ---------- */
+const isCardio=m=>!!m&&m.load==="cardio";
+const RADAR=[["Hrudník",["Prsa"]],["Záda",["Záda"]],["Nohy",["Nohy","Hýždě"]],["Core",["Břicho"]],["Ramena",["Ramena"]],["Ruce",["Biceps","Triceps","Předloktí"]]];
+const ANTAG=[["Triceps",["Triceps"],"Biceps",["Biceps"]],["Hrudník",["Prsa"],"Záda",["Záda"]],["Ramena",["Ramena"],"Záda",["Záda"]],["Stehna",["Nohy"],"Hýždě",["Hýždě"]]];
+function monthAgg(L,from,to){
+  const ls=L.filter(l=>l.date>=from&&l.date<=to),mOf=id=>S.machines.find(x=>x.id===id),cat={};let vol=0,reps=0,sets=0;const byDay={};
+  for(const l of ls){const m=mOf(l.machineId),ss=setsOf(l).filter(x=>x.r>0);sets+=ss.length;
+    if(!isCardio(m))for(const x of ss){vol+=(x.w||0)*x.r;reps+=x.r}
+    for(const c of catsOf(m))cat[c]=(cat[c]||0)+ss.length;
+    (byDay[l.date]=byDay[l.date]||[]).push(Date.parse(l.createdAt||"")||0)}
+  /* čas v gymu: od prvního do posledního zápisu dne + 5 min na první cvik, max 3 h */
+  const mins=Object.values(byDay).map(ts=>{const t=ts.filter(Boolean);if(t.length<1)return 30;return Math.min(180,Math.round((Math.max(...t)-Math.min(...t))/6e4)+5)});
+  const time=mins.reduce((a,b)=>a+b,0);
+  return{vol:Math.round(vol),reps,sets,days:mins.length,time,avg:mins.length?Math.round(time/mins.length):0,cat}}
+const hm=m=>`${Math.floor(m/60)} h ${m%60} m`;
+const bigN=v=>v>=10000?fmt(Math.round(v/100)/10)+" t":fmt(v)+" kg";
+function monthStats(L){
+  const off=S.smOff||0,now=new Date(),d0=new Date(now.getFullYear(),now.getMonth()+off,1),d1=new Date(d0.getFullYear(),d0.getMonth()+1,0);
+  const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),cur=off===0,today=todayStr();
+  const from=iso(d0),to=cur?today:iso(d1),day=cur?now.getDate():d1.getDate();
+  const p0=new Date(d0.getFullYear(),d0.getMonth()-1,1),pEnd=new Date(p0.getFullYear(),p0.getMonth()+1,0),p1=new Date(p0.getFullYear(),p0.getMonth(),Math.min(day,pEnd.getDate()));
+  const A=monthAgg(L,from,to),B=monthAgg(L,iso(p0),iso(p1)),vs=`${p0.getDate()}. ${p0.getMonth()+1}. – ${p1.getDate()}. ${p1.getMonth()+1}.`;
+  const mname=d0.toLocaleDateString("cs-CZ",{month:"long",year:"numeric"});
+  const diff=(a,b,f)=>{const d=a-b;return`<small class="${d>0?"up":d<0?"dn":"meta"}">${d>0?"▲ +":d<0?"▼ −":""}${esc(f(Math.abs(d)))} oproti ${esc(vs)}</small>`};
+  const card=(lab,cls,v,f,b)=>`<div class="mcard ${cls}"><span>${lab}</span><b>${esc(f(v))}</b>${diff(v,b,f)}</div>`;
+  const id=x=>String(x);
+  /* paprsek partií */
+  const rv=RADAR.map(([n,cs])=>cs.reduce((a,c)=>a+(A.cat[c]||0),0)),mx=Math.max(1,...rv),R=80,cx=130,cy=122;
+  const pt=(i,r)=>{const a=-Math.PI/2+i*Math.PI/3;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+  const ring=k=>RADAR.map((_,i)=>pt(i,R*k).map(v=>v.toFixed(1)).join(",")).join(" ");
+  const radar=`<svg class="radar" viewBox="0 0 260 246" role="img" aria-label="Série podle partií">${[.25,.5,.75,1].map(k=>`<polygon points="${ring(k)}" class="rg"/>`).join("")}
+   ${RADAR.map((_,i)=>{const [x,y]=pt(i,R);return`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="rg"/>`}).join("")}
+   <polygon points="${rv.map((v,i)=>pt(i,Math.max(3,R*v/mx)).map(x=>x.toFixed(1)).join(",")).join(" ")}" class="rv"/>
+   ${RADAR.map(([n],i)=>{const [x,y]=pt(i,R+22);return`<text x="${x.toFixed(1)}" y="${(y-4).toFixed(1)}" text-anchor="middle" class="rn">${rv[i]} sérií</text><text x="${x.toFixed(1)}" y="${(y+9).toFixed(1)}" text-anchor="middle" class="rl">${esc(n)}</text>`}).join("")}</svg>`;
+  const ratio=(ln,a,rn,b)=>{const t=a+b,pc=t?Math.round(a/t*100):50;return`<div class="ratio"><div class="rbar"><i style="width:${pc}%"></i><em></em></div><div class="rlab"><span><b>${esc(ln)}</b> ${a}×${t?` · ${pc} %`:""}</span><span>${t?`${100-pc} % · `:""}${b}× <b>${esc(rn)}</b></span></div></div>`};
+  const sum=cs=>cs.reduce((a,c)=>a+(A.cat[c]||0),0);
+  const push=sum(["Prsa","Ramena","Triceps"]),pull=sum(["Záda","Biceps","Předloktí"]);
+  return`<div class="mnav"><button class="btn sm ghost" data-act="smoff" data-v="${off-1}" aria-label="Předchozí měsíc">‹</button><span><b>${esc(mname)}</b><small class="meta">${cur?"Tento měsíc · ":""}${d0.getDate()}. ${d0.getMonth()+1}. – ${d1.getDate()}. ${d1.getMonth()+1}.</small></span><button class="btn sm ghost" data-act="smoff" data-v="${off+1}" aria-label="Další měsíc"${cur?" disabled":""}>›</button></div>
+   <div class="mcards">${card("Objem","c1",A.vol,bigN,B.vol)}${card("Opakování","c2",A.reps,id,B.reps)}${card("Série","c3",A.sets,id,B.sets)}${card("Tréninky","c4",A.days,id,B.days)}${card("Čas v gymu","c5",A.time,hm,B.time)}${card("Průměrný trénink","c6",A.avg,v=>v+" min",B.avg)}</div>
+   <p class="meta" style="margin:-4px 0 14px">Čas v gymu je odhad podle toho, kdy sis zapisoval první a poslední cvik.</p>
+   <section class="sec"><h2 style="margin-bottom:4px">Zasažené partie</h2><p class="meta" style="margin:0">Počet sérií za měsíc</p>${radar}</section>
+   <section class="sec"><h2 style="margin-bottom:4px">Poměr Push / Pull</h2><p class="meta" style="margin:0 0 10px">Tlaky (prsa, ramena, triceps) proti tahům (záda, biceps). Ideál je zhruba 50 : 50.</p>${ratio("Push",push,"Pull",pull)}</section>
+   <section class="sec"><h2 style="margin-bottom:4px">Poměr antagonistů</h2><p class="meta" style="margin:0 0 10px">Protilehlé partie podle počtu sérií. Doporučeno zhruba 50 : 50.</p>${ANTAG.map(([a,ac,b,bc])=>ratio(a,sum(ac),b,sum(bc))).join("")}</section>`;
 }
 
 /* ---------- komunita+: statistiky, Big 3, tituly, odznaky, check-in, komentáře ---------- */
@@ -762,8 +818,8 @@ function checkinHtml(){
 function checkinSheet(){return`<div class="top"><h2>📍 Ve kterém jsi gymu?</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div><div class="kinds">${(selGyms().length?selGyms():S.gyms).map(g=>`<button class="kind" data-act="checkgym" data-id="${esc(g.id)}">${logo(g)?`<img src="${esc(logo(g))}" alt="" style="max-height:44px;max-width:100%;background:#161616;border-radius:8px;padding:4px">`:"🏋️"}${esc(g.name)}</button>`).join("")}</div>`}
 async function doCheckin(gid){if(!db||!S.me)return;try{const d={gymId:gid,at:new Date().toISOString()};await db.doc("checkins/"+S.me).set(d);S.checkins=[...S.checkins.filter(c=>c.userId!==S.me),{...d,id:S.me,userId:S.me}];closeSheet();toast("Ostatní vidí, že jsi v gymu 💪")}catch(e){{const m=String(e&&e.message||e);toast(/does not exist|schema cache|Could not find/i.test(m)?"V databázi chybí 10-komunita-plus.sql":"Nepovedlo se: "+m.slice(0,80))}}}
 function commentsHtml(p){
-  const cs=S.comments.filter(c=>c.postId===p.id);if(!S.cmOpen[p.id])return"";
-  return`<div class="cms">${cs.map(c=>`<div class="cm">${avatar(c.userId)}<div><b>${esc(who(c.userId))}</b> ${esc(c.text)}<small class="meta"> · ${esc(ago(c.createdAt))}${c.userId===S.me||S.admin?` · <button class="lnk" data-act="delcm" data-id="${esc(c.id)}">smazat</button>`:""}</small></div></div>`).join("")}
+  const all=S.comments.filter(c=>c.postId===p.id).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))),more=!S.cmOpen[p.id]&&all.length>3,cs=more?all.slice(-3):all;
+  return`<div class="cms">${more?`<button class="lnk cmall" data-act="cmtoggle" data-id="${esc(p.id)}">Zobrazit všech ${all.length} komentářů</button>`:""}${cs.map(c=>`<div class="cm">${avatar(c.userId)}<div><b>${esc(who(c.userId))}</b> ${esc(c.text)}<small class="meta"> · ${esc(ago(c.createdAt))}${c.userId===S.me||S.admin?` · <button class="lnk" data-act="delcm" data-id="${esc(c.id)}">smazat</button>`:""}</small></div></div>`).join("")}
    ${S.me&&!S.banned?`<form class="cmf" data-id="${esc(p.id)}"><input name="t" maxlength="500" placeholder="Napiš komentář…" autocomplete="off" required><button class="btn sm red" type="submit">Poslat</button></form>`:""}</div>`}
 function pollHtml(p){const os=(p.extra&&p.extra.options)||[],votes=os.map((o,i)=>rx(p.id,"v:"+i)),tot=votes.reduce((n,v)=>n+v.length,0),mine=os.findIndex((o,i)=>myRx(p.id,"v:"+i));
   return`<div class="poll"><b class="pq">${esc(p.text)}</b>${os.map((o,i)=>{const n=votes[i].length,pc=tot?Math.round(n/tot*100):0;return`<button class="popt${mine===i?" on":""}" data-act="vote" data-id="${esc(p.id)}" data-i="${i}"${S.me?"":" disabled"}><i style="width:${pc}%"></i><span>${esc(o)}</span><b>${tot?pc+" %":""}</b></button>`}).join("")}<small class="meta">${tot} ${tot===1?"hlas":tot>1&&tot<5?"hlasy":"hlasů"}${mine<0&&S.me?" · klepni a hlasuj":""}</small></div>`}
@@ -775,7 +831,7 @@ function duelHtml(p,m){const x=p.extra||{},opp=x.opponent,acc=rx(p.id,"going").s
    ${over&&lead?`<div class="dwin">🏆 Vyhrál ${esc(who(lead))}! ${esc(who(lead===opp?p.userId:opp))} musí postnout meme 😂</div>`:over?`<div class="dwin">🤝 Remíza nebo nikdo nezvedal</div>`:!acc?`<small class="meta">Čeká, až ${esc(who(opp))} výzvu přijme.</small>`:`<small class="meta">Počítá se nejlepší série (odhad 1RM) zapsaná během duelu.</small>`}
    ${!acc&&!over&&opp===S.me?`<button class="btn red" data-act="react" data-id="${esc(p.id)}" data-k="going">⚔️ Přijímám</button>`:""}</div>`}
 async function autoPrPost(m,entry,b){
-  try{if(!db||!S.me||S.banned||S.cmOk!==true)return;let on=true;try{on=localStorage.getItem("gymapp-autopr")!=="0"}catch(e){}if(!on)return;
+  try{if(!db||!S.me||S.banned||S.cmOk!==true||isCardio(m))return;let on=true;try{on=localStorage.getItem("gymapp-autopr")!=="0"}catch(e){}if(!on)return;
     const now=new Date().toISOString(),data={kind:"pr",text:"",machineId:m.id,gymId:m.gymId||(myGymSet().has(S.gymId)?S.gymId:[...myGymSet()][0])||null,extra:{w:b.w,r:b.r,grip:entry.grip||"",date:entry.date,name:m.name,auto:true},createdAt:now,updatedAt:now};
     const id=uid();await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me})}catch(e){}
 }
@@ -911,7 +967,7 @@ function activity(p){
 }
 function summarize(entries,prev){
   const best={},days=new Set(prev&&prev.days||[]);
-  for(const e of entries){if(e.date)days.add(e.date);const b=bestOf(e);if(!b)continue;const c=best[bkey(e.machineId,e.grip)];
+  for(const e of entries){if(e.date)days.add(e.date);if(isCardio(S.machines.find(x=>x.id===e.machineId)))continue;const b=bestOf(e);if(!b)continue;const c=best[bkey(e.machineId,e.grip)];
     if(better(b,c))best[bkey(e.machineId,e.grip)]={w:b.w,r:b.r,e1:e1(b),date:e.date,gymId:e.gymId,grip:e.grip||""}}
   return{best,days:[...days].sort().slice(-200)};
 }
@@ -953,7 +1009,7 @@ function planSets(last,sg){
   return ss.length?ss:[{},{},{}];
 }
 function setRowHtml(x,i){
-  return`<div class="setrow${x.d?" drop":""}" data-d="${x.d?1:""}"><b>${x.d?"↳ drop":(i+1)+". série"}</b><input type="number" class="sw" aria-label="Váha" inputmode="decimal" step="0.5" min="0" value="${esc(x.w??"")}"><input type="number" class="sr" aria-label="Opakování" inputmode="numeric" step="1" min="0" value="${esc(x.r??"")}" placeholder="${esc(x.ph??"")}"><button type="button" class="ok" data-act="setok" aria-label="Série hotová">✓</button><button type="button" class="btn sm ghost" data-act="delset" aria-label="Smazat sérii">✕</button></div>`;
+  return`<div class="setrow${x.d?" drop":""}" data-d="${x.d?1:""}"><b>${x.d?"↳ drop":(i+1)+". série"}</b><input type="number" class="sw" aria-label="Váha" inputmode="decimal" step="any" min="0" value="${esc(x.w??"")}"><input type="number" class="sr" aria-label="Opakování" inputmode="numeric" step="1" min="0" value="${esc(x.r??"")}" placeholder="${esc(x.ph??"")}"><button type="button" class="ok" data-act="setok" aria-label="Série hotová">✓</button><button type="button" class="btn sm ghost" data-act="delset" aria-label="Smazat sérii">✕</button></div>`;
 }
 function setRows(list){let n=0;return list.map(x=>setRowHtml(x,x.d?0:n++)).join("")}
 function renumberSets(){let n=0;document.querySelectorAll("#setsBox .setrow").forEach(r=>{if(!r.dataset.d)r.querySelector("b").textContent=(++n)+". série"})}
@@ -967,7 +1023,7 @@ function logForm(m,ent,inline){
   const opts=(m.grips&&m.grips.length)?m.grips:GRIPS;
   const any=lastFor(m.id,null);let sel=ent?(ent.grip||""):any?(any.grip||""):(opts[0]||"");
   const dr=getDraft(m.id,ent&&ent.id);if(dr)sel=dr.grip;
-  const last=lastFor(m.id,sel),sg=!ent&&suggest(m,sel);
+  const last=lastFor(m.id,sel),sg=!ent&&!isCardio(m)&&suggest(m,sel);
   const all=[...new Set([...opts,...(sel&&!opts.includes(sel)?[sel]:[])])];
   return`${inline?"":`<div class="top"><h2>${ent?"Upravit zápis":"Zapsat"}: ${esc(m.name)}</h2><button class="btn sm ghost" data-act="open" data-id="${esc(m.id)}" aria-label="Zpět">✕</button></div>`}
   <form id="logForm" data-id="${esc(m.id)}" data-entry="${esc(ent?ent.id:"")}"${dr?' data-dirty="1"':""}>
@@ -975,7 +1031,7 @@ function logForm(m,ent,inline){
     ${inline?"":`<div class="row2"><input type="text" id="l_newgrip" placeholder="Jiný úchop…"><button type="button" class="btn" data-act="addlgrip">Přidat úchop</button></div>`}</fieldset>
    <p class="meta" id="l_last" style="margin:0">${dr?`<span class="tag st">obnoveno</span> Rozepsané série z ${esc(new Date(dr.at).toLocaleTimeString("cs-CZ",{hour:"2-digit",minute:"2-digit"}))}, ještě neuložené. `:""}${ent?"Upravuješ uložený zápis.":lastTxt(last)+(sg?` Návrh na nejtěžší sérii: ${esc(fmt(sg.w))} ${esc(u)}.`:"")}</p>
    ${inline?`<input type="hidden" id="l_date" value="${esc(todayStr())}">`:`<label class="f">Datum<input type="date" id="l_date" value="${esc(ent?ent.date:todayStr())}" required></label>`}
-   <div class="sets"><div class="sethead"><span>Série</span><span>${esc(u)}</span><span>Opak.</span><span>✓</span><span></span></div>
+   <div class="sets"><div class="sethead"><span>${isCardio(m)?"Úsek":"Série"}</span><span>${isCardio(m)?"kcal":esc(u)}</span><span>${isCardio(m)?"Sek.":"Opak."}</span><span>✓</span><span></span></div>
     <div id="setsBox">${setRows(dr&&dr.sets.length?dr.sets:ent?setsOf(ent):planSets(last,sg),!ent)}</div>
     <div class="setadd"><button type="button" class="btn" data-act="addset">+ Série</button><button type="button" class="btn" data-act="adddrop">+ Drop</button></div></div>
    <label class="f">Poznámka<input type="text" id="l_note" value="${esc(dr?dr.note:ent?ent.note:"")}"></label>
@@ -1318,8 +1374,9 @@ function postCard(p){
     :p.kind==="challenge"?`<button class="rbtn${myRx(p.id,"going")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="going">🔥 Beru výzvu${going.length?" "+going.length:""}</button>`
     :`<button class="rbtn${myRx(p.id,"like")?" on":""}" data-act="react" data-id="${esc(p.id)}" data-k="like">💪 ${likes||""}</button>`;
   const pills=rxPills(p.id),nc=S.comments.filter(c=>c.postId===p.id).length;
-  const rxrow=`<div class="rxrow">${pills.map(([em,n,mine])=>`<button class="rx${mine?" on":""}" data-act="rxwho" data-id="${esc(p.id)}">${esc(em)}${n>1?`<small>${n}</small>`:""}</button>`).join("")}${S.me?`<button class="rx rxadd" data-act="emopick" data-id="${esc(p.id)}" aria-label="Přidat reakci">☺︎<small>+</small></button>`:""}<button class="cmc${S.cmOpen[p.id]?" on":""}" data-act="cmtoggle" data-id="${esc(p.id)}">💬 ${nc?nc+" "+(nc===1?"komentář":nc<5?"komentáře":"komentářů"):"Komentovat"}</button></div>`;
-  const goers=(p.kind==="invite"||p.kind==="challenge")&&going.length?`<div class="goers">${going.slice(0,8).map(r=>avatar(r.userId)).join("")}<small class="meta">${esc(going.map(r=>who(r.userId)).slice(0,3).join(", "))}${going.length>3?" a další":""}</small></div>`:"";
+  const rxrow=`<div class="rxrow">${pills.map(([em,n,mine])=>`<button class="rx${mine?" on":""}" data-act="rxwho" data-id="${esc(p.id)}">${esc(em)}${n>1?`<small>${n}</small>`:""}</button>`).join("")}${S.me?`<button class="rx rxadd" data-act="emopick" data-id="${esc(p.id)}" aria-label="Přidat reakci">☺︎<small>+</small></button>`:""}${nc?`<span class="cmc">💬 ${nc}</span>`:""}</div>`;
+  const goers=p.kind==="invite"?`<div class="att"><div class="goers"><b class="atl">✓ Jdou${going.length?" ("+going.length+")":""}</b>${going.length?going.map(r=>`<span class="gp">${avatar(r.userId)}${esc(who(r.userId))}</span>`).join(""):`<small class="meta">zatím nikdo</small>`}</div>${ng.length?`<div class="goers"><b class="atl">✕ Nejdou</b><small class="meta">${esc(ng.map(r=>who(r.userId)).join(", "))}</small></div>`:""}</div>`
+    :p.kind==="challenge"&&going.length?`<div class="goers">${going.slice(0,8).map(r=>avatar(r.userId)).join("")}<small class="meta">${esc(going.map(r=>who(r.userId)).slice(0,3).join(", "))}${going.length>3?" a další":""}</small></div>`:"";
   return`<article class="post" data-pid="${esc(p.id)}"><header>${avatar(p.userId)}<span><b>${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)}${p.extra&&p.extra.auto?" (automaticky)":""}${p.kind==="duel"&&p.extra?` s ${esc(who(p.extra.opponent))}`:""} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}${S.me&&(p.kind==="invite"||p.kind==="challenge")?`<footer>${act}</footer>`:""}${rxrow}${commentsHtml(p)}</article>`;
 }
 function commView(){
@@ -1615,7 +1672,11 @@ const flush=()=>{if(dirty())saveDraft();saveWo()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
 addEventListener("pagehide",flush);
 /* překreslit jen když se obsah opravdu změnil – jinak obrázky při posouvání problikávají */
-function setHtml(el,h){if(el._h===h&&el.innerHTML)return;el.innerHTML=h;el._h=h}
+function setHtml(el,h){if(el._h===h&&el.innerHTML)return;
+  /* rozepsané komentáře se při obnovení stránky nesmažou */
+  const keep=[...el.querySelectorAll(".cmf[data-id] input")].filter(i=>i.value||i===document.activeElement).map(i=>({id:i.closest(".cmf").dataset.id,v:i.value,f:i===document.activeElement}));
+  el.innerHTML=h;el._h=h;
+  for(const k of keep){const i=el.querySelector(`.cmf[data-id="${CSS.escape(k.id)}"] input`);if(i){i.value=k.v;if(k.f)i.focus({preventScroll:true})}}}
 function render(){
   const app=$("#app");saveWo();
   if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v+":"+S.trOk+":"+!!gym():"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app._h="";app.dataset.wk=key}setTimeout(tick,0)}
@@ -1731,6 +1792,7 @@ document.addEventListener("click",async e=>{
   if(a==="trtoday"){const ov=ls.get("gymapp-today"),cur=ov&&ov.date===todayStr()?ov.tid:undefined;ls.set("gymapp-today",{date:todayStr(),tid:cur===id?"":id});render();return}
   if(a==="goprog"){S.view="prog";closeSheet();scrollTo(0,0);loadStats();return}
   if(a==="ptab"){S.ptab=t.dataset.t;render();return}
+  if(a==="smoff"){S.smOff=Math.min(0,+t.dataset.v||0);render();return}
   if(a==="histmore"){S.histN=(S.histN||15)+15;render();return}
   if(a==="goadmin"){S.view="admin";closeSheet();scrollTo(0,0);adminLoad();return}
   if(a==="atab"){S.atab=t.dataset.t;render();return}
@@ -1749,7 +1811,7 @@ document.addEventListener("click",async e=>{
   if(a==="newpost"){S.inviteTo="";openSheet("newpost",null);return}
   if(a==="postkind"){openSheet("post",t.dataset.k);return}
   if(a==="invite"){if(!S.me){openSheet("login",null);return}S.inviteTo=id;openSheet("post","invite");return}
-  if(a==="cmtoggle"){S.cmOpen[id]=!S.cmOpen[id];render();if(S.cmOpen[id])setTimeout(()=>{const i=document.querySelector(`.cmf[data-id="${CSS.escape(id)}"] input`);if(i)i.focus()},50);return}
+  if(a==="cmtoggle"){S.cmOpen[id]=true;render();return}
   if(a==="delcm"){if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="opravdu?";return}try{await db.doc("comments/"+id).delete();S.comments=S.comments.filter(c=>c.id!==id);render()}catch(e){toast("Nepovedlo se")}return}
   if(a==="vote"){if(!S.me||!db)return;const k="v:"+t.dataset.i,had=myRx(id,k);
     try{for(const r of S.reacts.filter(r=>r.postId===id&&r.userId===S.me&&/^v:/.test(r.kind))){await db.doc("reactions/"+r.id).delete()}
@@ -1826,8 +1888,9 @@ document.addEventListener("change",async e=>{
     ord=ord.filter(x=>x!==e.target.value);if(e.target.checked)ord.push(e.target.value);f.dataset.ord=ord.join(",");
     f.querySelectorAll("[data-ord]").forEach(x=>{const i=ord.indexOf(x.dataset.ord);x.textContent=i<0?"":i+1});return}
   if(e.target.name==="l_grip"){const mid=$("#logForm").dataset.id,l=lastFor(mid,e.target.value);$("#l_last").textContent="";$("#l_last").innerHTML=lastTxt(l);
-    if($("#logForm").dataset.entry)return;const mm=S.machines.find(x=>x.id===mid),sg=mm&&suggest(mm,e.target.value);
-    $("#setsBox").innerHTML=setRows(planSets(l,sg));if(sg)$("#l_last").textContent+=` Návrh na nejtěžší sérii: ${fmt(sg.w)}.`;return}
+    if($("#logForm").dataset.entry)return;const mm=S.machines.find(x=>x.id===mid),sg=mm&&!isCardio(mm)&&suggest(mm,e.target.value);
+    const typed=[...$("#setsBox").querySelectorAll(".sr")].some(x=>x.value!=="");
+    if(!typed)$("#setsBox").innerHTML=setRows(planSets(l,sg));else saveDraft();if(sg)$("#l_last").textContent+=` Návrh na nejtěžší sérii: ${fmt(sg.w)}.`;return}
   if(e.target.id==="hideMe"&&db&&S.me){const mine=S.prs.find(p=>p.id===S.me)||{best:{},days:[]};const doc={best:mine.best||{},days:mine.days||[],hidden:e.target.checked,updatedAt:new Date().toISOString()};
     try{await db.doc("prs/"+S.me).set(doc);toast(doc.hidden?"V žebříčku jsi skrytý":"V žebříčku jsi vidět")}catch(err){e.target.checked=!e.target.checked;toast("Nepovedlo se uložit")}return}
   if(e.target.id==="po_v"){const f=e.target.files&&e.target.files[0],big=f&&f.size>VMAX*1048576;$("#po_v_pv").innerHTML=!f?"":big?`<p class="note">Video má ${Math.round(f.size/1048576)} MB, max je ${VMAX} MB. Zkrať ho v Fotkách (Upravit → posuvníky) a zkus to znovu.</p>`:`<video src="${URL.createObjectURL(f)}#t=0.1" controls playsinline muted preload="metadata"></video>`;return}
