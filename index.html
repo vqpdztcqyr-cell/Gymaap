@@ -507,7 +507,8 @@ body.inwo footer.wrap{display:none}
 .quick button.on{background:color-mix(in srgb,var(--red) 18%,var(--bg))}
 .rxwho{display:grid;gap:8px}
 .rxw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
-.rxw b{display:block}.rxl{font-size:15px;font-weight:600;white-space:nowrap}
+.rxw b{display:block}
+.gtag{font-weight:600;color:var(--ink)}.rxl{font-size:15px;font-weight:600;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -750,7 +751,7 @@ function duelHtml(p,m){const x=p.extra||{},opp=x.opponent,acc=rx(p.id,"going").s
    ${!acc&&!over&&opp===S.me?`<button class="btn red" data-act="react" data-id="${esc(p.id)}" data-k="going">⚔️ Přijímám</button>`:""}</div>`}
 async function autoPrPost(m,entry,b){
   try{if(!db||!S.me||S.banned||S.cmOk!==true)return;let on=true;try{on=localStorage.getItem("gymapp-autopr")!=="0"}catch(e){}if(!on)return;
-    const now=new Date().toISOString(),data={kind:"pr",text:"",machineId:m.id,gymId:m.gymId||null,extra:{w:b.w,r:b.r,grip:entry.grip||"",date:entry.date,name:m.name,auto:true},createdAt:now,updatedAt:now};
+    const now=new Date().toISOString(),data={kind:"pr",text:"",machineId:m.id,gymId:m.gymId||(myGymSet().has(S.gymId)?S.gymId:[...myGymSet()][0])||null,extra:{w:b.w,r:b.r,grip:entry.grip||"",date:entry.date,name:m.name,auto:true},createdAt:now,updatedAt:now};
     const id=uid();await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me})}catch(e){}
 }
 function memberSheet(id){const p=prof(id),pr=S.prs.find(x=>x.id===id)||{},n=[...new Set(pr.days||[])].filter(d=>wk(d)===wk(todayStr())).length;
@@ -1218,12 +1219,17 @@ function myGymIds(){if(!S.me)return null;const p=prefs(),r=new Set(S.gyms.map(g=
 const selGyms=()=>{const s=myGymIds();return s?S.gyms.filter(g=>s.has(g.id)).sort((a,b)=>String(a.name).localeCompare(b.name,"cs")):[]};
 /* komunita jen v rámci mých posiloven */
 const myGymSet=()=>new Set(S.me?prefs().gyms:[]);
-function shares(uid){if(!uid)return false;if(uid===S.me)return true;const mg=myGymSet(),pp=prof(uid).prefs,og=pp&&Array.isArray(pp.gyms)?pp.gyms:[];
+/* přepínač posilovny v Komunitě: "" = všechny moje */
+const curCg=()=>{const mg=myGymSet();return S.cgym&&mg.has(S.cgym)?S.cgym:""};
+function shares(uid){if(!uid)return false;if(uid===S.me)return true;const cg=curCg(),mg=cg?new Set([cg]):myGymSet(),pp=prof(uid).prefs,og=pp&&Array.isArray(pp.gyms)?pp.gyms:[];
   if(og.length)return og.some(x=>mg.has(x));
   /* kdo si posilovny ještě nevybral: podle toho, kde cvičí (rekordy na strojích mých posiloven) */
   const pr=S.prs.find(x=>x.id===uid);return!!pr&&Object.keys(pr.best||{}).some(k=>{const m=S.machines.find(x=>x.id===k.split("|")[0]);return m&&m.gymId&&mg.has(m.gymId)})}
-const postVis=p=>p.userId===S.me||p.toUser===S.me||(!p.toUser&&(shares(p.userId)||(p.gymId&&myGymSet().has(p.gymId))));
-const chkVis=c=>c.userId===S.me||(c.gymId?myGymSet().has(c.gymId):shares(c.userId));
+/* každý příspěvek patří k jedné posilovně a vidí ho jen ti, kdo ji mají vybranou */
+function postVis(p){if(p.toUser)return p.userId===S.me||p.toUser===S.me;const cg=curCg();
+  if(p.gymId)return cg?p.gymId===cg:(myGymSet().has(p.gymId)||p.userId===S.me);
+  return shares(p.userId)}
+const chkVis=c=>c.gymId?(curCg()?c.gymId===curCg():myGymSet().has(c.gymId)):(c.userId===S.me||shares(c.userId));
 function myExIds(){if(!S.me)return null;const p=prefs(),xs=exercises(),ids=new Set([...S.myLogs.map(l=>l.machineId),...xs.filter(m=>m.createdBy===S.me).map(m=>m.id),...S.trainings.filter(t=>t.userId===S.me).map(eff).flatMap(t=>t.machineIds||[]),...p.ex]);
   p.hideEx.forEach(id=>ids.delete(id));const r=new Set(xs.map(m=>m.id).filter(id=>ids.has(id)));return r.size?r:null}
 const isMyEx=m=>{const s=myExIds();return!s||s.has(m.id)};
@@ -1276,15 +1282,16 @@ function postCard(p){
   const pills=rxPills(p.id),nc=S.comments.filter(c=>c.postId===p.id).length;
   const rxrow=`<div class="rxrow">${pills.map(([em,n,mine])=>`<button class="rx${mine?" on":""}" data-act="rxwho" data-id="${esc(p.id)}">${esc(em)}${n>1?`<small>${n}</small>`:""}</button>`).join("")}${S.me?`<button class="rx rxadd" data-act="emopick" data-id="${esc(p.id)}" aria-label="Přidat reakci">☺︎<small>+</small></button>`:""}<button class="cmc${S.cmOpen[p.id]?" on":""}" data-act="cmtoggle" data-id="${esc(p.id)}">💬 ${nc?nc+" "+(nc===1?"komentář":nc<5?"komentáře":"komentářů"):"Komentovat"}</button></div>`;
   const goers=(p.kind==="invite"||p.kind==="challenge")&&going.length?`<div class="goers">${going.slice(0,8).map(r=>avatar(r.userId)).join("")}<small class="meta">${esc(going.map(r=>who(r.userId)).slice(0,3).join(", "))}${going.length>3?" a další":""}</small></div>`:"";
-  return`<article class="post" data-pid="${esc(p.id)}"><header>${avatar(p.userId)}<span><b>${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)}${p.extra&&p.extra.auto?" (automaticky)":""}${p.kind==="duel"&&p.extra?` s ${esc(who(p.extra.opponent))}`:""} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}${S.me&&(p.kind==="invite"||p.kind==="challenge")?`<footer>${act}</footer>`:""}${rxrow}${commentsHtml(p)}</article>`;
+  return`<article class="post" data-pid="${esc(p.id)}"><header>${avatar(p.userId)}<span><b>${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)}${p.extra&&p.extra.auto?" (automaticky)":""}${p.kind==="duel"&&p.extra?` s ${esc(who(p.extra.opponent))}`:""} · ${esc(ago(p.createdAt))}${g&&!p.toUser&&myGymSet().size>1?` · <span class="gtag">${esc(g.name)}</span>`:""}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}${S.me&&(p.kind==="invite"||p.kind==="challenge")?`<footer>${act}</footer>`:""}${rxrow}${commentsHtml(p)}</article>`;
 }
 function commView(){
-  const head=`<h1 style="margin-bottom:10px">Komunita</h1><div class="tabs">${[["feed","Příspěvky"],["members","Členové"],["big3","Big 3"]].map(([k,v])=>`<button class="tab${S.ctab===k?" on":""}" data-act="ctab" data-t="${k}">${v}</button>`).join("")}</div>`;
+  const mgs=selGyms(),cg=curCg();
+  const head=`<h1 style="margin-bottom:10px">Komunita</h1>${mgs.length>1?`<div class="chips">${[{id:"",name:"Vše moje"},...mgs].map(x=>`<button class="chip${x.id===cg?" on":""}" data-act="cgym" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div>`:""}<div class="tabs">${[["feed","Příspěvky"],["members","Členové"],["big3","Big 3"]].map(([k,v])=>`<button class="tab${S.ctab===k?" on":""}" data-act="ctab" data-t="${k}">${v}</button>`).join("")}</div>`;
   if(S.cmOk===false)return head+`<div class="note">Komunita ještě není zapnutá v databázi. Je potřeba jednou spustit soubor 5-komunita.sql v Supabase.</div>`;
   if(S.ctab==="big3")return head+big3Board();
   if(S.ctab==="members"){
     const ids=Object.keys(S.profiles).filter(id=>prof(id).nick&&shares(id)).sort((a,b)=>(b===S.me)-(a===S.me)||who(a).localeCompare(who(b),"cs"));
-    return head+`<p class="meta" style="margin-top:0">${ids.length} ${ids.length===1?"člen":ids.length<5?"členové":"členů"} z tvých posiloven</p><div class="members">${ids.map(id=>{const pr=S.prs.find(x=>x.id===id),wk0=wk(todayStr()),n=pr?[...new Set(pr.days||[])].filter(d=>wk(d)===wk0).length:0;
+    return head+`<p class="meta" style="margin-top:0">${ids.length} ${ids.length===1?"člen":ids.length<5?"členové":"členů"} ${cg?" z "+esc((S.gyms.find(x=>x.id===cg)||{}).name||""):" z tvých posiloven"}</p><div class="members">${ids.map(id=>{const pr=S.prs.find(x=>x.id===id),wk0=wk(todayStr()),n=pr?[...new Set(pr.days||[])].filter(d=>wk(d)===wk0).length:0;
       const bs=badgesOf(id).slice(0,4).map(b=>b[0]).join("");
       return`<div class="mem"><button class="memb" data-act="member" data-id="${esc(id)}">${avatar(id)}<span><b>${esc(who(id))}${id===S.me?" (ty)":""} <small>${bs}</small></b><small class="meta">${esc(prof(id).bio||"")}${n?`${prof(id).bio?" · ":""}${n}× tento týden`:""}</small></span></button>${id!==S.me&&S.me?`<button class="btn sm" data-act="invite" data-id="${esc(id)}">Pozvat</button>`:""}</div>`}).join("")}</div>`;
   }
@@ -1312,8 +1319,8 @@ function postForm(k){
   const dflt=new Date(Date.now()+864e5);dflt.setHours(17,0,0,0);const dv=new Date(dflt-dflt.getTimezoneOffset()*6e4).toISOString().slice(0,16);
   return`<div class="top"><h2>${ic} ${esc(l)}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
   <form id="postForm" data-k="${k}">
-   ${k==="invite"?`<label class="f">Koho zveš<select id="po_to"><option value="">Všechny (veřejná pozvánka)</option>${Object.keys(S.profiles).filter(id=>id!==S.me&&prof(id).nick).map(id=>`<option value="${esc(id)}"${id===to?" selected":""}>${esc(who(id))}</option>`).join("")}</select></label>
-     <label class="f">Posilovna<select id="po_gym">${S.gyms.map(x=>`<option value="${esc(x.id)}"${g&&g.id===x.id?" selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
+   ${(()=>{const mg=selGyms(),dg=curCg()||(g&&myGymSet().has(g.id)?g.id:(mg[0]||{}).id||"");return mg.length>1?`<label class="f">Pro posilovnu <small>uvidí ho jen lidi z této posilovny</small><select id="po_gym">${mg.map(x=>`<option value="${esc(x.id)}"${x.id===dg?" selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`:`<input type="hidden" id="po_gym" value="${esc(dg)}">`})()}
+   ${k==="invite"?`<label class="f">Koho zveš<select id="po_to"><option value="">Všechny (veřejná pozvánka)</option>${Object.keys(S.profiles).filter(id=>id!==S.me&&prof(id).nick&&shares(id)).map(id=>`<option value="${esc(id)}"${id===to?" selected":""}>${esc(who(id))}</option>`).join("")}</select></label>
      <label class="f">Kdy<input type="datetime-local" id="po_when" value="${dv}" required></label>`:""}
    ${k==="pr"?(recs.length?`<fieldset><legend>Který rekord</legend><div class="wzlist">${recs.slice(0,30).map((r,i)=>`<label class="wzi prpick"><input type="radio" name="po_pr" value="${esc(r.key)}"${i===0?" checked":""}><span>${esc(r.m.name)}${r.grip?` <small class="meta">${esc(r.grip)}</small>`:""}</span><b class="prv">${esc(fmt(r.w))}×${esc(r.r)}</b></label>`).join("")}</div></fieldset>`:`<p class="note">Zatím nemáš žádný zapsaný výkon.</p>`):""}
    ${k==="photo"||k==="meme"?file("po_f1",k==="meme"?"Obrázek":"Fotka",true):""}
@@ -1643,6 +1650,7 @@ document.addEventListener("click",async e=>{
   if(a==="trgym"){S.gymId=id;ls.set("gymapp-gym",id);render();return}
   if(a==="tagf"){S.tagF=t.dataset.v;render();return}
   if(a==="rxwho"){openSheet("rxwho",id);return}
+  if(a==="cgym"){S.cgym=id||"";render();return}
   if(a==="hidegym"){setPrefs(p=>{p.gyms=p.gyms.filter(x=>x!==id);p.hideGyms.push(id)});S.view="home";S.gymId=null;ls.set("gymapp-gym",null);render();scrollTo(0,0);toast("Posilovna schovaná v Další posilovny");return}
   if(a==="addex"){setPrefs(p=>{p.hideEx=p.hideEx.filter(x=>x!==id);p.ex.push(id)});toast("Přidáno k tvým cvikům");return}
   if(a==="hideex"){setPrefs(p=>{p.ex=p.ex.filter(x=>x!==id);p.hideEx.push(id)});toast("Cvik schovaný v Další cviky");return}
@@ -1818,10 +1826,10 @@ document.addEventListener("submit",async e=>{
     }
     if(f.id==="postForm"){
       if(!db||!S.me)throw{code:"offline"};
-      const k=f.dataset.k,now=new Date().toISOString(),data={kind:k,text:k==="poll"?$("#po_q").value.trim():$("#po_text").value.trim(),createdAt:now,updatedAt:now};
+      const k=f.dataset.k,now=new Date().toISOString(),data={kind:k,text:k==="poll"?$("#po_q").value.trim():$("#po_text").value.trim(),gymId:($("#po_gym")||{}).value||null,createdAt:now,updatedAt:now};
       if(k==="poll"){const os=[...f.querySelectorAll(".po_o")].map(x=>x.value.trim()).filter(Boolean);if(os.length<2){btn.classList.remove("busy");toast("Zadej aspoň 2 možnosti");return}data.extra={options:os}}
       if(k==="duel"){const opp=$("#po_opp").value;if(!opp){btn.classList.remove("busy");toast("Vyber soupeře");return}const t=new Date(todayStr()+"T12:00:00");t.setDate(t.getDate()+(+$("#po_days").value||7));data.machineId=$("#po_dm").value;data.extra={opponent:opp,until:t.toISOString().slice(0,10)}}
-      if(k==="invite"){data.toUser=$("#po_to").value||null;data.gymId=$("#po_gym").value||null;const w=$("#po_when").value;data.whenAt=w?new Date(w).toISOString():null}
+      if(k==="invite"){data.toUser=$("#po_to").value||null;const w=$("#po_when").value;data.whenAt=w?new Date(w).toISOString():null}
       if(k==="pr"){const r=f.querySelector("input[name=po_pr]:checked");if(!r){btn.classList.remove("busy");toast("Nejdřív zapiš nějaký výkon");return}
         const [mid,gr]=r.value.split("|"),v=((S.prs.find(p=>p.id===S.me)||{}).best||{})[r.value]||{},m=S.machines.find(x=>x.id===mid);
         data.machineId=mid;data.gymId=m&&m.gymId||null;data.extra={w:v.w,r:v.r,grip:gr||"",date:v.date,name:m?m.name:""}}
