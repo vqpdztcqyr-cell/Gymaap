@@ -510,7 +510,8 @@ body.inwo footer.wrap{display:none}
 .rxw b{display:block}
 .wallh{display:flex;align-items:center;gap:12px;border-radius:14px;background:var(--panel);padding:10px 12px;margin:4px 0 12px}
 .wallh .lg{width:64px;height:40px;border-radius:8px;background:#161616;display:grid;place-items:center;overflow:hidden}.wallh .lg img{max-height:36px;object-fit:contain}
-.wallh b{display:block;font-size:19px}.rxl{font-size:15px;font-weight:600;white-space:nowrap}
+.wallh b{display:block;font-size:19px}
+.mgh{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:16px}.mgh:first-of-type{margin-top:4px}.rxl{font-size:15px;font-weight:600;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1461,7 +1462,7 @@ function libView(g){
   return`${CATS.map(c=>{const cs=all.filter(m=>inCat(m,c)).sort((a,b)=>isEx(a)-isEx(b)||String(a.name).localeCompare(b.name,"cs"));if(!cs.length)return"";
      const nm=cs.filter(m=>!isEx(m)).length,ne=cs.length-nm;
      return fold("l-"+c,`<span class="mt">${muscleSvg(c)}${esc(c)}</span>`,`<div class="rows">${cs.map(row).join("")}</div>`,false,[nm?nm+" "+(nm===1?"stroj":nm<5?"stroje":"strojů"):"",ne?ne+" "+(ne===1?"cvik":ne<5?"cviky":"cviků"):""].filter(Boolean).join(" · "))}).join("")}
-   ${more.length?fold("moreex","Další cviky",`<p class="meta" style="margin:0 0 10px">Cviky, které nepoužíváš. Otevři cvik a dej „Přidat k mým cvikům“, nebo ho rovnou zapiš.</p><div class="rows">${more.sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs")).map(row).join("")}</div>`,false,more.length):""}
+   ${more.length?fold("moreex","Další cviky",`<p class="meta" style="margin:0 0 10px">Cviky, které nepoužíváš. Otevři cvik a dej „Přidat k mým cvikům“, nebo ho rovnou zapiš.</p>${CATS.map(c=>{const cs=more.filter(m=>(m.category||"Jiné")===c).sort((a,b)=>String(a.name).localeCompare(b.name,"cs"));return cs.length?`<h4 class="mgh">${muscleSvg(c)}${esc(c)} <small class="meta">${cs.length}</small></h4><div class="rows">${cs.map(row).join("")}</div>`:""}).join("")}`,false,more.length):""}
    ${canEdit()?`<div class="ghostrow"><button class="btn" data-act="newmachine">+ Stroj</button><button class="btn" data-act="newex">+ Cvik</button></div>`:""}`;
 }
 function gymView(){
