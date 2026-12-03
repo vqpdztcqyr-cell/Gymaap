@@ -727,7 +727,7 @@ function profileForm(){
    <label class="f">Jméno nebo přezdívka<input type="text" id="p_nick" maxlength="30" value="${esc(p.nick)}" placeholder="Tvoje jméno" required></label>
    <label class="f">Popisek <small>ukáže se pod jménem v žebříčku</small><input type="text" id="p_bio" maxlength="60" value="${esc(p.bio)}" placeholder="např. Iron Gym, cíl 100 kg na bench"></label>
    <div class="f"><span>Pauza po zapsání série</span><div class="rest" style="margin-top:6px">${[60,90,120,180].map(v=>`<button type="button" class="chip${S.restSec===v?" on":""}" data-act="rest" data-v="${v}">${v} s</button>`).join("")}</div></div>
-   <label class="chip" style="margin:4px 0 14px"><input type="checkbox" id="p_autopr"${(()=>{try{return localStorage.getItem("gymapp-autopr")!=="0"}catch(e){return true}})()?" checked":""}>🏆 Sdílet moje nové rekordy do komunity</label>
+   <label class="chip" style="margin:4px 0 14px"><input type="checkbox" id="p_autopr"${(()=>{try{return localStorage.getItem("gymapp-autopr")!=="0"}catch(e){return true}})()?" checked":""}>🏆 Sdílet moje nové rekordy v Big 3 do komunity</label>
    <div class="actions"><button type="button" class="btn" data-act="logout">Odhlásit</button><button class="btn red" type="submit">Uložit profil</button></div>
    <p class="meta">Profil vidí všichni, kdo aplikaci používají.</p>
   </form>`;
@@ -956,7 +956,7 @@ function duelHtml(p,m){const x=p.extra||{},opp=x.opponent,acc=rx(p.id,"going").s
    ${over&&lead?`<div class="dwin">🏆 Vyhrál ${esc(who(lead))}! ${esc(who(lead===opp?p.userId:opp))} musí postnout meme 😂</div>`:over?`<div class="dwin">🤝 Remíza nebo nikdo nezvedal</div>`:!acc?`<small class="meta">Čeká, až ${esc(who(opp))} výzvu přijme.</small>`:`<small class="meta">Počítá se nejlepší série (odhad 1RM) zapsaná během duelu.</small>`}
    ${!acc&&!over&&opp===S.me?`<button class="btn red" data-act="react" data-id="${esc(p.id)}" data-k="going">⚔️ Přijímám</button>`:""}</div>`}
 async function autoPrPost(m,entry,b){
-  try{if(!db||!S.me||S.banned||S.cmOk!==true||isCardio(m))return;let on=true;try{on=localStorage.getItem("gymapp-autopr")!=="0"}catch(e){}if(!on)return;
+  try{if(!db||!S.me||S.banned||S.cmOk!==true||isCardio(m)||!BIG3.some(([id])=>id===m.id))return; /* jen Big 3 (jeho přání) */let on=true;try{on=localStorage.getItem("gymapp-autopr")!=="0"}catch(e){}if(!on)return;
     const now=new Date().toISOString(),data={kind:"pr",text:"",machineId:m.id,gymId:m.gymId||(myGymSet().has(S.gymId)?S.gymId:[...myGymSet()][0])||null,extra:{w:b.w,r:b.r,grip:entry.grip||"",date:entry.date,name:m.name,auto:true},createdAt:now,updatedAt:now};
     const id=uid();await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me})}catch(e){}
 }
