@@ -24,7 +24,7 @@ function abCompute(D){
   const ptsFor=rank=>rank<=P.length?P[rank-1]:P[P.length-1];
   const riders={};for(const r of D.riders)riders[r.id]=r;
   const rounds=[...D.rounds].sort((a,b)=>String(a.date).localeCompare(b.date)||String(a.created_at).localeCompare(b.created_at));
-  const best={},league={},prs=[],out={},abs={"500":[],"1000":[]};let standPrev=null,standNow=[];
+  const best={},lastT={},league={},prs=[],out={},abs={"500":[],"1000":[]};let standPrev=null,standNow=[];
   const L=id=>league[id]=league[id]||{id,pts:0,wins:0,prs:0,rounds:0,hist:[]};
   const standings=()=>{const a=Object.values(league).filter(x=>riders[x.id]).sort((x,y)=>y.pts-x.pts||y.wins-x.wins||String(riders[x.id].name).localeCompare(riders[y.id].name,"cs"));
     let rk=0;return a.map((x,i)=>{if(i===0||x.pts!==a[i-1].pts)rk=i+1;return{id:x.id,rank:rk,pts:x.pts}})};
@@ -35,7 +35,7 @@ function abCompute(D){
       let rk=0;o.disc[d]=rs.map((x,i)=>{if(i===0||Number(x.time_s)!==Number(rs[i-1].time_s))rk=i+1;
         const k=x.rider_id+"|"+d,prev=best[k],t=Number(x.time_s),isPr=!!prev&&t<prev.t,p=ptsFor(rk),b=isPr?bonus:0;
         o.total[x.rider_id]=(o.total[x.rider_id]||0)+p+b;
-        return{res:x,rank:rk,pts:p,bonus:b,pr:isPr,prev:prev?prev.t:null,impr:isPr?Math.round((prev.t-t)*100)/100:null}});
+        const lt=lastT[k];return{res:x,rank:rk,pts:p,bonus:b,pr:isPr,prev:prev?prev.t:null,impr:isPr?Math.round((prev.t-t)*100)/100:null,last:lt!=null?lt:null,dl:lt!=null?Math.round((t-lt)*10)/10:null}});
     }
     const tot=Object.entries(o.total),mx=Math.max(0,...tot.map(x=>x[1]));
     o.winners=tot.length?tot.filter(x=>x[1]===mx).map(x=>x[0]):[];
@@ -44,7 +44,7 @@ function abCompute(D){
       standPrev=Object.keys(league).length?standings():null;
       for(const d of AB_DISC)for(const row of o.disc[d]){const x=row.res,k=x.rider_id+"|"+d,t=Number(x.time_s);
         if(row.pr){const ev={rider:x.rider_id,disc:d,old:row.prev,neu:t,impr:row.impr,date:r.date,round:r.id,bonus:row.bonus};prs.push(ev);o.prs.push(ev);L(x.rider_id).prs++}
-        if(!best[k]||t<best[k].t)best[k]={t,date:r.date,round:r.id};
+        if(!best[k]||t<best[k].t)best[k]={t,date:r.date,round:r.id};lastT[k]=t;
         const a=abs[d],cur=a.length?a[a.length-1].t:Infinity;if(t<cur)a.push({t,rider:x.rider_id,date:r.date,round:r.id})}
       for(const [id,v] of Object.entries(o.total)){const l=L(id);l.pts+=v;l.rounds++;l.hist.push({round:r.id,date:r.date,pts:v})}
       for(const id of o.winners)L(id).wins++;
@@ -93,7 +93,7 @@ function abRoundsView(C){
 }
 function abResTable(C,o,d){
   const rows=o.disc[d];if(!rows.length)return`<p class="abnote">Bez výsledků.</p>`;
-  return`<div class="abtbl"><div class="abth"><span>#</span><span>Závodník</span><span>Čas</span><span>Body</span></div>${rows.map(x=>`<button class="abtr${x.rank===1?" gold":""}" ${S.admin?`data-act="abedit" data-id="${esc(x.res.id)}"`:"disabled"}><span class="abrk">${x.rank}</span><span class="abnm"><b>${esc(abName(x.res.rider_id))}${x.pr?` <i class="abpr">PR −${abF(x.impr,1)} s</i>`:""}</b></span><span class="abtime">${abT(x.res.time_s)}</span><span class="abpts">${x.pts}${x.bonus?`<small>+${x.bonus}</small>`:""}</span></button>`).join("")}</div>`;
+  return`<div class="abtbl"><div class="abth"><span>#</span><span>Závodník</span><span>Čas</span><span>Body</span></div>${rows.map(x=>`<button class="abtr${x.rank===1?" gold":""}" ${S.admin?`data-act="abedit" data-id="${esc(x.res.id)}"`:"disabled"}><span class="abrk">${x.rank}</span><span class="abnm"><b>${esc(abName(x.res.rider_id))}${x.pr?` <i class="abpr">PR −${abF(x.impr,1)} s</i>`:""}</b><small>${x.dl==null?"první zápis":x.dl<0?`<span class="abup">▼ ${abF(-x.dl,1)} s</span> oproti minule (${abT(x.last)})`:x.dl>0?`<span class="abdn">▲ ${abF(x.dl,1)} s</span> oproti minule (${abT(x.last)})`:`stejně jako minule`}</small></span><span class="abtime">${abT(x.res.time_s)}</span><span class="abpts">${x.pts}${x.bonus?`<small>+${x.bonus}</small>`:""}</span></button>`).join("")}</div>`;
 }
 function abRoundView(C,id){
   const o=C.out[id],r=o.round;
@@ -293,7 +293,9 @@ function abDrawRound(C,o){
   /* dvě disciplíny vedle sebe */
   const col=(d,X)=>{T(`${d} M`,X,410,F(900,34),RED);const rs=o.disc[d].slice(0,6);
     rs.forEach((r,i)=>{const Y=462+i*58;x.fillStyle=i===0?"rgba(255,255,255,.12)":"rgba(255,255,255,.05)";x.fillRect(X-10,Y-38,470,50);
-      T(String(r.rank),X+4,Y,F(900,28));const nm=abName(r.res.rider_id).toUpperCase()+(r.pr?" 🔥":"");T(nm,X+48,Y,fit(nm,230,28,800));T(abT(r.res.time_s),X+450,Y,F(900,28),"#fff","right")});
+      T(String(r.rank),X+4,Y,F(900,28));const nm=abName(r.res.rider_id).toUpperCase()+(r.pr?" 🔥":"");T(nm,X+48,Y,fit(nm,170,28,800));
+      if(r.dl!=null)T(r.dl<0?`▼${(-r.dl).toFixed(1).replace(".",",")}`:r.dl>0?`▲${r.dl.toFixed(1).replace(".",",")}`:"=",X+300,Y,F(800,20),r.dl<0?"#2fd36b":r.dl>0?"#ff6b60":"#aaa","right");
+      T(abT(r.res.time_s),X+450,Y,F(900,28),"#fff","right")});
     if(!rs.length)T("bez výsledků",X,462,F(700,26),"#888");
     if(o.disc[d].length>6)T(`+ ${o.disc[d].length-6} dalších`,X,462+6*58,F(700,22),"#888")};
   col("500",70);col("1000",560);
@@ -301,10 +303,17 @@ function abDrawRound(C,o){
   /* osobní rekordy */
   if(o.prs.length){T("🔥 OSOBNÍ REKORDY",70,y,F(900,30),RED);y+=48;
     o.prs.slice(0,3).forEach(p=>{const t=`${abName(p.rider)} ${p.disc} m: ${abT(p.neu)} (−${abF(p.impr,1)} s)`;T(t,70,y,fit(t,940,28,700),"#eee");y+=42});y+=14}
+  /* progres od prvního zápisu (jen kdo dnes jel a má aspoň 2 časy) */
+  const prog=[];for(const d of AB_DISC)for(const r of o.disc[d]){const rid=r.res.rider_id,first=C.rounds.filter(rr=>rr.closed).map(rr=>C.out[rr.id].disc[d].find(z=>z.res.rider_id===rid)).find(Boolean);
+    if(first&&first.res.id!==r.res.id){const df=Math.round((Number(first.res.time_s)-Number(r.res.time_s))*10)/10;if(df>0)prog.push({rid,d,df,from:first.res.time_s,to:r.res.time_s})}}
+  prog.sort((a,b)=>b.df-a.df);
+  if(prog.length){T("📈 PROGRES OD PRVNÍHO KOLA",70,y,F(900,30),RED);y+=48;
+    prog.slice(0,3).forEach(p=>{const t=`${abName(p.rid)} ${p.d} m: ${abT(p.from)} → ${abT(p.to)} (−${abF(p.df,1)} s)`;T(t,70,y,fit(t,940,28,700),"#eee");y+=42});y+=14}
   /* liga top 5 */
   T("👑 LIGA",70,y,F(900,30),RED);y+=46;const top=C.table.filter(s=>s.pts>0).slice(0,5),cw=188;
   top.forEach((s,i)=>{const X=70+i*cw;x.fillStyle=i===0?"rgba(225,6,0,.85)":"rgba(255,255,255,.07)";x.fillRect(X,y-34,cw-12,96);
     T(s.rank+".",X+12,y,F(900,26));const nm=C.riders[s.id].name.toUpperCase();T(nm,X+12,y+38,fit(nm,cw-36,24,800));T(s.pts+" b.",X+cw-24,y,F(900,24),"#fff","right")});
+  T("▼ zlepšení / ▲ zhoršení oproti minulému času (s)",540,1252,F(700,20),"#999","center");
   T("„ŽÁDNÉ VÝMLUVY. JEN WATTY.“",540,1300,F(900,32),RED,"center");
   const text=`🏁 Pedálové peklo – kolo ${dcz(o.round.date)}\n🏆 Vítěz dne: ${o.winners.map(abName).join(", ")||"–"}${o.prs.length?` · 🔥 ${o.prs.length}× osobní rekord`:""}\nCelé výsledky najdeš v SKP Judo → 🔥 Airbike.`;
   return new Promise(res=>c.toBlob(b=>res(b?{blob:b,text}:null),"image/png"));
