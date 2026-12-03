@@ -1,4 +1,5 @@
-// Gymapp – funkce "push": rozešle notifikaci na telefony (pozvánky, "Jsem v gymu", tituly týdne).
+// Gymapp – funkce "push": rozešle notifikaci na telefony (pozvánky, "Jsem v gymu", tituly týdne)
+// a převádí krátké odkazy na TikTok na číslo videa (?tt=odkaz).
 // Volá ji databáze (trigger v 6-upozorneni.sql). Bez knihoven, jen Web Crypto.
 // V Supabase: Edge Functions → nová funkce "push" → vložit tento kód → Deploy,
 // a v jejím nastavení vypnout "Verify JWT" (ochranu dělá tajný x-hook).
@@ -94,7 +95,27 @@ const BAD = ["maštizmrd", "plešatý zmrd", "skipman"];
 const any = (a: string[]) => a[Math.floor(Math.random() * a.length)];
 const cut = (t: string, n = 120) => (t && t.length > n ? t.slice(0, n - 1) + "…" : t || "");
 
+// převod krátkého odkazu na TikTok (vm.tiktok.com/…) na číslo videa, aby šlo přehrát přímo v aplikaci
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET, OPTIONS" };
+async function tiktokId(link: string) {
+  const src = new URL(link);
+  if (!/(^|\.)tiktok\.com$/.test(src.hostname)) return null;
+  const pick = (t: string) => (t.match(/\/video\/(\d{8,})/) || [])[1] || null;
+  let id = pick(src.pathname);
+  if (id) return id;
+  const r = await fetch(src.href, { redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)" } });
+  id = pick(r.url);
+  if (!id) id = pick(await r.text());
+  return id;
+}
+
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  const tt = new URL(req.url).searchParams.get("tt");
+  if (tt !== null) {
+    try { return Response.json({ id: await tiktokId(tt) }, { headers: CORS }); }
+    catch { return Response.json({ id: null }, { headers: CORS }); }
+  }
   try {
     const [cfg] = (await db("push_config?id=eq.1&select=*")) as Cfg[];
     if (!cfg || req.headers.get("x-hook") !== cfg.hook_secret) return new Response("no", { status: 401 });

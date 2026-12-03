@@ -692,3 +692,9 @@ drop policy if exists "posts read" on public.posts;
 create policy "posts read" on public.posts for select using (
   user_id = auth.uid() or to_user = auth.uid() or public.is_admin()
   or (to_user is null and (gym_id = any(public.my_gyms()) or (gym_id is null and public.shares_gym(user_id)))));
+
+-- Gymapp: příspěvky s TikTok videem.
+-- Spusť jednou v Supabase → SQL Editor. Je bezpečné ho pustit znovu.
+alter table public.posts drop constraint if exists posts_kind_check;
+alter table public.posts add constraint posts_kind_check
+  check (kind in ('invite','photo','meme','beforeafter','challenge','pr','poll','duel','tiktok'));

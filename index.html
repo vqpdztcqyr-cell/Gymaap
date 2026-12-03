@@ -511,6 +511,9 @@ body.inwo footer.wrap{display:none}
 .wallh{display:flex;align-items:center;gap:12px;border-radius:14px;background:var(--panel);padding:10px 12px;margin:4px 0 12px}
 .wallh .lg{width:64px;height:40px;border-radius:8px;background:#161616;display:grid;place-items:center;overflow:hidden}.wallh .lg img{max-height:36px;object-fit:contain}
 .wallh b{display:block;font-size:19px}
+.ttv{position:relative;width:100%;max-width:340px;margin:6px auto 4px;aspect-ratio:9/16;max-height:72vh;border-radius:14px;overflow:hidden;background:#000}
+.ttv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ttl2{display:block;text-align:center;font-size:13px;color:var(--mute);margin:2px 0 6px}
 .mgh{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:16px}.mgh:first-of-type{margin-top:4px}.rxl{font-size:15px;font-weight:600;white-space:nowrap}
 </style>
 </head>
@@ -1248,7 +1251,14 @@ function banner(){
   return"";
 }
 /* ---------- komunita ---------- */
-const PKINDS={invite:["🏋️","Pozvánka na trénink"],photo:["📸","Fotka z gymu"],meme:["😂","Meme"],beforeafter:["⏳","Před a po"],challenge:["🔥","Výzva týdne"],pr:["🏆","Nový rekord"],poll:["📊","Anketa"],duel:["⚔️","Duel 1 na 1"]};
+const PKINDS={invite:["🏋️","Pozvánka na trénink"],photo:["📸","Fotka z gymu"],meme:["😂","Meme"],beforeafter:["⏳","Před a po"],challenge:["🔥","Výzva týdne"],pr:["🏆","Nový rekord"],poll:["📊","Anketa"],duel:["⚔️","Duel 1 na 1"],tiktok:["🎵","TikTok video"]};
+/* TikTok: z odkazu zjistí číslo videa (krátké odkazy vm.tiktok.com převede funkce v Supabase) a přehraje ho přímo v aplikaci */
+const ttId=u=>{const m=String(u||"").match(/tiktok\.com\/(?:@[^/]+\/video|v|embed(?:\/v2)?|player\/v1)\/(\d{8,})/);return m?m[1]:null};
+async function ttResolve(u){let id=ttId(u);if(id)return id;
+  try{const r=await fetch("https://www.tiktok.com/oembed?url="+encodeURIComponent(u));if(r.ok){const j=await r.json();id=(String(j.html||"").match(/data-video-id="(\d+)"/)||[])[1]||ttId(j.html);if(id)return id}}catch(e){}
+  try{const c=window.GYMAPP_CONFIG||{},r=await fetch(c.url+"/functions/v1/hyper-handler?tt="+encodeURIComponent(u));if(r.ok){const j=await r.json();if(j.id)return j.id}}catch(e){}
+  return null}
+const ttPlayer=vid=>`<div class="ttv"><iframe src="https://www.tiktok.com/player/v1/${esc(vid)}?description=1&music_info=1&rel=0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="TikTok video"></iframe></div>`;
 function ago(t){const d=(Date.now()-new Date(t))/1000;if(!(d>=0))return"";if(d<60)return"teď";if(d<3600)return Math.floor(d/60)+" min";if(d<86400)return Math.floor(d/3600)+" h";const n=Math.floor(d/86400);return n===1?"včera":n<7?`před ${n} dny`:dcz(String(t).slice(0,10))}
 function whenTxt(t){const d=new Date(t);if(isNaN(d))return"";return["ne","po","út","st","čt","pá","so"][d.getDay()]+" "+d.getDate()+". "+(d.getMonth()+1)+". "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 const EMO=[
@@ -1278,6 +1288,7 @@ function postCard(p){
   if(p.kind==="challenge")body=`<div class="pch">${esc(p.text)}</div>`;
   if(p.kind==="beforeafter")body=`<div class="pba"><figure>${img(p.photoUrl)}<figcaption>Před</figcaption></figure><figure>${img(p.photo2Url)}<figcaption>Po</figcaption></figure></div>`;
   if(p.kind==="photo"||p.kind==="meme")body=img(p.photoUrl,"pimg");
+  if(p.kind==="tiktok"&&p.extra)body=(p.extra.vid?ttPlayer(p.extra.vid):"")+(okUrl(p.extra.url)?`<a class="ttl2" href="${esc(p.extra.url)}" target="_blank" rel="noopener">Otevřít v TikToku ↗</a>`:"");
   if(p.kind==="poll")body=pollHtml(p);
   if(p.kind==="duel")body=duelHtml(p,m);
   const txt=p.kind!=="challenge"&&p.kind!=="poll"&&p.text?`<p class="ptx">${esc(p.text)}</p>`:"";
@@ -1338,6 +1349,7 @@ function postForm(k){
      <label class="f">Jak dlouho<select id="po_days"><option value="3">3 dny</option><option value="7" selected>týden</option><option value="14">14 dní</option></select></label>
      <p class="meta" style="margin:0">Vyhrává nejlepší série (odhad 1RM), kterou si během duelu zapíšete. Poražený postuje meme 😂</p>`:""}
    ${k==="beforeafter"?file("po_f1","Fotka před",true)+file("po_f2","Fotka po",true):""}
+   ${k==="tiktok"?`<label class="f">Odkaz na TikTok <small>v TikToku dej Sdílet → Kopírovat odkaz a vlož ho sem</small><input type="url" id="po_tt" required placeholder="https://vm.tiktok.com/…" inputmode="url"></label>`:""}
    ${k==="poll"?"":`<label class="f">${k==="challenge"?"Jaká je výzva?":k==="duel"?"Hláška pro soupeře":"Text"}<textarea id="po_text" rows="3"${k==="challenge"?' required placeholder="např. 100 kliků denně celý týden"':k==="invite"?' placeholder="např. Jdu na nohy, kdo jde se mnou?"':k==="duel"?' placeholder="např. Připrav se na porážku 😤"':""}></textarea></label>`}
    <div class="actions"><span></span><button class="btn red" type="submit">Zveřejnit</button></div>
   </form>`;
@@ -1837,6 +1849,8 @@ document.addEventListener("submit",async e=>{
       const k=f.dataset.k,now=new Date().toISOString(),data={kind:k,text:k==="poll"?$("#po_q").value.trim():$("#po_text").value.trim(),gymId:($("#po_gym")||{}).value||null,createdAt:now,updatedAt:now};
       if(k==="poll"){const os=[...f.querySelectorAll(".po_o")].map(x=>x.value.trim()).filter(Boolean);if(os.length<2){btn.classList.remove("busy");toast("Zadej aspoň 2 možnosti");return}data.extra={options:os}}
       if(k==="duel"){const opp=$("#po_opp").value;if(!opp){btn.classList.remove("busy");toast("Vyber soupeře");return}const t=new Date(todayStr()+"T12:00:00");t.setDate(t.getDate()+(+$("#po_days").value||7));data.machineId=$("#po_dm").value;data.extra={opponent:opp,until:t.toISOString().slice(0,10)}}
+      if(k==="tiktok"){const u=$("#po_tt").value.trim();btn.textContent="Načítám video…";const vid=await ttResolve(u);btn.textContent="Zveřejnit";
+        if(!vid){btn.classList.remove("busy");toast("Z odkazu se nepodařilo načíst video. Zkus odkaz z prohlížeče (tiktok.com/@…/video/…)");return}data.extra={url:u,vid}}
       if(k==="invite"){data.toUser=$("#po_to").value||null;const w=$("#po_when").value;data.whenAt=w?new Date(w).toISOString():null}
       if(k==="pr"){const r=f.querySelector("input[name=po_pr]:checked");if(!r){btn.classList.remove("busy");toast("Nejdřív zapiš nějaký výkon");return}
         const [mid,gr]=r.value.split("|"),v=((S.prs.find(p=>p.id===S.me)||{}).best||{})[r.value]||{},m=S.machines.find(x=>x.id===mid);
