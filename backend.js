@@ -187,6 +187,7 @@
       const { error } = await sb.from('pending_logs').insert(row); if (error) throw error;
     },
     async del(id) { const { error } = await sb.from('pending_logs').delete().eq('id', id); if (error) throw error; },
+    async last(u, mid) { const { data, error } = await sb.rpc('partner_last', { u, mid }); if (error) throw error; return (data || []).map(r => ({ grip: r.grip || '', sets: r.sets || [], date: r.date })); },
   };
   const ab = {
     async load() {

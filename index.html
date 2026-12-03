@@ -1153,14 +1153,16 @@ function logForm(m,ent,inline,forP){
   const g=gym(),u=(g&&g.unit)||"kg";
   const opts=(m.grips&&m.grips.length)?m.grips:GRIPS;
   const any=lastFor(m.id,null);let sel=ent?(ent.grip||""):any?(any.grip||""):(opts[0]||"");
+  const pl=forP?plastFor(forP,m.id):null;if(forP&&pl===undefined)plastLoad(forP,m.id);
+  if(forP&&pl&&pl.length){const g0=pl.slice().sort((a,b)=>String(b.date).localeCompare(a.date))[0];sel=g0.grip}
   const dr=forP?null:getDraft(m.id,ent&&ent.id);if(dr)sel=dr.grip;
-  const last=forP?null:lastFor(m.id,sel),sg=!forP&&!ent&&!isCardio(m)&&suggest(m,sel);
+  const last=forP?plastFor(forP,m.id,sel):lastFor(m.id,sel),sg=!forP&&!ent&&!isCardio(m)&&suggest(m,sel);
   const all=[...new Set([...opts,...(sel&&!opts.includes(sel)?[sel]:[])])];
   return`${inline?"":`<div class="top"><h2>${ent?"Upravit zápis":"Zapsat"}: ${esc(m.name)}</h2><button class="btn sm ghost" data-act="open" data-id="${esc(m.id)}" aria-label="Zpět">✕</button></div>`}
   <form id="logForm" data-id="${esc(m.id)}" data-entry="${esc(ent?ent.id:"")}"${forP?` data-for="${esc(forP)}"`:""}${dr?' data-dirty="1"':""}>
    <fieldset><legend>Jaký úchop používáš?</legend><div class="wrapchips" id="lgBox">${all.map(x=>`<label class="chip"><input type="radio" name="l_grip" value="${esc(x)}"${x===sel?" checked":""}>${esc(x)}</label>`).join("")}<label class="chip"><input type="radio" name="l_grip" value=""${sel===""?" checked":""}>Bez úchopu</label></div>
     ${inline?"":`<div class="row2"><input type="text" id="l_newgrip" placeholder="Jiný úchop…"><button type="button" class="btn" data-act="addlgrip">Přidat úchop</button></div>`}</fieldset>
-   <p class="meta" id="l_last" style="margin:0">${dr?`<span class="tag st">obnoveno</span> Rozepsané série z ${esc(new Date(dr.at).toLocaleTimeString("cs-CZ",{hour:"2-digit",minute:"2-digit"}))}, ještě neuložené. `:""}${forP?`👥 Zapisuješ za kámoše <b>${esc(who(forP))}</b>. Uloží se mu, až to potvrdí.`:ent?"Upravuješ uložený zápis.":lastTxt(last)+(sg?` Návrh na nejtěžší sérii: ${esc(fmt(sg.w))} ${esc(u)}.`:"")}</p>
+   <p class="meta" id="l_last" style="margin:0">${dr?`<span class="tag st">obnoveno</span> Rozepsané série z ${esc(new Date(dr.at).toLocaleTimeString("cs-CZ",{hour:"2-digit",minute:"2-digit"}))}, ještě neuložené. `:""}${forP?`👥 Zapisuješ za kámoše <b>${esc(who(forP))}</b>. Uloží se mu, až to potvrdí. ${pl===undefined?"Načítám jeho minulé váhy…":last?"Jeho "+lastTxt(last).toLowerCase():"Na tenhle úchop zatím nemá zápis."}`:ent?"Upravuješ uložený zápis.":lastTxt(last)+(sg?` Návrh na nejtěžší sérii: ${esc(fmt(sg.w))} ${esc(u)}.`:"")}</p>
    ${inline?`<input type="hidden" id="l_date" value="${esc(todayStr())}">`:`<label class="f">Datum<input type="date" id="l_date" value="${esc(ent?ent.date:todayStr())}" required></label>`}
    <div class="sets"><div class="sethead"><span>${isCardio(m)?"Úsek":"Série"}</span><span>${isCardio(m)?"kcal":esc(u)}</span><span>${isCardio(m)?"Sek.":"Opak."}</span><span>✓</span><span></span></div>
     <div id="setsBox">${setRows(dr&&dr.sets.length?dr.sets:ent?setsOf(ent):planSets(last,sg),!ent)}</div>
@@ -1368,6 +1370,11 @@ function woEndSheet(){const w=S.wo;if(!w)return"";const n=(w.ids||[]).length,dn=
    <button class="btn danger" data-act="wocancel">🗑 Zrušit trénink${nl?` a smazat ${nl} ${nl===1?"zápis":nl<5?"zápisy":"zápisů"}`:""}</button></div>
    <p class="meta">Dokončit: co jsi zapsal, zůstane uložené. Zrušit: trénink se zahodí${nl?" včetně zápisů z něj":""}.</p>`}
 /* ---------- společný trénink: zápisy za kámoše jdou k němu ke schválení ---------- */
+/* kámošovy minulé váhy (databáze je vydá jen kámošovi ze stejné posilovny) */
+function plastFor(u,mid,g){const k=u+"|"+mid,x=(S.plast=S.plast||{})[k];if(g===undefined)return x;return x?x.find(y=>(y.grip||"")===(g||""))||null:null}
+async function plastLoad(u,mid){const k=u+"|"+mid;S.plast=S.plast||{};if(S.plast[k]!==undefined||(S.plastBusy=S.plastBusy||{})[k])return;S.plastBusy[k]=1;
+  let r=[];try{const B=window.gymBackend&&window.gymBackend.pend;if(B&&B.last)r=await B.last(u,mid)}catch(e){}
+  S.plast[k]=r;delete S.plastBusy[k];if(S.wo&&S.wo.forP){S.wo.v++;render()}}
 function woWhoHtml(){const w=S.wo;if(!w||!w.partner)return"";return`<div class="wowho"><button class="${w.forP?"":"on"}" data-act="wowho" data-v="">Já</button><button class="${w.forP?"on":""}" data-act="wowho" data-v="p">${esc(who(w.partner))}</button></div>`}
 function partnerSheet(){const g=gym(),ids=Object.keys(S.profiles).filter(id=>id!==S.me&&prof(id).nick&&!ghost(id)&&(g?(prof(id).prefs&&Array.isArray(prof(id).prefs.gyms)&&prof(id).prefs.gyms.includes(g.id)):shares(id))).sort((a,b)=>who(a).localeCompare(who(b),"cs"));
   return`<div class="top"><h2>👥 S kým cvičíš?</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
@@ -1837,7 +1844,7 @@ function unread(){if(!S.me)return 0;const t=seenAt(),mine=new Set(S.posts.filter
 /* průběžné ukládání: rozpracovaný trénink a rozepsané série přežijí pád nebo zavření aplikace */
 function saveWo(){ls.set("gymapp-wo",S.wo?{wo:S.wo,gymId:S.gymId,timer:S.timer,at:Date.now()}:null)}
 function getDraft(mid,eid){const d=ls.get("gymapp-draft");return d&&d.mid===mid&&(d.entry||"")===(eid||"")&&Date.now()-(d.at||0)<12*3600e3?d:null}
-function saveDraft(){const f=$("#logForm");if(!f)return;const sets=[];document.querySelectorAll("#setsBox .setrow").forEach(r=>{const w=r.querySelector(".sw").value,rr=r.querySelector(".sr").value,ph=r.querySelector(".sr").placeholder;if(w===""&&rr==="")return;const x={w:w===""?"":Number(w)};if(rr!=="")x.r=Number(rr);else if(ph)x.ph=ph;if(r.dataset.d)x.d=true;sets.push(x)});const note=($("#l_note")||{}).value||"";
+function saveDraft(){const f=$("#logForm");if(!f||f.dataset.for)return;const sets=[];document.querySelectorAll("#setsBox .setrow").forEach(r=>{const w=r.querySelector(".sw").value,rr=r.querySelector(".sr").value,ph=r.querySelector(".sr").placeholder;if(w===""&&rr==="")return;const x={w:w===""?"":Number(w)};if(rr!=="")x.r=Number(rr);else if(ph)x.ph=ph;if(r.dataset.d)x.d=true;sets.push(x)});const note=($("#l_note")||{}).value||"";
   if(!sets.length&&!note){const d=ls.get("gymapp-draft");if(d&&d.mid===f.dataset.id)ls.set("gymapp-draft",null);return}
   ls.set("gymapp-draft",{mid:f.dataset.id,entry:f.dataset.entry||"",grip:(f.querySelector("input[name=l_grip]:checked")||{}).value||"",date:($("#l_date")||{}).value||"",sets,note,at:Date.now()})}
 const draftLater=()=>{clearTimeout(draftLater.t);draftLater.t=setTimeout(saveDraft,60)};
@@ -2076,6 +2083,9 @@ document.addEventListener("change",async e=>{
   if(e.target.name==="pl_m"){const f=$("#planForm");let ord=(f.dataset.ord?f.dataset.ord.split(","):[...f.querySelectorAll("[data-ord]")].filter(x=>x.textContent).sort((a,b)=>a.textContent-b.textContent).map(x=>x.dataset.ord));
     ord=ord.filter(x=>x!==e.target.value);if(e.target.checked)ord.push(e.target.value);f.dataset.ord=ord.join(",");
     f.querySelectorAll("[data-ord]").forEach(x=>{const i=ord.indexOf(x.dataset.ord);x.textContent=i<0?"":i+1});return}
+  if(e.target.name==="l_grip"&&$("#logForm").dataset.for){const f=$("#logForm"),l=plastFor(f.dataset.for,f.dataset.id,e.target.value);
+    $("#l_last").innerHTML=`👥 Zapisuješ za kámoše <b>${esc(who(f.dataset.for))}</b>. Uloží se mu, až to potvrdí. ${l?"Jeho "+lastTxt(l).toLowerCase():"Na tenhle úchop zatím nemá zápis."}`;
+    if(![...$("#setsBox").querySelectorAll(".sr")].some(x=>x.value!==""))$("#setsBox").innerHTML=setRows(planSets(l,null));return}
   if(e.target.name==="l_grip"){const mid=$("#logForm").dataset.id,l=lastFor(mid,e.target.value);$("#l_last").textContent="";$("#l_last").innerHTML=lastTxt(l);
     if($("#logForm").dataset.entry)return;const mm=S.machines.find(x=>x.id===mid),sg=mm&&!isCardio(mm)&&suggest(mm,e.target.value);
     const typed=[...$("#setsBox").querySelectorAll(".sr")].some(x=>x.value!=="");
