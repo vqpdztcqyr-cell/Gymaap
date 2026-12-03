@@ -2097,6 +2097,7 @@ window.gaPostImage=async(blob,text,gymId)=>{if(!db||!S.me||!assets)throw{code:"o
   const r=await assets.upload(blob,{type:"image/png"}),now=new Date().toISOString(),id=uid();
   const data={kind:"photo",text:text||"",gymId,photoId:r.id,photoUrl:r.url,createdAt:now,updatedAt:now};
   await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me});return id};
+window.gaDeletePost=async id=>{const p=S.posts.find(x=>x.id===id);await db.doc("posts/"+id).delete();S.posts=S.posts.filter(x=>x.id!==id);if(p)dropPhoto(p.photoId)};
 boot();
 }
 </script>

@@ -106,7 +106,7 @@ function abRoundView(C,id){
    <h3 class="abh3">AirBike 1000 m</h3>${abResTable(C,o,"1000")}
    ${o.order.length?`<h3 class="abh3">Celkové pořadí kola</h3><div class="abtbl">${o.order.map(([rid,p],i)=>`<div class="abtr"><span class="abrk">${i&&p===o.order[i-1][1]?"":i+1}</span><span class="abnm"><b>${esc(abName(rid))}</b></span><span></span><span class="abpts">${p}</span></div>`).join("")}</div>`:""}
    ${o.prs.length?`<h3 class="abh3">Osobní rekordy</h3>${o.prs.map(p=>`<p class="abprl">🔥 <b>${esc(abName(p.rider))}</b> ${p.disc} m: ${abT(p.old)} → <b>${abT(p.neu)}</b> (−${abF(p.impr,1)} s, +${p.bonus} b.)</p>`).join("")}`:""}
-   ${o.order.length&&S.admin&&o.round.closed?`<h3 class="abh3">Poslat do komunity SKP Judo</h3><p class="abnote" style="margin-top:-4px">Po vyhodnocení kola se obrázky pošlou samy. Tady je můžeš poslat znovu.</p><div class="abgrid"><button class="abbtn" data-act="abimg" data-k="500" data-id="${esc(id)}">📸 500 m</button><button class="abbtn" data-act="abimg" data-k="1000" data-id="${esc(id)}">📸 1000 m</button><button class="abbtn" data-act="abimg" data-k="win" data-id="${esc(id)}">📸 Vítěz dne</button><button class="abbtn" data-act="abimg" data-k="order" data-id="${esc(id)}">📸 Body z kola</button>${o.prs.length?`<button class="abbtn" data-act="abimg" data-k="prs" data-id="${esc(id)}">📸 Rekordy</button>`:""}</div>`:""}
+   ${o.order.length&&S.admin&&o.round.closed?`<h3 class="abh3">Poslat do komunity SKP Judo</h3><p class="abnote" style="margin-top:-4px">Po vyhodnocení se do komunity pošle jeden souhrnný obrázek kola. Po opravě výsledku ho tady můžeš poslat znovu.</p><button class="abbtn wide" data-act="abimg" data-k="round" data-id="${esc(id)}">📣 Poslat souhrn kola</button>`:""}
    ${S.admin?`<div class="abact" style="margin-top:22px"><button class="abbtn ghost" data-act="abeditround" data-id="${esc(id)}">Upravit datum / poznámku</button></div>`:""}`;
 }
 function abRidersView(C){
@@ -176,6 +176,7 @@ function abSheet(sh){
      <h3 style="margin:18px 0 8px">Bodování</h3>
      <form id="abSetForm"><label class="f">Body za 1., 2., 3. … místo <small>poslední číslo platí i pro všechna další místa</small><input type="text" id="ab_pts" value="${esc((D.settings.points||[]).join(", "))}" required></label>
       <label class="f">Bonus za osobní rekord<input type="number" id="ab_bonus" min="0" step="1" value="${esc(D.settings.pr_bonus)}" required></label><div class="actions"><span></span><button class="btn red" type="submit">Uložit bodování</button></div></form>
+     <h3 style="margin:18px 0 8px">Komunita</h3><p class="meta" style="margin:0 0 8px">Smaže z komunity SKP Judo všechny dřívější obrázky z ligy (včetně souhrnů). Souhrn kola pak můžeš poslat znovu v detailu kola.</p><button class="btn" data-act="abclean" style="margin-bottom:6px">🧹 Uklidit obrázky ligy z komunity</button>
      <h3 style="margin:18px 0 8px">Export a záloha</h3><div class="abact wrap light"><button class="btn" data-act="abxlsx">📊 Excel</button><button class="btn" data-act="abpdf">📄 PDF</button></div>
      <h3 style="margin:18px 0 8px">Historie změn</h3><div id="abChanges">${S.ab.changes?abChangesHtml():`<button class="btn" data-act="abchanges">Zobrazit</button>`}</div>`}
   return"";
@@ -225,8 +226,8 @@ async function abAct(a,t){
   if(a==="abcloseround"||a==="abreopen"){const r=A.data.rounds.find(x=>x.id===id);if(!r)return;
     try{await B.save("ab_rounds",{id,closed:a==="abcloseround"});await abLoad(true);
       if(a==="abcloseround"){toast("🏁 Kolo vyhodnoceno, posílám výsledky do komunity…");const o=abCompute(A.data).out[id];let n=0;
-        for(const k of ["win","500","1000","order",...(o&&o.prs.length?["prs"]:[]),"league"])if((k==="500"||k==="1000")&&!(o&&o.disc[k].length))continue;else if(await abImage(k,k==="league"?null:id,true))n++;
-        toast(n?`🏁 Kolo vyhodnoceno, ${n} obrázků je v komunitě SKP Judo`:"🏁 Kolo vyhodnoceno")}
+        if(o&&o.order.length&&await abImage("round",id,true))n++;
+        toast(n?"🏁 Kolo vyhodnoceno, souhrn je v komunitě SKP Judo":"🏁 Kolo vyhodnoceno")}
       else toast("Kolo je znovu otevřené")}catch(e){toast("Nepovedlo se")}return}
   if(a==="abdelres"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Opravdu smazat?";return}
     try{await B.del("ab_results",id);await abLoad(true);closeSheet();toast("Smazáno, body přepočítány")}catch(e){toast("Nepovedlo se smazat")}return}
@@ -234,6 +235,11 @@ async function abAct(a,t){
     try{await B.del("ab_rounds",id);A.round=null;await abLoad(true);closeSheet();toast("Kolo smazáno")}catch(e){toast("Nepovedlo se smazat")}return}
   if(a==="abchanges"){try{A.changes=await B.changes();$("#abChanges").innerHTML=abChangesHtml()}catch(e){toast("Nepovedlo se načíst")}return}
   if(a==="abxlsx"){abExcel();return}
+  if(a==="abclean"){const g=abGym(),ps=(S.posts||[]).filter(p=>g&&p.gymId===g.id&&p.userId===S.me&&p.kind==="photo"&&/Jen watty|Pedálové peklo/i.test(p.text||""));
+    if(!ps.length){toast("V komunitě žádné obrázky ligy nejsou");return}
+    if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=`Opravdu smazat ${ps.length} příspěvků?`;return}
+    t.textContent="Mažu…";let n=0;for(const p of ps){try{await window.gaDeletePost(p.id);n++}catch(e){}}
+    try{localStorage.removeItem("ab-posted")}catch(e){}t.dataset.sure="";t.textContent="🧹 Uklidit obrázky ligy z komunity";toast(`Smazáno ${n} příspěvků`);render();return}
   if(a==="abpdf"){abPdf();return}
 }
 /* výběr disciplíny ve formuláři přepočítá, kdo už je zapsaný */
@@ -242,6 +248,7 @@ document.addEventListener("change",e=>{if(e.target.name==="ab_disc"&&S.sheet&&S.
 /* ---------- obrázky pro Instagram (1080×1350) ---------- */
 function abDraw(kind,rid){
   const D=S.ab.data;if(!D)return null;const C=abCompute(D),o=rid&&C.out[rid];
+  if(kind==="round")return abDrawRound(C,o);
   let sub="",rows=[],hero=null;
   if(kind==="league"){sub="CELKOVÝ ŽEBŘÍČEK";rows=C.table.filter(s=>s.pts>0||s.l.rounds).map(s=>[s.rank,C.riders[s.id].name,s.pts+" b."])}
   else if(kind==="500"||kind==="1000"){sub=`VÝSLEDKY ${kind} M · ${dcz(o.round.date)}`;rows=o.disc[kind].map(x=>[x.rank,abName(x.res.rider_id)+(x.pr?"  🔥PR":""),abT(x.res.time_s)])}
@@ -266,6 +273,41 @@ function abDraw(kind,rid){
   x.textAlign="center";x.fillStyle="#e10600";x.font=F(900,40);x.fillText("„ŽÁDNÉ VÝMLUVY. JEN WATTY.“",540,1280);
   const text=kind==="league"?"🔥 Pedálové peklo: celkový žebříček ligy":kind==="win"?`🏆 Vítěz dne ${dcz(o.round.date)}: ${o.winners.map(abName).join(", ")}`:kind==="prs"?`🔥 Osobní rekordy z ${dcz(o.round.date)}`:kind==="order"?`📊 Body z kola ${dcz(o.round.date)} (včetně bonusů za rekordy)`:`🚴 Výsledky ${kind} m z ${dcz(o.round.date)}`;
   return new Promise(res=>c.toBlob(b=>res(b?{blob:b,text:text+"\n„Žádné výmluvy. Jen watty.“"}:null),"image/png"));
+}
+/* jeden přehledný souhrn kola: vítěz dne, 500 m, 1000 m, rekordy, top ligy */
+function abDrawRound(C,o){
+  const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext("2d");
+  const F=(w,s)=>`${w} ${s}px "Arial Black","Helvetica Neue",Arial,sans-serif`,RED="#e10600";
+  x.fillStyle="#0c0c0e";x.fillRect(0,0,1080,1350);
+  x.save();x.globalAlpha=.06;x.fillStyle=RED;for(let i=-1400;i<1400;i+=90){x.beginPath();x.moveTo(i,0);x.lineTo(i+40,0);x.lineTo(i+40+1350,1350);x.lineTo(i+1350,1350);x.fill()}x.restore();
+  x.fillStyle=RED;x.fillRect(0,0,1080,12);x.fillRect(0,1338,1080,12);
+  const T=(t,X,Y,f,col,al)=>{x.font=f;x.fillStyle=col||"#fff";x.textAlign=al||"left";x.fillText(t,X,Y)};
+  const fit=(t,max,size,w)=>{let s=size;x.font=F(w||800,s);while(s>18&&x.measureText(t).width>max){s-=2;x.font=F(w||800,s)}return F(w||800,s)};
+  T("PEDÁLOVÉ PEKLO",540,108,F(900,76),"#fff","center");
+  T(`AIRBIKE LEAGUE · KOLO ${dcz(o.round.date)}`,540,156,F(800,32),RED,"center");
+  /* vítěz dne */
+  x.fillStyle="rgba(225,6,0,.92)";x.beginPath();x.roundRect?x.roundRect(60,190,960,150,24):x.rect(60,190,960,150);x.fill();
+  T("🏆 VÍTĚZ DNE",100,240,F(800,28),"#ffd9d6");
+  const wn=o.winners.map(abName).join(" & ").toUpperCase()||"–";T(wn,100,312,fit(wn,700,64,900),"#fff");
+  T((o.total[o.winners[0]]||0)+" b.",990,312,F(900,56),"#fff","right");
+  /* dvě disciplíny vedle sebe */
+  const col=(d,X)=>{T(`${d} M`,X,410,F(900,34),RED);const rs=o.disc[d].slice(0,6);
+    rs.forEach((r,i)=>{const Y=462+i*58;x.fillStyle=i===0?"rgba(255,255,255,.12)":"rgba(255,255,255,.05)";x.fillRect(X-10,Y-38,470,50);
+      T(String(r.rank),X+4,Y,F(900,28));const nm=abName(r.res.rider_id).toUpperCase()+(r.pr?" 🔥":"");T(nm,X+48,Y,fit(nm,230,28,800));T(abT(r.res.time_s),X+450,Y,F(900,28),"#fff","right")});
+    if(!rs.length)T("bez výsledků",X,462,F(700,26),"#888");
+    if(o.disc[d].length>6)T(`+ ${o.disc[d].length-6} dalších`,X,462+6*58,F(700,22),"#888")};
+  col("500",70);col("1000",560);
+  const mr=Math.max(1,...AB_DISC.map(d=>Math.min(6,o.disc[d].length)+(o.disc[d].length>6?1:0)));let y=Math.max(700,462+mr*58+60);
+  /* osobní rekordy */
+  if(o.prs.length){T("🔥 OSOBNÍ REKORDY",70,y,F(900,30),RED);y+=48;
+    o.prs.slice(0,3).forEach(p=>{const t=`${abName(p.rider)} ${p.disc} m: ${abT(p.neu)} (−${abF(p.impr,1)} s)`;T(t,70,y,fit(t,940,28,700),"#eee");y+=42});y+=14}
+  /* liga top 5 */
+  T("👑 LIGA",70,y,F(900,30),RED);y+=46;const top=C.table.filter(s=>s.pts>0).slice(0,5),cw=188;
+  top.forEach((s,i)=>{const X=70+i*cw;x.fillStyle=i===0?"rgba(225,6,0,.85)":"rgba(255,255,255,.07)";x.fillRect(X,y-34,cw-12,96);
+    T(s.rank+".",X+12,y,F(900,26));const nm=C.riders[s.id].name.toUpperCase();T(nm,X+12,y+38,fit(nm,cw-36,24,800));T(s.pts+" b.",X+cw-24,y,F(900,24),"#fff","right")});
+  T("„ŽÁDNÉ VÝMLUVY. JEN WATTY.“",540,1300,F(900,32),RED,"center");
+  const text=`🏁 Pedálové peklo – kolo ${dcz(o.round.date)}\n🏆 Vítěz dne: ${o.winners.map(abName).join(", ")||"–"}${o.prs.length?` · 🔥 ${o.prs.length}× osobní rekord`:""}\nCelé výsledky najdeš v SKP Judo → 🔥 Airbike.`;
+  return new Promise(res=>c.toBlob(b=>res(b?{blob:b,text}:null),"image/png"));
 }
 const abGym=()=>(S.gyms||[]).find(abIsJudo);
 /* obrázek se pošle jako příspěvek na zeď komunity SKP Judo */
