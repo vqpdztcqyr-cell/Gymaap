@@ -12,7 +12,7 @@ function abParseTime(str){str=String(str||"").trim().replace(",",".");if(!str)re
   const v=Number(str);return v>0?v:null}
 const abPl=(n,a,b,c)=>`${n} ${n===1?a:n>1&&n<5?b:c}`;
 const abTprev=v=>{const n=Number(v);if(!(n>0))return"Napiš jen číslo, třeba 62,4.";const m=Math.floor(n/60),r=Math.round((n-m*60)*10)/10;return`= ${m?m+" min ":""}${String(r).replace(".",",")} s`};
-document.addEventListener("input",e=>{if(e.target.id==="ab_time"){const el=document.getElementById("ab_tprev"),v=abParseTime(e.target.value);if(el)el.textContent=v?abTprev(v):"Napiš jen číslo, třeba 62,4."}});
+document.addEventListener("input",e=>{if(e.target.id==="ab_time"){const el=document.getElementById("ab_tprev"),v=abParseTime(e.target.value);if(el)el.textContent=v?abTprev(v):`Napiš jen číslo, třeba ${e.target.placeholder||"62,4"}.`}});
 const abNum=v=>{v=String(v==null?"":v).trim().replace(",",".");if(v==="")return null;const n=Number(v);return isFinite(n)&&n>=0?n:null};
 const abF=(v,d)=>v==null||v===""?"–":String(Math.round(Number(v)*(d?10:1))/(d?10:1)).replace(".",",");
 
