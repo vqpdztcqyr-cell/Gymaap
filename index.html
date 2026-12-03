@@ -901,6 +901,7 @@ function titlesCalc(rows,all,wk,live,seed){
     return{...t,ids:[id],why:t.why+(t.ids.length>1?` · remíza ${t.ids.length} lidí, vylosován(a)`:"")}}).filter(Boolean)}
 function titlesHtml(){
   const gid=curCg(),gg=S.gyms.find(x=>x.id===gid),byGym=!!(S.st&&S.st.weeksG&&gid);
+  if(gg&&/judo/i.test(gg.name))return""; /* SKP Judo: bez titulů (jeho přání) */
   const src=!S.st?[]:byGym?S.st.weeksG.filter(x=>x.gym_id===gid):S.st.weeks;
   if(!src.length)return"";
   const shift=(d,n)=>{const t=new Date(d+"T12:00:00");t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)};
