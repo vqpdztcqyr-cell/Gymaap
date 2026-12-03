@@ -116,7 +116,7 @@ function abRoundView(C,id){
 }
 function abRidersView(C){
   return C.table.map(s=>{const r=C.riders[s.id],b5=C.best[s.id+"|500"],b1=C.best[s.id+"|1000"];
-    return`<button class="abrow" data-act="abrider" data-id="${esc(s.id)}">${abAv(s.id)}<span class="abnm"><b>${esc(r.name)}</b><small>${abCanSee(s.id)?`500 m ${b5?abT(b5.t):"–"} · 1000 m ${b1?abT(b1.t):"–"}`:`${s.rank}. místo v lize`}</small></span><span class="abpts">${s.pts}<small>bodů</small></span></button>`}).join("")||`<div class="abbox">Žádní závodníci.</div>`;
+    return`<button class="abrow" data-act="abrider" data-id="${esc(s.id)}">${abAv(s.id)}<span class="abnm"><b>${esc(r.name)}</b><small>${abCanSee(s.id)?(()=>{const ts=abTimes(C,s.id),l5=ts.find(t=>t.d==="500"),l1=ts.find(t=>t.d==="1000");return ts.length?`poslední: 500 m ${l5?abT(l5.res.time_s):"–"} · 1000 m ${l1?abT(l1.res.time_s):"–"} · ${esc(dcz(ts[0].date))}`:"zatím nejel"})():`${s.rank}. místo v lize`}</small></span><span class="abpts">${s.pts}<small>bodů</small></span></button>`}).join("")||`<div class="abbox">Žádní závodníci.</div>`;
 }
 function abChart(C,rid,d){
   const pts=[];for(const r of C.rounds){const x=(C.out[r.id].disc[d]||[]).find(y=>y.res.rider_id===rid);if(x)pts.push({t:Number(x.res.time_s),date:r.date})}
@@ -132,6 +132,12 @@ function abMyRec(C){const m=abMine();
   if(!S.me)return`<div class="abbox">Přihlas se a uvidíš svoje rekordy.</div>`;
   if(!m)return`<div class="abbox">Tvůj účet zatím není propojený se závodníkem ligy. Napiš adminovi, ať tě propojí.</div>`;
   A_noBack=true;try{return abRiderView(C,m.id)}finally{A_noBack=false}}
+/* všechny časy závodníka, od nejnovějšího (i z otevřených kol) */
+function abTimes(C,id){const out=[];for(const rd of C.rounds)for(const d of AB_DISC){const x=C.out[rd.id].disc[d].find(y=>y.res.rider_id===id);if(x)out.push({...x,d,date:rd.date,round:rd.id,closed:rd.closed})}
+  return out.sort((a,b)=>String(b.date).localeCompare(a.date)||String(b.res.created_at).localeCompare(a.res.created_at))}
+function abLastHtml(C,id){const ts=abTimes(C,id);
+  return`<div class="ablast">${AB_DISC.map(d=>{const l=ts.find(t=>t.d===d),b=C.best[id+"|"+d],gap=l&&b?Math.round((Number(l.res.time_s)-b.t)*10)/10:null;
+    return`<div><small>Poslední ${d} m</small><b>${l?abT(l.res.time_s):"–"}</b><span>${l?esc(dczy(l.date))+(l.dl!=null?` · ${l.dl<0?`<em class="abup">▼ ${abF(-l.dl,1)} s</em>`:l.dl>0?`<em class="abdn">▲ ${abF(l.dl,1)} s</em>`:"stejně"}`:""):"zatím nejel"}</span>${l&&b?`<span>${gap>0?`do rekordu (${abT(b.t)}) chybí ${abF(gap,1)} s`:"🔥 to je jeho rekord"}</span>`:""}</div>`}).join("")}</div>`}
 function abRiderView(C,id){
   const r=C.riders[id],s=C.table.find(x=>x.id===id)||{pts:0,rank:"–",l:{wins:0,prs:0,rounds:0,hist:[]}},b5=C.best[id+"|500"],b1=C.best[id+"|1000"];
   const hist=[...C.rounds].reverse().map(rd=>{const o=C.out[rd.id],g=d=>o.disc[d].find(x=>x.res.rider_id===id);const a=g("500"),b=g("1000");if(!a&&!b)return"";
@@ -139,10 +145,13 @@ function abRiderView(C,id){
   const mine=C.prs.filter(p=>p.rider===id).reverse();
   return`${A_noBack?"":`<button class="lnk" data-act="abclose">← Zpět</button>`}
    <div class="abprof">${abAv(id)}<div><h2 class="abh" style="margin:0">${esc(r.name)}</h2><small>${s.rank}. místo v lize${r.user_id&&S.profiles[r.user_id]?` · účet ${esc(who(r.user_id))}`:""}</small></div></div>
+   ${abLastHtml(C,id)}
    <div class="abstats">${[["Body",s.pts],["Nejlepší 500 m",b5?abT(b5.t):"–"],["Nejlepší 1000 m",b1?abT(b1.t):"–"],["Výhry",s.l.wins],["Účasti",s.l.rounds],["Osobní rekordy",s.l.prs]].map(([k,v])=>`<div><b>${esc(String(v))}</b><small>${k}</small></div>`).join("")}</div>
    <h3 class="abh3">Vývoj výkonu</h3>${abChart(C,id,"500")}${abChart(C,id,"1000")}
    ${mine.length?`<h3 class="abh3">Osobní rekordy</h3>${mine.map(p=>`<p class="abprl">${esc(dcz(p.date))} · ${p.disc} m: ${abT(p.old)} → <b>${abT(p.neu)}</b> (−${abF(p.impr,1)} s, +${p.bonus} b.)</p>`).join("")}`:""}
-   <h3 class="abh3">Historie tréninků</h3>${hist?`<div class="abtbl">${hist}</div>`:`<p class="abnote">Zatím žádný trénink.</p>`}`;
+   <h3 class="abh3">Historie všech časů</h3>${(()=>{const ts=abTimes(C,id);if(!ts.length)return`<p class="abnote">Zatím žádný čas.</p>`;
+     return`<div class="abchips">${["vše",...AB_DISC].map(k=>`<button class="${(S.ab.hf||"vše")===k?"on":""}" data-act="abhf" data-t="${k}">${k==="vše"?"Vše":k+" m"}</button>`).join("")}</div><div class="abtbl">${ts.filter(t=>(S.ab.hf||"vše")==="vše"||t.d===S.ab.hf).map(t=>`<button class="abtr" data-act="abround" data-id="${esc(t.round)}"><span class="abrk">${t.rank}.</span><span class="abnm"><b>${esc(dczy(t.date))} ${esc(t.date.slice(0,4))}${t.closed?"":" ⏳"}</b><small>${t.d} m${t.pr?" · 🔥 rekord":""}${t.dl!=null?` · ${t.dl<0?`<span class="abup">▼ ${abF(-t.dl,1)} s</span>`:t.dl>0?`<span class="abdn">▲ ${abF(t.dl,1)} s</span>`:"stejně"}`:""}</small></span><span class="abtime">${abT(t.res.time_s)}</span><span class="abpts">${t.pts+t.bonus}</span></button>`).join("")}</div>`})()}
+   <h3 class="abh3">Body po trénincích</h3>${hist?`<div class="abtbl">${hist}</div>`:`<p class="abnote">Zatím žádný trénink.</p>`}`;
 }
 function abRecView(C){
   const absb=d=>{const a=C.abs[d];return a.length?a[a.length-1]:null};
@@ -225,6 +234,7 @@ async function abAct(a,t){
   if(a==="abtab"){A.tab=t.dataset.t;A.round=null;A.rider=null;render();scrollTo(0,0);return}
   if(a==="abround"){A.round=id;A.rider=null;render();scrollTo(0,0);return}
   if(a==="abrider"){if(!abCanSee(id)){toast("Rekordy a historii vidí jen ten závodník (a admin)");return}A.rider=id;A.round=null;render();scrollTo(0,0);return}
+  if(a==="abhf"){A.hf=t.dataset.t;render();return}
   if(a==="abclose"){A.round=null;A.rider=null;render();return}
   if(a==="abimg"){abImage(t.dataset.k,id);return}
   if(!S.admin){toast("Jen pro admina");return}
