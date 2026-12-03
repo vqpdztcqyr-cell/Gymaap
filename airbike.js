@@ -82,7 +82,7 @@ function abLbView(C){
   return`${C.table.length?`<div class="ablb">${C.table.map((s,i)=>{const r=C.riders[s.id],king=s.rank===1&&s.pts>0;
     return`<button class="abrow${king?" abking":""}" data-act="abrider" data-id="${esc(s.id)}"><span class="abrk">${s.rank}</span>${abChg(s.change)}${abAv(s.id)}<span class="abnm"><b>${esc(r.name)}</b>${king?`<small>👑 ${r.female?"KRÁLOVNA":"KRÁL"} PEKLA</small>`:`<small>${abPl(s.l.prs,"rekord","rekordy","rekordů")} · ${abPl(s.l.wins,"výhra","výhry","výher")}</small>`}</span><span class="abpts">${s.pts}<small>bodů</small></span></button>`}).join("")}</div>`:`<div class="abbox">Zatím žádné vyhodnocené kolo.</div>`}
    ${lo&&lo.winners.length?`<button class="abcard" data-act="abround" data-id="${esc(last.id)}"><small>Poslední kolo · ${esc(dczy(last.date))}</small><b>🏆 Vítěz dne: ${esc(lo.winners.map(abName).join(", "))}</b><span>${lo.total[lo.winners[0]]} bodů · klepni pro výsledky</span></button>`:""}
-   ${C.table.length?`<div class="abact"><button class="abbtn" data-act="abimg" data-k="league">📸 Obrázek žebříčku</button></div>`:""}
+   ${C.table.length&&S.admin?`<div class="abact"><button class="abbtn" data-act="abimg" data-k="league">📣 Poslat žebříček do komunity</button></div>`:""}
    <p class="abnote">Body: ${C.P.map((p,i)=>`${i+1}.${i===C.P.length-1?" a další":""} ${p}`).join(" · ")}. Osobní rekord +${C.bonus}. Do ligy se počítají jen vyhodnocená kola.</p>`;
 }
 function abRoundsView(C){
@@ -106,7 +106,7 @@ function abRoundView(C,id){
    <h3 class="abh3">AirBike 1000 m</h3>${abResTable(C,o,"1000")}
    ${o.order.length?`<h3 class="abh3">Celkové pořadí kola</h3><div class="abtbl">${o.order.map(([rid,p],i)=>`<div class="abtr"><span class="abrk">${i&&p===o.order[i-1][1]?"":i+1}</span><span class="abnm"><b>${esc(abName(rid))}</b></span><span></span><span class="abpts">${p}</span></div>`).join("")}</div>`:""}
    ${o.prs.length?`<h3 class="abh3">Osobní rekordy</h3>${o.prs.map(p=>`<p class="abprl">🔥 <b>${esc(abName(p.rider))}</b> ${p.disc} m: ${abT(p.old)} → <b>${abT(p.neu)}</b> (−${abF(p.impr,1)} s, +${p.bonus} b.)</p>`).join("")}`:""}
-   ${o.order.length?`<h3 class="abh3">Obrázky ke sdílení</h3><div class="abgrid"><button class="abbtn" data-act="abimg" data-k="500" data-id="${esc(id)}">📸 500 m</button><button class="abbtn" data-act="abimg" data-k="1000" data-id="${esc(id)}">📸 1000 m</button><button class="abbtn" data-act="abimg" data-k="win" data-id="${esc(id)}">📸 Vítěz dne</button>${o.prs.length?`<button class="abbtn" data-act="abimg" data-k="prs" data-id="${esc(id)}">📸 Rekordy</button>`:""}</div>`:""}
+   ${o.order.length&&S.admin&&o.round.closed?`<h3 class="abh3">Poslat do komunity SKP Judo</h3><p class="abnote" style="margin-top:-4px">Po vyhodnocení kola se obrázky pošlou samy. Tady je můžeš poslat znovu.</p><div class="abgrid"><button class="abbtn" data-act="abimg" data-k="500" data-id="${esc(id)}">📸 500 m</button><button class="abbtn" data-act="abimg" data-k="1000" data-id="${esc(id)}">📸 1000 m</button><button class="abbtn" data-act="abimg" data-k="win" data-id="${esc(id)}">📸 Vítěz dne</button>${o.prs.length?`<button class="abbtn" data-act="abimg" data-k="prs" data-id="${esc(id)}">📸 Rekordy</button>`:""}</div>`:""}
    ${S.admin?`<div class="abact" style="margin-top:22px"><button class="abbtn ghost" data-act="abeditround" data-id="${esc(id)}">Upravit datum / poznámku</button></div>`:""}`;
 }
 function abRidersView(C){
@@ -223,7 +223,11 @@ async function abAct(a,t){
   if(a==="abaddres"){openSheet("abres",id);return}
   if(a==="abedit"){const r=A.data.results.find(x=>x.id===id);if(r){S.sheet={type:"abres",id:r.round_id,res:id,key:"abres:"+id+Date.now()};render()}return}
   if(a==="abcloseround"||a==="abreopen"){const r=A.data.rounds.find(x=>x.id===id);if(!r)return;
-    try{await B.save("ab_rounds",{id,closed:a==="abcloseround"});await abLoad(true);toast(a==="abcloseround"?"🏁 Kolo vyhodnoceno, žebříček aktualizován":"Kolo je znovu otevřené")}catch(e){toast("Nepovedlo se")}return}
+    try{await B.save("ab_rounds",{id,closed:a==="abcloseround"});await abLoad(true);
+      if(a==="abcloseround"){toast("🏁 Kolo vyhodnoceno, posílám výsledky do komunity…");const o=abCompute(A.data).out[id];let n=0;
+        for(const k of ["win","500","1000",...(o&&o.prs.length?["prs"]:[]),"league"])if((k==="500"||k==="1000")&&!(o&&o.disc[k].length))continue;else if(await abImage(k,k==="league"?null:id,true))n++;
+        toast(n?`🏁 Kolo vyhodnoceno, ${n} obrázků je v komunitě SKP Judo`:"🏁 Kolo vyhodnoceno")}
+      else toast("Kolo je znovu otevřené")}catch(e){toast("Nepovedlo se")}return}
   if(a==="abdelres"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Opravdu smazat?";return}
     try{await B.del("ab_results",id);await abLoad(true);closeSheet();toast("Smazáno, body přepočítány")}catch(e){toast("Nepovedlo se smazat")}return}
   if(a==="abdelround"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Smazat i všechny výsledky?";return}
@@ -236,8 +240,8 @@ async function abAct(a,t){
 document.addEventListener("change",e=>{if(e.target.name==="ab_disc"&&S.sheet&&S.sheet.type==="abres"){S.ab.lastDisc=e.target.value;const v=$("#ab_rider").value,tm=$("#ab_time").value;S.sheet.key+="x";render();$("#ab_rider").value=v;$("#ab_time").value=tm}});
 
 /* ---------- obrázky pro Instagram (1080×1350) ---------- */
-function abImage(kind,rid){
-  const D=S.ab.data;if(!D)return;const C=abCompute(D),o=rid&&C.out[rid];
+function abDraw(kind,rid){
+  const D=S.ab.data;if(!D)return null;const C=abCompute(D),o=rid&&C.out[rid];
   let sub="",rows=[],hero=null;
   if(kind==="league"){sub="CELKOVÝ ŽEBŘÍČEK";rows=C.table.filter(s=>s.pts>0||s.l.rounds).map(s=>[s.rank,C.riders[s.id].name,s.pts+" b."])}
   else if(kind==="500"||kind==="1000"){sub=`VÝSLEDKY ${kind} M · ${dcz(o.round.date)}`;rows=o.disc[kind].map(x=>[x.rank,abName(x.res.rider_id)+(x.pr?"  🔥PR":""),abT(x.res.time_s)])}
@@ -259,10 +263,23 @@ function abImage(kind,rid){
     x.textAlign="right";x.font=F(900,42);x.fillText(String(r[2]),970,yy+rh/2+8)});
   if(!rows.length){x.textAlign="center";x.font=F(700,36);x.fillStyle="#aaa";x.fillText("Zatím bez výsledků",540,y+60)}
   x.textAlign="center";x.fillStyle="#e10600";x.font=F(900,40);x.fillText("„ŽÁDNÉ VÝMLUVY. JEN WATTY.“",540,1280);
-  c.toBlob(async b=>{if(!b)return;const name=`pedalove-peklo-${kind}${o?"-"+o.round.date:""}.png`,file=new File([b],name,{type:"image/png"});
-    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Pedálové peklo"});return}}catch(e){if(e&&e.name==="AbortError")return}
-    const u=URL.createObjectURL(b),aEl=document.createElement("a");aEl.href=u;aEl.download=name;document.body.append(aEl);aEl.click();aEl.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},"image/png");
+  const text=kind==="league"?"🔥 Pedálové peklo: celkový žebříček ligy":kind==="win"?`🏆 Vítěz dne ${dcz(o.round.date)}: ${o.winners.map(abName).join(", ")}`:kind==="prs"?`🔥 Osobní rekordy z ${dcz(o.round.date)}`:`🚴 Výsledky ${kind} m z ${dcz(o.round.date)}`;
+  return new Promise(res=>c.toBlob(b=>res(b?{blob:b,text:text+"\n„Žádné výmluvy. Jen watty.“"}:null),"image/png"));
 }
+const abGym=()=>(S.gyms||[]).find(abIsJudo);
+/* obrázek se pošle jako příspěvek na zeď komunity SKP Judo */
+async function abImage(kind,rid,quiet){
+  const g=abGym();if(!g){toast("Posilovna SKP Judo nenalezena");return false}
+  if(!S.admin){toast("Do komunity posílá výsledky admin");return false}
+  const k="ab-posted:"+kind+":"+(rid||"")+":"+(kind==="league"?abSig():"");let done={};try{done=JSON.parse(localStorage.getItem("ab-posted")||"{}")}catch(e){}
+  if(done[k]&&!quiet&&!confirmPost(k)){toast("Tenhle obrázek už v komunitě je. Klepni znovu, jestli ho chceš poslat ještě jednou.");return false}
+  if(done[k]&&quiet)return false;
+  try{const x=await abDraw(kind,rid);if(!x)return false;await window.gaPostImage(x.blob,x.text,g.id);
+    done[k]=Date.now();try{localStorage.setItem("ab-posted",JSON.stringify(done))}catch(e){}
+    if(!quiet)toast("Posláno do komunity "+g.name);return true}catch(e){if(!quiet)toast("Nepovedlo se poslat do komunity");console.error(e);return false}
+}
+const abSig=()=>{const C=abCompute(S.ab.data);return C.table.map(s=>s.id.slice(0,4)+s.pts).join(",")};
+let abConfirmK=null;function confirmPost(k){if(abConfirmK===k){abConfirmK=null;return true}abConfirmK=k;return false}
 
 /* ---------- export ---------- */
 function abRows(){const D=S.ab.data,C=abCompute(D);const res=[];

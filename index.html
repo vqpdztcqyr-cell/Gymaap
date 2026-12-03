@@ -2092,6 +2092,11 @@ document.addEventListener("submit",async e=>{
 });
 /* pro airbike.js (Pedálové peklo) */
 Object.assign(window,{S,esc,$,openSheet,closeSheet,render,toast,avatar,prof,who,todayStr,dcz,dczy,gym});
+/* příspěvek s obrázkem na zeď posilovny (používá Pedálové peklo) */
+window.gaPostImage=async(blob,text,gymId)=>{if(!db||!S.me||!assets)throw{code:"offline"};
+  const r=await assets.upload(blob,{type:"image/png"}),now=new Date().toISOString(),id=uid();
+  const data={kind:"photo",text:text||"",gymId,photoId:r.id,photoUrl:r.url,createdAt:now,updatedAt:now};
+  await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me});return id};
 boot();
 }
 </script>
