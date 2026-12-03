@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
     if (table === "posts") {
       author = r.user_id;
       const n = await nick(r.user_id);
-      const url = APP + "#komunita";
+      const url = APP + "#p-" + r.id; // klik otevře přímo tenhle příspěvek
       if (r.kind === "invite") {
         let gym = "";
         if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
@@ -173,7 +173,7 @@ Deno.serve(async (req) => {
         like: p.kind === "challenge" ? `🔥 ${n} bere tvou výzvu` : `💪 ${n} dal(a) 💪 tvému příspěvku`,
       };
       const emo = String(r.kind || "").startsWith("e:") ? r.kind.slice(2) : "";
-      msg = { title: t[r.kind] || (emo ? `${n} reaguje ${emo}` : `${n} reagoval(a)`), body: cut(p.text, 80), url: APP + "#komunita", tag: "r-" + r.post_id };
+      msg = { title: t[r.kind] || (emo ? `${n} reaguje ${emo}` : `${n} reagoval(a)`), body: cut(p.text, 80), url: APP + "#p-" + r.post_id, tag: "r-" + r.post_id };
       to = [p.user_id];
     } else if (table === "comments") {
       const [p] = await db(`posts?id=eq.${encodeURIComponent(r.post_id)}&select=user_id,to_user`);
@@ -185,14 +185,19 @@ Deno.serve(async (req) => {
       ids.delete(r.user_id);
       // u soukromé pozvánky jen ti dva
       to = [...ids].filter((id) => !p.to_user || id === p.user_id || id === p.to_user);
-      msg = { title: `💬 ${n} komentuje`, body: cut(r.text, 140), url: APP + "#komunita", tag: "c-" + r.post_id };
+      msg = { title: `💬 ${n} komentuje`, body: cut(r.text, 140), url: APP + "#p-" + r.post_id, tag: "c-" + r.post_id };
     } else if (table === "checkins") {
       author = r.user_id;
       const n = await nick(r.user_id);
       let gym = "";
       if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
+      if (r.join_to) { // "Přidám se": dostane to jen ten, za kým jde
+        msg = { title: `🏃 ${n} se k tobě přidá`, body: gym ? `${gym} · už je na cestě 💪` : "Už je na cestě 💪", url: APP + "#komunita", tag: "chj-" + r.user_id };
+        to = [r.join_to];
+      } else {
       msg = { title: `📍 ${n} je teď v gymu, ${any(GOOD)} 💪`, body: gym ? `${gym} · přidáš se?` : "Přidáš se?", url: APP + "#komunita", tag: "ch-" + r.user_id };
       to = (r.gym_id ? await inGym(r.gym_id) : await sharing(r.user_id)).filter((id) => id !== r.user_id);
+      }
     } else if (table === "titles_runs") {
       // tituly minulého týdne (stejná pravidla jako v aplikaci v Komunitě)
       const iso = (d: Date) => d.toISOString().slice(0, 10);

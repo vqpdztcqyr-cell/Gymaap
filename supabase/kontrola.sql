@@ -19,5 +19,6 @@ select co, case when ok then 'OK' else 'CHYBÍ – spusť ' || soubor end as sta
   ('Airbike liga',          to_regclass('public.ab_results') is not null,                                            '20-airbike-liga.sql'),
   ('Žebříček podle posilovny', to_regclass('public.records_gym') is not null,                                     '21-zebricek-gym.sql'),
   ('Tituly podle posilovny',  to_regclass('public.week_stats_gym') is not null,                                  '22-tituly-gym.sql'),
-  ('Všechny tituly',          to_regclass('public.week_titles_gym') is not null,                                 '23-tituly-plus.sql')
+  ('Všechny tituly',          to_regclass('public.week_titles_gym') is not null,                                 '23-tituly-plus.sql'),
+  ('Přidám se (v gymu)',      exists(select 1 from information_schema.columns where table_schema='public' and table_name='checkins' and column_name='join_to'), '24-pozvanky.sql')
 ) t(co, ok, soubor);

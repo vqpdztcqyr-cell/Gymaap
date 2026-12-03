@@ -18,7 +18,7 @@
     posts: { userId: 'user_id', kind: 'kind', text: 'text', gymId: 'gym_id', machineId: 'machine_id', whenAt: 'when_at', toUser: 'to_user', photoId: 'photo_path', photoUrl: 'photo_url', photo2Id: 'photo2_path', photo2Url: 'photo2_url', extra: 'extra', createdAt: 'created_at', updatedAt: 'updated_at' },
     reactions: { postId: 'post_id', userId: 'user_id', kind: 'kind', createdAt: 'created_at' },
     comments: { postId: 'post_id', userId: 'user_id', text: 'text', createdAt: 'created_at' },
-    checkins: { userId: 'user_id', gymId: 'gym_id', at: 'at' },
+    checkins: { userId: 'user_id', gymId: 'gym_id', at: 'at', joinTo: 'join_to' },
     profiles: { nick: 'nick', bio: 'bio', photoId: 'photo_path', photoUrl: 'photo_url', hidden: 'hidden', prefs: 'prefs', updatedAt: 'updated_at' },
   };
   const toRow = (t, d) => { const m = TABLES[t], r = {}; for (const k in m) if (d[k] !== undefined && k !== 'createdBy') r[m[k]] = d[k] === '' && (k === 'step' || k === 'base') ? null : d[k]; return r; };

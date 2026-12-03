@@ -913,3 +913,8 @@ from e
 where e.date >= current_date - 63
 group by e.user_id, e.gym_id, e.week;
 grant select on public.week_titles_gym to anon, authenticated;
+
+
+-- === 24-pozvanky.sql ===
+-- 24: "Přidám se" u Jsem v gymu: za kým člověk jde (prázdné = je v gymu sám)
+alter table public.checkins add column if not exists join_to uuid references auth.users(id) on delete set null;
