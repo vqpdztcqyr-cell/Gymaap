@@ -385,6 +385,8 @@ main{padding-bottom:24px}
 /* žádné přiblížení dvojklepnutím (iPhone) */
 html,body,button,a,input,select,textarea,label,summary,[data-act]{touch-action:manipulation}
 [data-uid]{cursor:pointer}
+.mact{position:relative;width:100%;text-align:left;border:0;color:inherit;font:inherit;cursor:pointer;padding-right:26px}.mact .mgo{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:20px}
+.cmpg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmpg>div{display:flex;flex-direction:column;gap:3px;background:var(--panel);border-radius:12px;padding:10px}.cmpres{margin:10px 0;padding:12px;border:2px solid var(--red);border-radius:12px;display:grid;gap:4px;font-size:17px}.cmpres .up{color:#2fa36b}.cmpres .down{color:var(--red)}
 .chkl{display:flex;flex-direction:column;gap:10px;padding-top:8px}.chki{display:flex;align-items:center;gap:8px;flex:none}.chki>span{display:flex;flex-direction:column;align-items:flex-start}.chkjb{margin-top:4px;padding:4px 10px}.chkj{color:#2fa36b}.tbadge{font-style:normal;background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px}.invnote{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);color:inherit;border-radius:12px;padding:10px 12px;margin:0 0 12px;font:inherit;font-weight:600}.post.flash{outline:2px solid var(--red);outline-offset:2px;transition:outline-color .6s}.chki .av{flex:none}
 .cms{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.cm{display:flex;gap:8px;align-items:flex-start;font-size:15px}.cm .av{width:28px;height:28px;font-size:12px;flex:none}.cm>div{overflow-wrap:anywhere}
 .cmf{display:flex;gap:6px}.cmf input{flex:1;min-width:0}
@@ -985,7 +987,7 @@ async function memLoad(id,force){const B=window.gymBackend&&window.gymBackend.pe
   if(S.sheet&&S.sheet.type==="member"&&S.sheet.id===id)render()}
 function memActHtml(id){if(!S.me||ghost(id))return"";const c=(S.mlog||{})[id];if(!c||!c.rows){memLoad(id);return`<h3 class="emh">Aktivita tento týden</h3><p class="meta">Načítám…</p>`}
   if(c.err)return`<h3 class="emh">Aktivita tento týden</h3><p class="meta">${/member_logs|schema cache|Could not find/i.test(c.err)?"Aktivita se ukáže, až správce spustí 27-aktivita-videa-upozorneni.sql.":"Aktivitu se nepovedlo načíst."}</p>`;
-  const nm=l=>{const m=S.machines.find(x=>x.id===l.machineId);return m?m.name:"Cvik"},row=l=>`<div class="mact"><b>${esc(nm(l))}</b><small class="meta">${esc(l.grip?l.grip+" · ":"")}${esc(entryTxt(l))}</small></div>`;
+  const nm=l=>{const m=S.machines.find(x=>x.id===l.machineId);return m?m.name:"Cvik"},row=l=>`<button class="mact" data-act="mcmp" data-u="${esc(id)}" data-i="${c.rows.indexOf(l)}"><b>${esc(nm(l))}</b><small class="meta">${esc(l.grip?l.grip+" · ":"")}${esc(entryTxt(l))}</small><span class="mgo">›</span></button>`;
   const live=memLive(id),td=todayStr(),today=c.rows.filter(l=>l.date===td).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
   const byDay={};for(const l of c.rows)if(!(live&&l.date===td))(byDay[l.date]=byDay[l.date]||[]).push(l);
   const g=live&&S.gyms.find(x=>x.id===live.gymId);
@@ -993,6 +995,20 @@ function memActHtml(id){if(!S.me||ghost(id))return"";const c=(S.mlog||{})[id];if
      ${today.length?today.map(row).join(""):`<p class="meta" style="margin:0">Zatím nic nezapsal. Obnovuje se samo.</p>`}</section>`:""}
    <h3 class="emh">Aktivita tento týden</h3>${Object.keys(byDay).length?Object.entries(byDay).sort((a,b)=>b[0].localeCompare(a[0])).map(([d,ls])=>fold("ma-"+id+d,`${new Date(d+"T12:00:00").toLocaleDateString("cs-CZ",{weekday:"long",day:"numeric",month:"numeric"})} · ${ls.length} ${ls.length===1?"cvik":ls.length<5?"cviky":"cviků"}`,ls.map(row).join(""),false)).join(""):`<p class="meta">${live?"Dřív tento týden nic.":"Tento týden zatím nic."}</p>`}`}
 setInterval(()=>{if(!document.hidden&&S.sheet&&S.sheet.type==="member"&&memLive(S.sheet.id)&&!(document.activeElement&&document.activeElement.tagName==="INPUT"))memLoad(S.sheet.id,true)},20e3);
+/* zápis člena: stroj a srovnání s mými výkony na něm */
+function mcmpSheet(){const x=S.mcmp||{},l=x.row,id=x.uid;if(!l)return"";const m=S.machines.find(y=>y.id===l.machineId),g=S.gyms.find(y=>y.id===l.gymId);
+  const u=(g&&g.unit)||"kg",top=topSet(l),te=e1(top);
+  const mineG=entriesFor(l.machineId,l.grip||""),mineA=entriesFor(l.machineId,null),last=(mineG.length?mineG:mineA).slice(-1)[0],mt=last&&topSet(last);
+  const best=a=>a.map(topSet).filter(Boolean).sort((p,q)=>e1(q)-e1(p))[0],mb=best(mineG.length?mineG:mineA);
+  const diff=(a,b)=>{const d=Math.round((a-b)*2)/2;return d>0?`<b class="up">+${fmt(d)} ${esc(u)}</b>`:d<0?`<b class="down">${fmt(d)} ${esc(u)}</b>`:`<b>stejně</b>`};
+  const me=S.me&&mb;
+  return`<div class="top"><h2>${esc(m?m.name:"Cvik")}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+   ${m&&pic(m)?`<div class="big" style="max-height:26svh"><img src="${esc(pic(m))}" alt="${esc(m.name)}"></div>`:""}
+   <p class="meta" style="margin:10px 0">${esc([g&&g.name,m&&catTxt(m),l.grip||""].filter(Boolean).join(" · "))}</p>
+   <div class="cmpg"><div><small class="meta">${esc(who(id))} · ${esc(dcz(l.date))}</small><b>${esc(entryTxt(l))}</b>${te?`<small class="meta">nejlepší série ≈ ${fmt(te)} ${esc(u)} na 1 opakování</small>`:""}</div>
+    <div><small class="meta">Ty${last?` · naposledy ${esc(dcz(last.date))}${!mineG.length&&l.grip?" (jiný úchop)":""}`:""}</small>${last?`<b>${esc(entryTxt(last))}</b>${mb?`<small class="meta">tvůj rekord ≈ ${fmt(e1(mb))} ${esc(u)} (${esc(setTxt(mb))})</small>`:""}`:`<b>Zatím jsi tu nic nezapsal</b>`}</div></div>
+   ${me&&te?`<div class="cmpres">${e1(mb)>=te?`💪 Jsi silnější o `+diff(e1(mb),te):`🔥 ${esc(who(id))} je silnější o <b class="down">${fmt(Math.round((te-e1(mb))*2)/2)} ${esc(u)}</b>`}<small class="meta">Porovnání odhadu maxima na 1 opakování: tvůj rekord proti jeho nejlepší sérii z tohohle zápisu.</small></div>`:""}
+   <div class="actions">${id?`<button class="btn" data-act="member" data-id="${esc(id)}">‹ Profil ${esc(who(id))}</button>`:"<span></span>"}${m?`<button class="btn red" data-act="open" data-id="${esc(m.id)}">Otevřít ${isEx(m)?"cvik":"stroj"}</button>`:""}</div>`}
 function big3Board(){
   const ids=new Set([...(S.st?S.st.big3.map(x=>x.user_id):[]),...(S.myLogs.some(l=>BIG3.some(([id])=>id===l.machineId))?[S.me]:[])]);
   const rows=[...ids].filter(id=>(prof(id).nick&&shares(id))||id===S.me).map(id=>({id,b:big3Of(id)})).filter(x=>x.b.total>0).sort((a,b)=>b.b.total-a.b.total);
@@ -1950,6 +1966,7 @@ function render(){
   if(sh.type==="emo")inner=emoSheet(sh.id);
   if(sh.type==="member")inner=memberSheet(sh.id);
   if(sh.type==="day")inner=daySheet(sh.id);
+  if(sh.type==="mcmp")inner=mcmpSheet();
   if(sh.type==="pubtr")inner=pubTrSheet(sh.id);
   if(sh.type==="vid"){const m=S.machines.find(x=>x.id===sh.id);inner=`<div class="top"><h2>▶ ${esc(m?m.name:"Video")}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${m?vidPlayer(m.videoUrl):""}`}
   if(sh.type==="checkin")inner=checkinSheet();
@@ -2011,6 +2028,7 @@ document.addEventListener("click",async e=>{
     S.wo=null;S.timer=null;tick();S.view="train";closeSheet();scrollTo(0,0);toast("Trénink zrušený");return}
   if(a==="setok"){const r=t.closest(".setrow"),on=!r.classList.contains("ok");r.classList.toggle("ok",on);if(on){const sr=r.querySelector(".sr");if(sr&&sr.value===""&&sr.placeholder)sr.value=sr.placeholder;startTimer(S.restSec)}const f=t.closest("#logForm");if(f){f.dataset.dirty=1;draftLater()}return}
   if(a==="goal"){setPrefs(p=>{p.goal=+t.dataset.v});return}
+  if(a==="mcmp"){const c=(S.mlog||{})[t.dataset.u];const l=c&&c.rows&&c.rows[+t.dataset.i];if(!l)return;S.mcmp={uid:t.dataset.u,row:l};openSheet("mcmp",null);return}
   if(a==="pubtr"){openSheet("pubtr",id);return}
   if(a==="vid"){openSheet("vid",id);return}
   if(a==="calday"){openSheet("day",t.dataset.v);return}
