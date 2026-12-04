@@ -381,6 +381,7 @@ main{padding-bottom:24px}
 .vidf{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin:6px 0}.vidf.tall{aspect-ratio:9/16;max-width:340px;max-height:72vh;margin:6px auto}.vidf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.vidv{width:100%;max-height:70vh;border-radius:14px;background:#000}
 .mlive{border:2px solid var(--red);border-radius:14px;padding:10px 12px;margin:10px 0;display:grid;gap:6px}.mlh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dotlive{width:10px;height:10px;border-radius:50%;background:var(--red);animation:lp 1.4s infinite}@keyframes lp{50%{opacity:.25}}.mact{display:flex;flex-direction:column;background:var(--panel);border-radius:10px;padding:7px 10px;margin-bottom:6px}.livetag{color:var(--red);font-weight:600;font-size:11px}.chkp{border:0;background:none;padding:0;cursor:pointer}.chki b[data-act]{cursor:pointer}
 .prevl{display:grid;gap:6px}.prevm{display:grid;grid-template-columns:22px 44px minmax(0,1fr);gap:10px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;padding:6px 8px}.prevm .pn{color:var(--mute);font-weight:700;text-align:center}.prevm .th{width:44px;height:44px;border-radius:8px;overflow:hidden;background:var(--steel);display:grid;place-items:center;color:#fff;font-weight:700}.prevm .th img{width:100%;height:100%;object-fit:cover}.prevm span:last-child{display:flex;flex-direction:column;min-width:0}.notifl{display:grid;gap:6px}
+.pubb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chkl{display:flex;flex-direction:column;gap:10px;padding-top:8px}.chki{display:flex;align-items:center;gap:8px;flex:none}.chki>span{display:flex;flex-direction:column;align-items:flex-start}.chkjb{margin-top:4px;padding:4px 10px}.chkj{color:#2fa36b}.tbadge{font-style:normal;background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px}.invnote{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);color:inherit;border-radius:12px;padding:10px 12px;margin:0 0 12px;font:inherit;font-weight:600}.post.flash{outline:2px solid var(--red);outline-offset:2px;transition:outline-color .6s}.chki .av{flex:none}
 .cms{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.cm{display:flex;gap:8px;align-items:flex-start;font-size:15px}.cm .av{width:28px;height:28px;font-size:12px;flex:none}.cm>div{overflow-wrap:anywhere}
 .cmf{display:flex;gap:6px}.cmf input{flex:1;min-width:0}
@@ -1320,8 +1321,8 @@ function publicView(){
   return`${head}<div class="chips">${gyms.map(g=>`<button class="chip${g.id===gid?" on":""}" data-act="pubgym" data-id="${esc(g.id)}">${esc(g.name)}</button>`).join("")}</div>
    ${list.map(t=>{const own=t.userId===S.me,f=favOf(t.id);return`<div class="pubt"><div class="ph1">${avatar(t.userId)}<span><strong>${esc(trName(t))}</strong><small class="meta">${esc(who(t.userId))}${own?" (ty)":""}</small></span></div>
      <div class="meta">${esc((t.cats||[]).join(" · "))}</div>${(t.days||[]).length?`<div class="meta">Autor cvičí: ${(t.days||[]).sort().map(x=>DAYS[x-1]).join(" ")}</div>`:""}
-     <button class="btn sm" data-act="pubtr" data-id="${esc(t.id)}">👁 Náhled</button>
-     ${own?`<span class="meta">Tvůj trénink</span>`:S.me?`<button class="favb${f?" on":""}" data-act="favtr" data-id="${esc(t.id)}">${f?"★ V oblíbených":"☆ Do oblíbených"}</button>`:`<button class="btn sm" data-act="login">Přihlas se</button>`}</div>`}).join("")}`;
+     <div class="pubb"><button class="favb" data-act="pubtr" data-id="${esc(t.id)}">👁 Náhled</button>
+     ${own?`<span class="meta">Tvůj trénink</span>`:S.me?`<button class="favb${f?" on":""}" data-act="favtr" data-id="${esc(t.id)}">${f?"★ V oblíbených":"☆ Do oblíbených"}</button>`:`<button class="btn sm" data-act="login">Přihlas se</button>`}</div></div>`}).join("")}`;
 }
 function pubTrSheet(id){const t=S.trainings.find(x=>x.id===id);if(!t)return`<div class="top"><h2>Trénink</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div><p class="meta">Trénink už neexistuje.</p>`;
   const g=S.gyms.find(x=>x.id===t.gymId),ids=t.machineIds&&t.machineIds.length?t.machineIds:(g?trItems(t,g.id):[]),ms=ids.map(x=>S.machines.find(m=>m.id===x)).filter(Boolean);
@@ -1713,9 +1714,9 @@ function pubList(gid){
   const favOf=id=>S.trainings.find(t=>t.userId===S.me&&t.sourceId===id);
   const list=S.trainings.filter(t=>t.public&&t.gymId===gid).sort((a,b)=>String(b.updatedAt||"").localeCompare(a.updatedAt||""));
   if(!list.length)return`<p class="meta" style="margin:0">Tady zatím nikdo nic nesdílí. Když u svého tréninku zaškrtneš „Veřejný“, objeví se tady ostatním.</p>`;
-  return list.map(t=>{const own=t.userId===S.me,f=favOf(t.id);return`<div class="pubt"><div class="ph1">${avatar(t.userId)}<span><strong>${esc(trName(t))}</strong><small class="meta">${esc(who(t.userId))}${own?" (ty)":""}</small></span></div>
+  return list.map(t=>{const own=t.userId===S.me,f=favOf(t.id);return`<div class="pubt"><div class="ph1" data-act="pubtr" data-id="${esc(t.id)}" style="cursor:pointer">${avatar(t.userId)}<span><strong>${esc(trName(t))}</strong><small class="meta">${esc(who(t.userId))}${own?" (ty)":""}</small></span></div>
      <div class="meta">${esc((t.cats||[]).join(" · "))}</div>${tagPills(t)}
-     ${own?`<span class="meta">Tvůj trénink</span>`:`<button class="favb${f?" on":""}" data-act="favtr" data-id="${esc(t.id)}">${f?"★ V oblíbených":"☆ Do oblíbených"}</button>`}</div>`}).join("");
+     <div class="pubb"><button class="favb" data-act="pubtr" data-id="${esc(t.id)}">👁 Náhled</button>${own?`<span class="meta">Tvůj trénink</span>`:`<button class="favb${f?" on":""}" data-act="favtr" data-id="${esc(t.id)}">${f?"★ V oblíbených":"☆ Do oblíbených"}</button>`}</div></div>`}).join("");
 }
 const tagPills=t=>(t.tags||[]).length?`<span class="tpills">${t.tags.map(x=>`<i>${esc(x)}</i>`).join("")}</span>`:"";
 /* ---------- Profil ---------- */
