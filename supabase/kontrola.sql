@@ -9,7 +9,7 @@ select co, case when ok then 'OK' else 'CHYBÍ – spusť ' || soubor end as sta
   ('Více partií u cviku',   exists(select 1 from information_schema.columns where table_name='machines' and column_name='cats'), '9-vice-partii.sql'),
   ('Komentáře a Jsem v gymu', to_regclass('public.comments') is not null and to_regclass('public.checkins') is not null, '10-komunita-plus.sql'),
   ('Moje posilovny',        exists(select 1 from information_schema.columns where table_name='profiles' and column_name='prefs'), '11-moje.sql'),
-  ('Notifikace jen na pozvánky', exists(select 1 from pg_trigger where tgname='posts_push') and not exists(select 1 from pg_trigger where tgname='reactions_push'), '12-jen-pozvanky.sql'),
+  ('Notifikace na příspěvky',  exists(select 1 from pg_trigger where tgname='posts_push'),                              '12-jen-pozvanky.sql (od 27 ho už znovu nespouštěj)'),
   ('Tituly každé pondělí',  to_regclass('public.titles_runs') is not null,                                          '13-gym-tituly.sql'),
   ('Šablony se štítky',     exists(select 1 from information_schema.columns where table_name='trainings' and column_name='tags'), '14-redesign.sql'),
   ('Zdi posiloven',         exists(select 1 from pg_policies where tablename='posts' and policyname='posts read' and qual like '%my_gyms%'), '14-redesign.sql a 15-komunita-gymy.sql'),
