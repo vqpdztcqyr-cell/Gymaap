@@ -1885,7 +1885,30 @@ function machineSheet(m){
 /* ---------- duplicity: podobné názvy, slučování (admin) ---------- */
 const normN=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");
 function lev(a,b){if(Math.abs(a.length-b.length)>3)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
-function simScore(a,b){const x=normN(a),y=normN(b);if(!x||!y)return 0;if(x===y)return 100;if(x.length>=4&&(x.includes(y)||y.includes(x)))return 80;
+/* česko-anglický slovník pojmů: různé názvy téhož cviku → stejné pojmy */
+const SYN_PH=[["mrtvy tah","deadlift"],["mrtve tahy","deadlift"],["rumunsk","rdl"],["romanian","rdl"],["francouzsk","skullcrusher"],["skull crusher","skullcrusher"],["military press","shoulder press"],["overhead press","shoulder press"],["ohp","shoulder press"],["pec deck","fly chest"],["face pull","facepull"],["pull up","pullup"],["pull-up","pullup"],["chin up","pullup"],["push up","pushup"],["push-up","pushup"],["hip thrust","hipthrust"],["lat pulldown","pulldown"],["pull down","pulldown"],["krceni ramen","shrug"],["bench press","bench"],["benchpress","bench"],["bench pres","bench"],["benc pres","bench"]];
+const SYN_W=[["deadlift","DEAD"],["rdl","DEAD RDL"],["skullcrusher","TRI EXT"],["facepull","FACEPULL"],["hipthrust","GLUTE THRUST"],["pulldown","PULLDOWN"],["stahovan","PULLDOWN"],["pullup","PULLUP"],["shyb","PULLUP"],["pushup","PUSHUP"],["klik","PUSHUP"],["shrug","SHRUG"],
+["incline","INCL"],["sikm","INCL"],["naklon","INCL"],["decline","DECL"],["negativ","DECL"],["flat","FLAT"],["rovn","FLAT"],
+["bench","BENCH PRESS"],["lavic","BENCH"],["lavick","BENCH"],["press","PRESS"],["pres","PRESS"],["tlak","PRESS"],["tlac","PRESS"],["lis","PRESS"],
+["squat","SQUAT"],["drep","SQUAT"],["hack","HACK"],["lunge","LUNGE"],["vypad","LUNGE"],["row","ROW"],["veslov","ROW"],["pritah","ROW"],
+["curl","CURL"],["zdvih","RAISE"],["raise","RAISE"],["lateral","LAT"],["upaz","LAT RAISE"],["predpaz","FRONT RAISE"],["front","FRONT"],["predn","FRONT"],["rear","REAR"],["zadn","REAR"],
+["fly","FLY"],["flye","FLY"],["rozpaz","FLY"],["butterfly","FLY CHEST"],["peck","FLY CHEST"],["kriz","CROSS"],["cross","CROSS"],
+["extension","EXT"],["extenz","EXT"],["predkop","LEG EXT"],["zakop","LEG CURL"],["hyperext","HYPER"],["hyperextenz","HYPER"],
+["biceps","BIC"],["bicep","BIC"],["triceps","TRI"],["tricep","TRI"],["shoulder","SHOULDER"],["ramen","SHOULDER"],["delt","SHOULDER"],["chest","CHEST"],["prs","CHEST"],["hrud","CHEST"],
+["leg","LEG"],["noh","LEG"],["nozn","LEG"],["calf","CALF"],["calves","CALF"],["lytk","CALF"],["glute","GLUTE"],["hyzd","GLUTE"],["zadek","GLUTE"],["back","BACK"],["zad","BACK"],["zada","BACK"],
+["crunch","CRUNCH"],["sklapov","CRUNCH"],["abs","ABS"],["bric","ABS"],["plank","PLANK"],["prkno","PLANK"],["dip","DIP"],["bradl","DIP"],
+["dumbbell","DB"],["db","DB"],["jednoruc","DB"],["jednoruck","DB"],["barbell","BB"],["bb","BB"],["cable","CABLE"],["kladk","CABLE"],["machine","MACH"],["stroj","MACH"],["smith","SMITH"],["velk","BB"],["osou","BB"],["cink",""],["cvik",""],["opakov",""]].sort((a,b)=>b[0].length-a[0].length);
+const SYN_STOP=new Set("na s se v ve za do z ze pro a with the on of in to at".split(" ")),SYN_EQ=new Set(["DB","BB","CABLE","MACH","SMITH"]);
+function concepts(s){let t=" "+String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ")+" ";
+  for(const[a,b]of SYN_PH)t=t.split(a).join(" "+b+" ");
+  const out=new Set();for(const w of t.split(" ")){if(w.length<2||SYN_STOP.has(w))continue;const h=SYN_W.find(([k])=>w.startsWith(k)&&(k.length>=3||w===k));(h?h[1].split(" "):[w]).forEach(c=>c&&out.add(c))}
+  if(out.has("BIC")&&out.has("RAISE")){out.delete("RAISE");out.add("CURL")}
+  return out}
+function conceptScore(a,b){const A=[...concepts(a)].filter(c=>!SYN_EQ.has(c)),B=[...concepts(b)].filter(c=>!SYN_EQ.has(c));if(!A.length||!B.length)return 0;
+  const sb=new Set(B),c=A.filter(x=>sb.has(x)).length,mn=Math.min(A.length,B.length),mx=Math.max(A.length,B.length);
+  if(c===A.length&&c===B.length)return 90;if(c===mn)return mn>=2?75:(mx<=2?50:0);return c>=2?45:0}
+function simScore(a,b){return Math.max(simScore0(a,b),conceptScore(a,b))}
+function simScore0(a,b){const x=normN(a),y=normN(b);if(!x||!y)return 0;if(x===y)return 100;if(x.length>=4&&(x.includes(y)||y.includes(x)))return 80;
   const l=lev(x,y);if(l<=2)return 70-l*10;const tw=s=>new Set(String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>2));
   const A=tw(a),B=tw(b),c=[...A].filter(w=>B.has(w)).length;return c?Math.round(40*c/Math.max(A.size,B.size)):0}
 /* kandidáti: cviky všude + stroje ve stejné posilovně */
