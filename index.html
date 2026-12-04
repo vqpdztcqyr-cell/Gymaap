@@ -384,6 +384,7 @@ main{padding-bottom:24px}
 .pubb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 /* žádné přiblížení dvojklepnutím (iPhone) */
 html,body,button,a,input,select,textarea,label,summary,[data-act]{touch-action:manipulation}
+[data-uid]{cursor:pointer}
 .chkl{display:flex;flex-direction:column;gap:10px;padding-top:8px}.chki{display:flex;align-items:center;gap:8px;flex:none}.chki>span{display:flex;flex-direction:column;align-items:flex-start}.chkjb{margin-top:4px;padding:4px 10px}.chkj{color:#2fa36b}.tbadge{font-style:normal;background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px}.invnote{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);color:inherit;border-radius:12px;padding:10px 12px;margin:0 0 12px;font:inherit;font-weight:600}.post.flash{outline:2px solid var(--red);outline-offset:2px;transition:outline-color .6s}.chki .av{flex:none}
 .cms{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.cm{display:flex;gap:8px;align-items:flex-start;font-size:15px}.cm .av{width:28px;height:28px;font-size:12px;flex:none}.cm>div{overflow-wrap:anywhere}
 .cmf{display:flex;gap:6px}.cmf input{flex:1;min-width:0}
@@ -700,8 +701,8 @@ async function loadNames(){
 const prof=id=>S.profiles[id]||{};
 const who=id=>(prof(id).nick||"").trim()||(id===S.me?"Ty":(S.names[id]||"Někdo"));
 function avatar(id,big){const p=prof(id),u=okUrl(p.photoUrl)?p.photoUrl:"";const n=who(id);
-  return u?`<img class="av${big?" big":""}" src="${esc(u)}" alt="">`:`<span class="av${big?" big":""}">${esc((n[0]||"?").toUpperCase())}</span>`}
-function person(id,extra){const p=prof(id);return`${avatar(id)}<span class="nm"><span>${esc(who(id))}${id===S.me&&prof(id).nick?` <small class="meta">(ty)</small>`:""}${extra||""}</span>${p.bio?`<span class="bio">${esc(p.bio)}</span>`:""}</span>`}
+  const d=id?` data-uid="${esc(id)}"`:"";return u?`<img class="av${big?" big":""}"${d} src="${esc(u)}" alt="">`:`<span class="av${big?" big":""}"${d}>${esc((n[0]||"?").toUpperCase())}</span>`}
+function person(id,extra){const p=prof(id);return`${avatar(id)}<span class="nm" data-uid="${esc(id)}"><span>${esc(who(id))}${id===S.me&&prof(id).nick?` <small class="meta">(ty)</small>`:""}${extra||""}</span>${p.bio?`<span class="bio">${esc(p.bio)}</span>`:""}</span>`}
 function loginForm(){
   const reg=S.loginMode==="reg";
   return`<div class="top"><h2>${reg?"Nový účet":"Přihlášení"}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
@@ -953,7 +954,7 @@ function checkinSheet(){return`<div class="top"><h2>📍 Ve kterém jsi gymu?</h
 async function doCheckin(gid,joinTo){if(!db||!S.me)return;try{const was=S.checkins.find(c=>c.userId===S.me),d={gymId:gid,at:new Date().toISOString()};if(joinTo||(was&&was.joinTo))d.joinTo=joinTo||null;await db.doc("checkins/"+S.me).set(d);S.checkins=[...S.checkins.filter(c=>c.userId!==S.me),{...d,id:S.me,userId:S.me}];closeSheet();render();toast(joinTo?`${who(joinTo)} uvidí, že se přidáš 🏃`:"Ostatní vidí, že jsi v gymu 💪")}catch(e){{const m=String(e&&e.message||e);toast(/join_to/i.test(m)?"V databázi chybí 24-pozvanky.sql":/does not exist|schema cache|Could not find/i.test(m)?"V databázi chybí 10-komunita-plus.sql":"Nepovedlo se: "+m.slice(0,80))}}}
 function commentsHtml(p){
   const all=S.comments.filter(c=>c.postId===p.id).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))),more=!S.cmOpen[p.id]&&all.length>3,cs=more?all.slice(-3):all;
-  return`<div class="cms">${more?`<button class="lnk cmall" data-act="cmtoggle" data-id="${esc(p.id)}">Zobrazit všech ${all.length} komentářů</button>`:""}${cs.map(c=>`<div class="cm">${avatar(c.userId)}<div><b>${esc(who(c.userId))}</b> ${esc(c.text)}<small class="meta"> · ${esc(ago(c.createdAt))}${c.userId===S.me||S.admin?` · <button class="lnk" data-act="delcm" data-id="${esc(c.id)}">smazat</button>`:""}</small></div></div>`).join("")}
+  return`<div class="cms">${more?`<button class="lnk cmall" data-act="cmtoggle" data-id="${esc(p.id)}">Zobrazit všech ${all.length} komentářů</button>`:""}${cs.map(c=>`<div class="cm">${avatar(c.userId)}<div><b data-uid="${esc(c.userId)}">${esc(who(c.userId))}</b> ${esc(c.text)}<small class="meta"> · ${esc(ago(c.createdAt))}${c.userId===S.me||S.admin?` · <button class="lnk" data-act="delcm" data-id="${esc(c.id)}">smazat</button>`:""}</small></div></div>`).join("")}
    ${S.me&&!S.banned?`<form class="cmf" data-id="${esc(p.id)}"><input name="t" maxlength="500" placeholder="Napiš komentář…" autocomplete="off" required><button class="btn sm red" type="submit">Poslat</button></form>`:""}</div>`}
 function pollHtml(p){const os=(p.extra&&p.extra.options)||[],votes=os.map((o,i)=>rx(p.id,"v:"+i)),tot=votes.reduce((n,v)=>n+v.length,0),mine=os.findIndex((o,i)=>myRx(p.id,"v:"+i));
   return`<div class="poll"><b class="pq">${esc(p.text)}</b>${os.map((o,i)=>{const n=votes[i].length,pc=tot?Math.round(n/tot*100):0;return`<button class="popt${mine===i?" on":""}" data-act="vote" data-id="${esc(p.id)}" data-i="${i}"${S.me?"":" disabled"}><i style="width:${pc}%"></i><span>${esc(o)}</span><b>${tot?pc+" %":""}</b></button>`}).join("")}<small class="meta">${tot} ${tot===1?"hlas":tot>1&&tot<5?"hlasy":"hlasů"}${mine<0&&S.me?" · klepni a hlasuj":""}</small></div>`}
@@ -1593,7 +1594,7 @@ function postCard(p){
   const rxrow=`<div class="rxrow">${pills.map(([em,n,mine])=>`<button class="rx${mine?" on":""}" data-act="rxwho" data-id="${esc(p.id)}">${esc(em)}${n>1?`<small>${n}</small>`:""}</button>`).join("")}${S.me?`<button class="rx rxadd" data-act="emopick" data-id="${esc(p.id)}" aria-label="Přidat reakci">☺︎<small>+</small></button>`:""}${nc?`<span class="cmc">💬 ${nc}</span>`:""}</div>`;
   const goers=p.kind==="invite"?`<div class="att"><div class="goers"><b class="atl">✓ Jdou${going.length?" ("+going.length+")":""}</b>${going.length?going.map(r=>`<span class="gp">${avatar(r.userId)}${esc(who(r.userId))}</span>`).join(""):`<small class="meta">zatím nikdo</small>`}</div>${ng.length?`<div class="goers"><b class="atl">✕ Nejdou</b><small class="meta">${esc(ng.map(r=>who(r.userId)).join(", "))}</small></div>`:""}</div>`
     :p.kind==="challenge"&&going.length?`<div class="goers">${going.slice(0,8).map(r=>avatar(r.userId)).join("")}<small class="meta">${esc(going.map(r=>who(r.userId)).slice(0,3).join(", "))}${going.length>3?" a další":""}</small></div>`:"";
-  return`<article class="post" data-pid="${esc(p.id)}"><header>${avatar(p.userId)}<span><b>${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)}${p.extra&&p.extra.auto?" (automaticky)":""}${p.kind==="duel"&&p.extra?` s ${esc(who(p.extra.opponent))}`:""} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}${S.me&&(p.kind==="invite"||p.kind==="challenge")?`<footer>${act}</footer>`:""}${rxrow}${commentsHtml(p)}</article>`;
+  return`<article class="post" data-pid="${esc(p.id)}"><header>${avatar(p.userId)}<span><b data-uid="${esc(p.userId)}">${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)}${p.extra&&p.extra.auto?" (automaticky)":""}${p.kind==="duel"&&p.extra?` s ${esc(who(p.extra.opponent))}`:""} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}${S.me&&(p.kind==="invite"||p.kind==="challenge")?`<footer>${act}</footer>`:""}${rxrow}${commentsHtml(p)}</article>`;
 }
 function commView(){
   const mgs=selGyms(),cg=curCg();
@@ -1981,6 +1982,8 @@ function closeSheet(){S.sheet=null;$("#sheet").dataset.key="";render()}
  document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".post[data-pid]"))e.preventDefault()})}
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
+  /* klepnutí na fotku nebo jméno člověka kdekoli v aplikaci otevře jeho profil (pokud není uvnitř jiného tlačítka) */
+  {const u=e.target.closest("[data-uid]"),o=u&&u.closest("[data-act]");if(u&&u.dataset.uid&&(!o||o.dataset.act==="backdrop")&&S.profiles[u.dataset.uid]&&!(S.sheet&&S.sheet.type==="member"&&S.sheet.id===u.dataset.uid)){e.preventDefault();openSheet("member",u.dataset.uid);memLoad(u.dataset.uid,true);if(!S.st)loadStats();return}}
   const t=e.target.closest("[data-act]");if(!t)return;
   const a=t.dataset.act,id=t.dataset.id;
   if(a.startsWith("ab")&&a!=="aban"&&typeof abAct==="function"){abAct(a,t);return}
