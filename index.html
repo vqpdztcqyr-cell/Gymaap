@@ -1909,6 +1909,7 @@ function machineForm(m){
    <label class="f">Umístění / číslo<input type="text" id="m_place" value="${esc(m.place)}" placeholder="u okna, č. 12"></label></div>
    <label class="f">Nastavení sedadla a opěrek<input type="text" id="m_seat" value="${esc(m.seat)}" placeholder="sedák 4, opěrka 2"></label>`}
    <label class="f">Video, jak se to cvičí <small>odkaz na YouTube, TikTok, Instagram nebo .mp4</small><input type="url" id="m_video" value="${esc(m.videoUrl||"")}" placeholder="https://youtu.be/…" inputmode="url"></label>
+   <label class="f">…nebo video z galerie <small>max ${VMAX} MB, nahradí odkaz výš</small><input type="file" id="m_vfile" accept="video/*"></label><div id="m_vfile_pv"></div>
    <label class="f">${ex?"Postup a technika":"Poznámka"}<textarea id="m_note"${ex?' rows="5" placeholder="Jak cvik správně provést, na co si dát pozor…"':""}>${esc(m.note)}</textarea></label>
    ${ex?"":`<label class="check"><input type="checkbox" id="m_est"${m.estimated?" checked":""}>Název nebo kategorie je jen odhad</label>`}
    <div class="actions">${isNew?"<span></span>":`<button type="button" class="btn danger" data-act="delm" data-id="${esc(m.id)}">Smazat ${W}</button>`}<button class="btn red" type="submit">${isNew?"Přidat "+W:"Uložit"}</button></div>
@@ -2181,6 +2182,7 @@ document.addEventListener("change",async e=>{
     if(!typed)$("#setsBox").innerHTML=setRows(planSets(l,sg));else saveDraft();if(sg)$("#l_last").textContent+=` Návrh na nejtěžší sérii: ${fmt(sg.w)}.`;return}
   if(e.target.id==="hideMe"&&db&&S.me){const mine=S.prs.find(p=>p.id===S.me)||{best:{},days:[]};const doc={best:mine.best||{},days:mine.days||[],hidden:e.target.checked,updatedAt:new Date().toISOString()};
     try{await db.doc("prs/"+S.me).set(doc);toast(doc.hidden?"V žebříčku jsi skrytý":"V žebříčku jsi vidět")}catch(err){e.target.checked=!e.target.checked;toast("Nepovedlo se uložit")}return}
+  if(e.target.id==="m_vfile"){const f=e.target.files&&e.target.files[0],big=f&&f.size>VMAX*1048576;$("#m_vfile_pv").innerHTML=!f?"":big?`<p class="note">Video má ${Math.round(f.size/1048576)} MB, max je ${VMAX} MB. Zkrať ho ve Fotkách (Upravit → posuň okraje).</p>`:`<video class="vidv" src="${URL.createObjectURL(f)}" controls playsinline muted></video>`;return}
   if(e.target.id==="po_v"){const f=e.target.files&&e.target.files[0],big=f&&f.size>VMAX*1048576;$("#po_v_pv").innerHTML=!f?"":big?`<p class="note">Video má ${Math.round(f.size/1048576)} MB, max je ${VMAX} MB. Zkrať ho v Fotkách (Upravit → posuvníky) a zkus to znovu.</p>`:`<video src="${URL.createObjectURL(f)}#t=0.1" controls playsinline muted preload="metadata"></video>`;return}
   if(e.target.id==="po_f1"||e.target.id==="po_f2"){const f=e.target.files&&e.target.files[0];$("#"+e.target.id+"_pv").innerHTML=f?`<img src="${URL.createObjectURL(f)}" alt="">`:"";return}
   if(e.target.id==="p_photo"){const f=e.target.files&&e.target.files[0];if(f)$("#p_prev").innerHTML=`<img class="av big" src="${URL.createObjectURL(f)}" alt="">`;return}
@@ -2324,6 +2326,12 @@ document.addEventListener("submit",async e=>{
         place:val("#m_place"),seat:val("#m_seat"),videoUrl:(()=>{const v=val("#m_video");return v&&!/^https:\/\//i.test(v)?"https://"+v.replace(/^\w+:\/\//,""):v})(),note:$("#m_note").value.trim(),estimated:!ex&&!!($("#m_est")&&$("#m_est").checked),updatedAt:new Date().toISOString()};
       delete data.id;if(!old.createdAt)data.createdAt=data.updatedAt;if(ex)data.kind="exercise";
       if(data.videoUrl&&/tiktok\.com/i.test(data.videoUrl)&&!ttId(data.videoUrl)){const vid=await ttResolve(data.videoUrl);if(vid)data.videoUrl="https://www.tiktok.com/player/v1/"+vid}
+      const vf=$("#m_vfile")&&$("#m_vfile").files&&$("#m_vfile").files[0];
+      if(vf){if(vf.size>VMAX*1048576){btn.classList.remove("busy");toast(`Video je moc velké (max ${VMAX} MB). Zkrať ho.`);return}
+        if(!assets){btn.classList.remove("busy");toast("Video jde nahrát jen s připojením");return}
+        btn.textContent="Nahrávám video…";const r=await assets.upload(vf,{type:vf.type||"video/mp4"});data.videoUrl=r.url}
+      /* staré nahrané video z našeho úložiště smazat, když se změnilo */
+      {const ov=old.videoUrl||"",mp=ov.match(/\/storage\/v1\/object\/public\/photos\/(.+)$/);if(mp&&ov!==data.videoUrl)dropPhoto(decodeURIComponent(mp[1]))}
       const file=$("#m_photo").files&&$("#m_photo").files[0];
       if(file){btn.textContent="Nahrávám fotku…";const p=await storePhoto(file);const prev=old.photoId;data.photoId=p.photoId;data.photoUrl=p.photoUrl;if(prev&&prev!==p.photoId)dropPhoto(prev)}
       await put("machines",id,data);closeSheet();toast(ex?(f.dataset.id?"Cvik uložen":"Cvik přidán"):(f.dataset.id?"Stroj uložen":"Stroj přidán"));
