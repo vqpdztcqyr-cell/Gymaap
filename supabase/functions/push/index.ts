@@ -144,11 +144,11 @@ Deno.serve(async (req) => {
       const n = await nick(r.user_id);
       const url = APP + "#p-" + r.id; // klik otevře přímo tenhle příspěvek
       if (r.kind === "invite") {
-        let gym = "";
-        if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
+        let gym = "", run = false;
+        if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=*`); gym = g ? g.name : ""; run = !!g && g.kind === "run"; }
         const where = [gym, r.when_at ? when(r.when_at) : ""].filter(Boolean).join(" · ");
         kind = "invite";
-        msg = { title: r.to_user ? `🏋️ ${n} tě zve na trénink` : `🏋️ ${n} zve na trénink`, body: [where, cut(r.text)].filter(Boolean).join("\n"), url, tag: "p-" + r.id };
+        msg = { title: run ? (r.to_user ? `🏃 ${n} tě zve na společný běh` : `🏃 ${n} zve na společný běh`) : r.to_user ? `🏋️ ${n} tě zve na trénink` : `🏋️ ${n} zve na trénink`, body: [where, cut(r.text)].filter(Boolean).join("\n"), url, tag: "p-" + r.id };
         to = r.to_user ? [r.to_user] : (r.gym_id ? await inGym(r.gym_id) : await sharing(r.user_id)).filter((id) => id !== r.user_id);
       } else if (r.kind === "duel") {
         const x = r.extra || {};
@@ -165,11 +165,13 @@ Deno.serve(async (req) => {
         const t: Record<string, string> = {
           photo: `📸 Nová fotka od ${n}`, meme: `😂 ${n} sdílí meme`, beforeafter: `⏳ ${n}: před a po`,
           challenge: `🔥 Výzva týdne od ${n}`, pr: `🏆 ${n} má nový rekord`, poll: `📊 ${n} se ptá`,
+          run: `🏃 ${n} si dal(a) běh`,
         };
-        const b = r.kind === "pr" && x.w != null ? `${mach} ${x.w} kg × ${x.r}${r.text ? "\n" + cut(r.text) : ""}` : cut(r.text);
+        const b = r.kind === "pr" && x.w != null ? `${mach} ${x.w} kg × ${x.r}${r.text ? "\n" + cut(r.text) : ""}`
+          : r.kind === "run" && x.d ? `${(x.d / 1000).toFixed(2).replace(".", ",")} km${x.name ? " · " + cut(x.name, 60) : ""}` : cut(r.text);
         kind = "post";
         msg = { title: t[r.kind] || `Nový příspěvek od ${n}`, body: b, url, tag: "p-" + r.id };
-        to = (await sharing(r.user_id)).filter((id) => id !== r.user_id);
+        to = (r.kind === "run" && r.gym_id ? await inGym(r.gym_id) : await sharing(r.user_id)).filter((id) => id !== r.user_id);
       }
     } else if (table === "reactions") {
       const [p] = await db(`posts?id=eq.${encodeURIComponent(r.post_id)}&select=user_id,kind,text`);

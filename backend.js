@@ -10,7 +10,7 @@
 
   /* ---------- převod polí aplikace <-> sloupců v databázi ---------- */
   const TABLES = {
-    gyms: { createdBy: 'created_by', name: 'name', city: 'city', unit: 'unit', note: 'note', logoId: 'logo_path', logoUrl: 'logo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
+    gyms: { createdBy: 'created_by', kind: 'kind', name: 'name', city: 'city', unit: 'unit', note: 'note', logoId: 'logo_path', logoUrl: 'logo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
     machines: { createdBy: 'created_by', kind: 'kind', gymId: 'gym_id', name: 'name', category: 'category', muscles: 'muscles', grips: 'grips', load: 'load', step: 'step', base: 'base', place: 'place', seat: 'seat', note: 'note', cats: 'cats', estimated: 'estimated', photoId: 'photo_path', photoUrl: 'photo_url', videoUrl: 'video_url', createdAt: 'created_at', updatedAt: 'updated_at' },
     logs: { machineId: 'machine_id', gymId: 'gym_id', date: 'date', grip: 'grip', sets: 'sets', drop: 'drop_set', note: 'note', createdAt: 'created_at', updatedAt: 'updated_at' },
     plans: { name: 'name', gymId: 'gym_id', machineIds: 'machine_ids', updatedAt: 'updated_at' },
@@ -216,7 +216,7 @@
   };
 
   window.gymBackend = {
-    sb, admin, stats, ab, pend,
+    sb, admin, stats, ab, pend, refresh,
     async use(name) {
       await ready;
       if (name === 'db') return db;

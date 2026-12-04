@@ -675,7 +675,7 @@ async function boot(){
   if(!db){clearTimeout(timer);goLocal();return}
   const sub=(name)=>db.collection(name).onSnapshot(s=>{
       clearTimeout(timer);S.mode="db";S.ready[name]=true;
-      S[name]=s.docs.map(d=>({...d.data(),id:d.id}));render();if(name==="machines")applyHash();
+      S[name]=s.docs.map(d=>({...d.data(),id:d.id}));if(name==="gyms"){S.clubs=S.gyms.filter(g=>g.kind==="run");S.gyms=S.gyms.filter(g=>g.kind!=="run")}render();if(name==="machines")applyHash();
     },e=>{clearTimeout(timer);S.mode="error";S.err=e&&e.code;render()});
   const unsubG=sub("gyms"),unsubM=sub("machines");
   try{user=await C.use("user")}catch(e){user=null}
@@ -1508,6 +1508,10 @@ function tick(){
 
 /* ---------- views ---------- */
 const gym=()=>S.gyms.find(g=>g.id===S.gymId);
+/* Run club = řádek v gyms s kind "run"; zeď komunity může být posilovna nebo klub */
+const isClub=id=>!!id&&(S.clubs||[]).some(c=>c.id===id);
+const wallOf=id=>S.gyms.find(x=>x.id===id)||(S.clubs||[]).find(x=>x.id===id);
+const selClubs=()=>{const p=new Set(S.me?prefs().gyms:[]);return(S.clubs||[]).filter(c=>p.has(c.id)).sort((a,b)=>String(a.name).localeCompare(b.name,"cs"))};
 const isEx=m=>m&&m.kind==="exercise";
 const exercises=()=>S.machines.filter(isEx).sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs"));
 const machinesOf=id=>S.machines.filter(m=>!isEx(m)&&m.gymId===id).sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs"));
@@ -1549,7 +1553,7 @@ function banner(){
 }
 /* ---------- komunita ---------- */
 const VMAX=50; /* MB – limit jednoho souboru v bezplatném Supabase */
-const PKINDS={invite:["🏋️","Pozvánka na trénink"],photo:["📸","Fotka z gymu"],meme:["😂","Meme"],beforeafter:["⏳","Před a po"],challenge:["🔥","Výzva týdne"],pr:["🏆","Nový rekord"],poll:["📊","Anketa"],duel:["⚔️","Duel 1 na 1"],tiktok:["🎵","TikTok video"],video:["🎬","Video"]};
+const PKINDS={invite:["🏋️","Pozvánka na trénink"],photo:["📸","Fotka z gymu"],meme:["😂","Meme"],beforeafter:["⏳","Před a po"],challenge:["🔥","Výzva týdne"],pr:["🏆","Nový rekord"],poll:["📊","Anketa"],duel:["⚔️","Duel 1 na 1"],tiktok:["🎵","TikTok video"],video:["🎬","Video"],run:["🏃","Běh"]};
 /* TikTok: z odkazu zjistí číslo videa (krátké odkazy vm.tiktok.com převede funkce v Supabase) a přehraje ho přímo v aplikaci */
 const ttId=u=>{const m=String(u||"").match(/tiktok\.com\/(?:@[^/]+\/video|v|embed(?:\/v2)?|player\/v1)\/(\d{8,})/);return m?m[1]:null};
 async function ttResolve(u){let id=ttId(u);if(id)return id;
@@ -1592,7 +1596,7 @@ function rxWhoSheet(pid){const rs=rxAll(pid).sort((a,b)=>(b.userId===S.me)-(a.us
    ${S.me?`<button class="btn" style="width:100%;margin-top:12px" data-act="emopick" data-id="${esc(pid)}">☺︎ Přidat reakci</button>`:""}`}
 const myRx=(pid,k)=>S.reacts.some(r=>r.postId===pid&&r.kind===k&&r.userId===S.me);
 function postCard(p){
-  const [ic,lab]=PKINDS[p.kind]||["",""],own=p.userId===S.me,g=S.gyms.find(x=>x.id===p.gymId),m=S.machines.find(x=>x.id===p.machineId);
+  const g=wallOf(p.gymId),m=S.machines.find(x=>x.id===p.machineId),own=p.userId===S.me;let [ic,lab]=PKINDS[p.kind]||["",""];if(p.kind==="invite"&&isClub(p.gymId)){ic="🏃";lab="Společný běh"}
   const img=(u,c)=>okUrl(u)?`<img src="${esc(u)}" alt="" loading="lazy"${c?` class="${c}"`:""}>`:"";
   let body="";
   if(p.kind==="invite")body=`<div class="pinv"><b>${esc(g?g.name:"Posilovna")}</b>${p.whenAt?`<span>${esc(whenTxt(p.whenAt))}</span>`:""}${p.toUser?`<small class="meta">🔒 soukromé · vidíte jen ${esc(p.toUser===S.me?"ty a "+who(p.userId):"ty a "+who(p.toUser))}</small>`:""}</div>`;
@@ -1603,6 +1607,7 @@ function postCard(p){
   if(p.kind==="video"&&okUrl(p.photoUrl))body=`<video class="pvid" src="${esc(p.photoUrl)}#t=0.1" controls playsinline preload="metadata"></video>`;
   if(p.kind==="tiktok"&&p.extra)body=(p.extra.vid?ttPlayer(p.extra.vid):"")+(okUrl(p.extra.url)?`<a class="ttl2" href="${esc(p.extra.url)}" target="_blank" rel="noopener">Otevřít v TikToku ↗</a>`:"");
   if(p.kind==="poll")body=pollHtml(p);
+  if(p.kind==="run")body=typeof rcPostBody==="function"?rcPostBody(p):"";
   if(p.kind==="duel")body=duelHtml(p,m);
   const txt=p.kind!=="challenge"&&p.kind!=="poll"&&p.text?`<p class="ptx">${esc(p.text)}</p>`:"";
   const likes=rx(p.id,"like").length,going=rx(p.id,"going"),ng=rx(p.id,"notgoing");
@@ -1616,15 +1621,15 @@ function postCard(p){
   return`<article class="post" data-pid="${esc(p.id)}"><header>${avatar(p.userId)}<span><b data-uid="${esc(p.userId)}">${esc(who(p.userId))}</b><small class="meta">${ic} ${esc(lab)}${p.extra&&p.extra.auto?" (automaticky)":""}${p.kind==="duel"&&p.extra?` s ${esc(who(p.extra.opponent))}`:""} · ${esc(ago(p.createdAt))}</small></span>${own||S.admin?`<button class="lnk" data-act="delpost" data-id="${esc(p.id)}">smazat</button>`:""}</header>${body}${txt}${goers}${S.me&&(p.kind==="invite"||p.kind==="challenge")?`<footer>${act}</footer>`:""}${rxrow}${commentsHtml(p)}</article>`;
 }
 function commView(){
-  const mgs=selGyms(),cg=curCg();
-  const cgg=S.gyms.find(x=>x.id===cg);
-  const head=`<h1 style="margin-bottom:6px">Komunita</h1>${mgs.length>1?`<div class="chips walls">${mgs.map(x=>`<button class="chip${x.id===cg?" on":""}" data-act="cgym" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div>`:""}
-   ${cgg?`<div class="wallh">${logo(cgg)?`<span class="lg"><img src="${esc(logo(cgg))}" alt=""></span>`:""}<span><small class="meta">Zeď posilovny</small><b>${esc(cgg.name)}</b></span></div>`:""}<div class="tabs">${[["feed","Příspěvky"],["inv","Pozvánky"],["members","Členové"],["big3","Big 3"]].map(([k,v])=>`<button class="tab${S.ctab===k?" on":""}" data-act="ctab" data-t="${k}">${v}${k==="inv"&&invCount()?` <i class="tbadge">${invCount()}</i>`:""}</button>`).join("")}</div>`;
+  const mgs=[...selGyms(),...selClubs()],cg=curCg();
+  const cgg=wallOf(cg),club=isClub(cg);
+  const head=`<h1 style="margin-bottom:6px">Komunita</h1>${mgs.length>1?`<div class="chips walls">${mgs.map(x=>`<button class="chip${x.id===cg?" on":""}" data-act="cgym" data-id="${esc(x.id)}">${isClub(x.id)?"🏃 ":""}${esc(x.name)}</button>`).join("")}</div>`:""}
+   ${cgg?`<div class="wallh">${logo(cgg)?`<span class="lg"><img src="${esc(logo(cgg))}" alt=""></span>`:""}<span><small class="meta">${club?"Zeď run clubu":"Zeď posilovny"}</small><b>${esc(cgg.name)}</b></span></div>`:""}<div class="tabs">${[["feed","Příspěvky"],["inv","Pozvánky"],["members","Členové"],...(club?[]:[["big3","Big 3"]])].map(([k,v])=>`<button class="tab${S.ctab===k?" on":""}" data-act="ctab" data-t="${k}">${v}${k==="inv"&&invCount()?` <i class="tbadge">${invCount()}</i>`:""}</button>`).join("")}</div>`;
   if(S.cmOk===false)return head+`<div class="note">Komunita ještě není zapnutá v databázi. Je potřeba jednou spustit soubor 5-komunita.sql v Supabase.</div>`;
-  if(S.ctab==="big3")return head+big3Board();
+  if(S.ctab==="big3"&&!club)return head+big3Board();
   if(S.ctab==="members"){
     const ids=Object.keys(S.profiles).filter(id=>prof(id).nick&&!ghost(id)&&shares(id)).sort((a,b)=>(b===S.me)-(a===S.me)||who(a).localeCompare(who(b),"cs"));
-    return head+`<p class="meta" style="margin-top:0">${ids.length} ${ids.length===1?"člen":ids.length<5?"členové":"členů"} ${cg?" z "+esc((S.gyms.find(x=>x.id===cg)||{}).name||""):""}</p><div class="members">${ids.map(id=>{const pr=S.prs.find(x=>x.id===id),wk0=wk(todayStr()),n=pr?[...new Set(pr.days||[])].filter(d=>wk(d)===wk0).length:0;
+    return head+`<p class="meta" style="margin-top:0">${ids.length} ${ids.length===1?"člen":ids.length<5?"členové":"členů"} ${cg?" z "+esc((wallOf(cg)||{}).name||""):""}</p><div class="members">${ids.map(id=>{const pr=S.prs.find(x=>x.id===id),wk0=wk(todayStr()),n=pr?[...new Set(pr.days||[])].filter(d=>wk(d)===wk0).length:0;
       const bs=badgesOf(id).slice(0,4).map(b=>b[0]).join("");
       return`<div class="mem"><button class="memb" data-act="member" data-id="${esc(id)}">${avatar(id)}<span><b>${esc(who(id))}${id===S.me?" (ty)":""} <small>${bs}</small></b><small class="meta">${esc(prof(id).bio||"")}${n?`${prof(id).bio?" · ":""}${n}× tento týden`:""}</small></span></button>${id!==S.me&&S.me&&!prof(id).hidden?`<button class="btn sm" data-act="invite" data-id="${esc(id)}">Pozvat</button>`:""}</div>`}).join("")}</div>`;
   }
@@ -1632,15 +1637,15 @@ function commView(){
   if(S.me&&!myGymSet().size)return head+`<div class="empty"><h2>Vyber si posilovny</h2><p class="lead">Komunita ukazuje jen lidi z posiloven, které máš vybrané na Domů.</p><button class="btn red" data-act="gymsel">Vybrat posilovny</button></div>`;
   if(S.ctab==="inv"){const A=invActive();sweepInvites();
     const forMe=A.filter(p=>p.toUser===S.me),pub=A.filter(p=>!p.toUser),sent=A.filter(p=>p.toUser&&p.userId===S.me);
-    return head+`${S.me&&!S.banned?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="postkind" data-k="invite">🏋️ Pozvat na trénink</button>`:""}
+    return head+`${S.me&&!S.banned?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="postkind" data-k="invite">${club?"🏃 Pozvat na společný běh":"🏋️ Pozvat na trénink"}</button>`:""}
      ${forMe.length?`<h3 style="margin:4px 0 8px">🔒 Pozvánky pro tebe</h3>${forMe.map(postCard).join("")}`:""}
-     ${pub.length?`<h3 style="margin:4px 0 8px">🏋️ Kdo jde trénovat</h3>${pub.map(postCard).join("")}`:""}
+     ${pub.length?`<h3 style="margin:4px 0 8px">${club?"🏃 Kdo jde běhat":"🏋️ Kdo jde trénovat"}</h3>${pub.map(postCard).join("")}`:""}
      ${sent.length?fold("sentinv",`🔒 Moje soukromé pozvánky`,sent.map(postCard).join(""),false,`${sent.length}`):""}
      ${!A.length?`<div class="empty"><h2>Žádná pozvánka</h2><p class="lead">Pozvi ostatní na trénink a uvidíš, kdo jde s tebou.</p></div>`:""}
 `}
   const feed=S.posts.filter(p=>!p.toUser&&p.kind!=="invite"&&postVis(p));
   return head+`${S.banned?`<div class="note">Tvůj účet je zablokovaný správcem. Můžeš si zapisovat cvičení, ale nemůžeš přidávat příspěvky ani upravovat stroje.</div>`:S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="newpost">+ Přidat příspěvek</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a přidej příspěvek</button>`}
-   ${checkinHtml()}${invCount()?`<button class="invnote" data-act="ctab" data-t="inv">🏋️ ${invCount()===1?"1 pozvánka na trénink":invCount()<5?invCount()+" pozvánky na trénink":invCount()+" pozvánek na trénink"} · zobrazit</button>`:""}${titlesHtml()}
+   ${club?"":checkinHtml()}${invCount()?`<button class="invnote" data-act="ctab" data-t="inv">🏋️ ${invCount()===1?"1 pozvánka na "+(club?"běh":"trénink"):invCount()<5?invCount()+" pozvánky na "+(club?"běh":"trénink"):invCount()+" pozvánek na "+(club?"běh":"trénink")} · zobrazit</button>`:""}${club?"":titlesHtml()}
    ${feed.length?feed.map(postCard).join(""):`<div class="empty"><h2>Zatím je tu ticho</h2><p class="lead">Sdílej rekord, fotku nebo vyhlas výzvu týdne.</p></div>`}`;
 }
 /* pozvánky: soukromé vidí jen ti dva, veřejné podle zdi; aktivní = budoucí (do 6 h po začátku) nebo bez času do 2 dnů */
@@ -1656,7 +1661,7 @@ setInterval(()=>{if(!document.hidden&&S.me&&S.view==="home")pendLoad();sweepInvi
 function invCount(){return S.me?invActive().filter(p=>p.userId!==S.me&&!myRx(p.id,"going")&&!myRx(p.id,"notgoing")).length:0}
 function newPostSheet(){
   return`<div class="top"><h2>Co chceš sdílet?</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
-   <div class="kinds">${Object.entries(PKINDS).map(([k,[ic,l]])=>`<button class="kind" data-act="postkind" data-k="${k}"><span>${ic}</span>${esc(l)}</button>`).join("")}</div>`;
+   <div class="kinds">${Object.entries(PKINDS).filter(([k])=>k!=="run"&&!(isClub(curCg())&&(k==="pr"||k==="duel"))).map(([k,[ic,l]])=>`<button class="kind" data-act="postkind" data-k="${k}"><span>${ic}</span>${esc(l)}</button>`).join("")}</div>`;
 }
 function postForm(k){
   const [ic,l]=PKINDS[k],to=S.inviteTo||"",g=gym();
@@ -1666,7 +1671,7 @@ function postForm(k){
   const dflt=new Date(Date.now()+864e5);dflt.setHours(17,0,0,0);const dv=new Date(dflt-dflt.getTimezoneOffset()*6e4).toISOString().slice(0,16);
   return`<div class="top"><h2>${ic} ${esc(l)}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
   <form id="postForm" data-k="${k}">
-   ${(()=>{const dg=curCg(),gg=S.gyms.find(x=>x.id===dg);return`<input type="hidden" id="po_gym" value="${esc(dg)}">${gg?`<p class="meta" style="margin-top:0">Na zeď posilovny <b>${esc(gg.name)}</b>. Uvidí ho lidi, kteří ji mají vybranou.</p>`:""}`})()}
+   ${(()=>{const dg=curCg(),gg=wallOf(dg);return`<input type="hidden" id="po_gym" value="${esc(dg)}">${gg?`<p class="meta" style="margin-top:0">Na zeď ${isClub(dg)?"run clubu":"posilovny"} <b>${esc(gg.name)}</b>. Uvidí ho lidi, kteří ji mají vybranou.</p>`:""}`})()}
    ${k==="invite"?`<label class="f">Koho zveš<select id="po_to"><option value="">Všechny (veřejná pozvánka)</option>${Object.keys(S.profiles).filter(id=>id!==S.me&&prof(id).nick&&!prof(id).hidden&&shares(id)).map(id=>`<option value="${esc(id)}"${id===to?" selected":""}>${esc(who(id))}</option>`).join("")}</select></label>
      <label class="f">Kdy<input type="datetime-local" id="po_when" value="${dv}" required></label>`:""}
    ${k==="pr"?(recs.length?`<fieldset><legend>Který rekord</legend><div class="wzlist">${recs.slice(0,30).map((r,i)=>`<label class="wzi prpick"><input type="radio" name="po_pr" value="${esc(r.key)}"${i===0?" checked":""}><span>${esc(r.m.name)}${r.grip?` <small class="meta">${esc(r.grip)}</small>`:""}</span><b class="prv">${esc(fmt(r.w))}×${esc(r.r)}</b></label>`).join("")}</div></fieldset>`:`<p class="note">Zatím nemáš žádný zapsaný výkon.</p>`):""}
@@ -1679,7 +1684,7 @@ function postForm(k){
    ${k==="beforeafter"?file("po_f1","Fotka před",true)+file("po_f2","Fotka po",true):""}
    ${k==="video"?`<label class="f">Video <small>max ${VMAX} MB, krátký klip (cca do 30 s)</small><input type="file" id="po_v" accept="video/*" required></label><div class="ppv" id="po_v_pv"></div>`:""}
    ${k==="tiktok"?`<label class="f">Odkaz na TikTok <small>v TikToku dej Sdílet → Kopírovat odkaz a vlož ho sem</small><input type="url" id="po_tt" required placeholder="https://vm.tiktok.com/…" inputmode="url"></label>`:""}
-   ${k==="poll"?"":`<label class="f">${k==="challenge"?"Jaká je výzva?":k==="duel"?"Hláška pro soupeře":"Text"}<textarea id="po_text" rows="3"${k==="challenge"?' required placeholder="např. 100 kliků denně celý týden"':k==="invite"?' placeholder="např. Jdu na nohy, kdo jde se mnou?"':k==="duel"?' placeholder="např. Připrav se na porážku 😤"':""}></textarea></label>`}
+   ${k==="poll"?"":`<label class="f">${k==="challenge"?"Jaká je výzva?":k==="duel"?"Hláška pro soupeře":"Text"}<textarea id="po_text" rows="3"${k==="challenge"?' required placeholder="např. 100 kliků denně celý týden"':k==="invite"?(isClub(curCg())?' placeholder="např. Běžím z náměstí, 8 km, tempo 5:30"':' placeholder="např. Jdu na nohy, kdo jde se mnou?"'):k==="duel"?' placeholder="např. Připrav se na porážku 😤"':""}></textarea></label>`}
    <div class="actions"><span></span><button class="btn red" type="submit">Zveřejnit</button></div>
   </form>`;
 }
@@ -1689,7 +1694,7 @@ const gymCard=g=>{const ms=machinesOf(g.id);
       <div class="strip">${logo(g)?`<span class="lg"><img src="${esc(logo(g))}" alt="Logo ${esc(g.name)}"></span>`:`<span class="lg nm">${esc(g.name)}</span>`}</div>
       <div class="txt"><h2>${esc(g.name)}</h2><div class="meta">${esc(g.city||"")}${g.city?" · ":""}${ms.length} ${ms.length===1?"stroj":ms.length>=2&&ms.length<=4?"stroje":"strojů"}</div></div>
       <span class="go">Otevřít</span></button>`};
-const weekDone=()=>{const w0=wk(todayStr());return new Set(S.myLogs.filter(l=>l.date&&wk(l.date)===w0).map(l=>l.date)).size};
+const weekDone=()=>{const w0=wk(todayStr());return new Set([...S.myLogs.map(l=>l.date),...(typeof rcMyDates==="function"?rcMyDates():[])].filter(d=>d&&wk(d)===w0)).size};
 function ring(a,b){const r=30,c=2*Math.PI*r,f=Math.min(1,b?a/b:0);return`<svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/><circle cx="36" cy="36" r="${r}" fill="none" stroke="var(--red)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/><text x="36" y="41" text-anchor="middle">${a}/${b}</text></svg>`}
 function nextTraining(){const g=gym()||selGyms()[0];if(!g)return null;const mine=myTrainings(g.id),d=dow();return mine.find(t=>(t.days||[]).includes(d))||null}
 function weekCard(){
@@ -1714,10 +1719,11 @@ function home(){
   if(!S.me){const all=S.gyms.slice().sort((a,b)=>String(a.name).localeCompare(b.name,"cs"));
     return`${head}<p class="lead">Přihlas se a zapisuj si tréninky, rekordy a progres.</p><button class="btn red" style="width:100%;margin-bottom:16px" data-act="login">Přihlásit nebo registrovat</button><h2 class="sh">Posilovny</h2><div class="gyms">${all.map(gymCard).join("")}</div>`}
   const p=prefs(),mine=selGyms();
-  if(!p.sel||!mine.length)return`${head}${weekCard()}${pendHtml()}<section class="sec1"><h2 class="sh">Vyber si svoje posilovny</h2>${gymSelForm(true)}</section>`;
+  const rcH=typeof rcHomeHtml==="function"?rcHomeHtml():"";
+  if(!p.sel||!mine.length)return`${head}${weekCard()}${pendHtml()}<section class="sec1"><h2 class="sh">Vyber si svoje posilovny</h2>${gymSelForm(true)}</section>${rcH}`;
   return`${head}${weekCard()}${pendHtml()}
    <div class="shrow"><h2 class="sh">Moje posilovny</h2><button class="lnk" data-act="gymsel">Upravit</button></div>
-   <div class="gyms">${mine.map(gymCard).join("")}</div>${weekHtml()}${activityHtml()}`;
+   <div class="gyms">${mine.map(gymCard).join("")}</div>${rcH}${weekHtml()}${activityHtml()}`;
 }
 /* ---------- Tréninky ---------- */
 const TAGS=["Tahy","Tlaky","Nohy","Horní část","Spodek","Celé tělo","Síla","Objem","Kardio"];
@@ -1776,6 +1782,7 @@ function meView(){
     <div class="goal">${[1,2,3,4,5,6,7].map(n=>`<button class="chip${n===g?" on":""}" data-act="goal" data-v="${n}">${n}×</button>`).join("")}</div></section>
    ${calHtml()}
    ${fold("mygyms","Moje posilovny",`<p class="meta" style="margin:0 0 10px">${esc(selGyms().map(x=>x.name).join(", ")||"Zatím žádné")}</p><button class="btn" data-act="gymsel">Upravit výběr</button>`,false)}
+   ${typeof rcStravaFold==="function"?rcStravaFold():""}
    ${fold("notif","Upozornění na telefon",`<div id="pushBox">${pushHtml()}</div>${notifHtml()}`,false)}
    <button class="trrow" data-act="guide"><span><strong>📖 Jak to funguje a pravidla</strong><small class="meta">Krátký průvodce aplikací</small></span><span class="meta">›</span></button>
    ${S.owner?fold("admins","🛡️ Správci aplikace",ownerAdmHtml(),false):""}
@@ -1791,7 +1798,7 @@ function muscleSvg(c){const [v,hi]=MUSC[c]||["f",[]],H=k=>hi.includes(k)?"var(--
   return`<svg class="musc" viewBox="0 0 30 45" aria-hidden="true"><circle cx="15" cy="4.6" r="3.3" fill="var(--mline)"/>${Object.entries(P).map(([k,x])=>`<g fill="${H(k)}">${x}</g>`).join("")}${hi.includes("hr")?`<path d="M15 15.6l-2.6-2.5a1.6 1.6 0 0 1 2.6-1.9 1.6 1.6 0 0 1 2.6 1.9z" fill="var(--red)"/>`:""}${v==="b"?`<text x="27" y="44" font-size="5" fill="var(--mute)" text-anchor="end">záda</text>`:""}</svg>`}
 /* ---------- spodní lišta a lišta rozjetého tréninku ---------- */
 const IC={home:`<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>`,train:`<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>`,comm:`<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.9 4.5 4.8"/>`,stat:`<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>`,me:`<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.6 8-6.6s7 2.2 8 6.6"/>`};
-function tabBarHtml(nb){const v=S.view,on=k=>({home:["home","gym","settings","ab"],train:["train","public"],comm:["comm"],stat:["prog"],me:["me","admin"]})[k].includes(v)?" on":"";
+function tabBarHtml(nb){const v=S.view,on=k=>({home:["home","gym","settings","ab","club"],train:["train","public"],comm:["comm"],stat:["prog"],me:["me","admin"]})[k].includes(v)?" on":"";
   const b=(k,act,l,x)=>`<button class="tb${on(k)}" data-act="${act}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>${l}${x||""}</button>`;
   return b("home","home","Domů")+b("train","gotrain","Tréninky")+b("comm","gocomm","Komunita",nb?`<i class="bdg">${nb>9?"9+":nb}</i>`:"")+b("stat","goprog","Statistiky")+b("me","gome","Profil")}
 const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return`${String(Math.floor(s/3600)).padStart(2,"0")}:${String(Math.floor(s%3600/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`};
@@ -1998,7 +2005,7 @@ function setHtml(el,h){if(el._h===h&&el.innerHTML)return;
 function render(){
   const app=$("#app");saveWo();
   if(S.view==="workout"){const key=S.wo?S.wo.planId+":"+S.wo.idx+":"+S.wo.v+":"+S.trOk+":"+!!gym():"";if(app.dataset.wk!==key||!app.innerHTML){app.innerHTML=workoutView();app._h="";app.dataset.wk=key}setTimeout(tick,0)}
-  else{app.dataset.wk="";setHtml(app,S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="train"?trainsView():S.view==="me"?meView():S.view==="gym"?gymView():S.view==="settings"?settingsView():S.view==="ab"&&typeof abView==="function"?abView():home())}
+  else{app.dataset.wk="";setHtml(app,S.view==="prog"?progView():S.view==="admin"?adminView():S.view==="comm"?commView():S.view==="public"?publicView():S.view==="train"?trainsView():S.view==="me"?meView():S.view==="gym"?gymView():S.view==="settings"?settingsView():S.view==="ab"&&typeof abView==="function"?abView():S.view==="club"&&typeof rcView==="function"?rcView():home())}
   if(S.view==="comm"&&S.cmOk)try{localStorage.setItem(SEENK,new Date().toISOString())}catch(e){}
   const nb=S.view==="comm"?0:unread();
   setHtml($("#tabBar"),tabBarHtml(nb));$("#tabBar").hidden=S.view==="workout";document.body.classList.toggle("inwo",S.view==="workout");document.body.classList.toggle("abmode",S.view==="ab");
@@ -2035,6 +2042,7 @@ function render(){
   if(sh.type==="profile")inner=profileForm();
   if(sh.type==="login")inner=loginForm();
   if(sh.type.startsWith("ab")&&typeof abSheet==="function")inner=abSheet(sh);
+  if(sh.type.startsWith("rc")&&typeof rcSheet==="function")inner=rcSheet(sh);
   if(sh.type==="guide")inner=guideSheet();
   if(sh.type==="edit")inner=machineForm(sh.id?S.machines.find(x=>x.id===sh.id):null);
   if(sh.type==="newgym")inner=`<div class="top"><h2>Nová posilovna</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${gymForm(null)}`;
@@ -2060,6 +2068,7 @@ document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-act]");if(!t)return;
   const a=t.dataset.act,id=t.dataset.id;
   if(a.startsWith("ab")&&a!=="aban"&&typeof abAct==="function"){abAct(a,t);return}
+  if(a.startsWith("rc")&&typeof rcAct==="function"){rcAct(a,t);return}
   if(a==="backdrop"){if(e.target===t)closeSheet();return}
   if(!S.me&&["newgym","settings","newmachine","newex","edit","delm","delgym"].includes(a)){S.loginMode=S.loginMode||"login";openSheet("login",null);toast("Nejdřív se přihlas nebo zaregistruj");return}
   if(a==="home"){S.view="home";closeSheet();scrollTo(0,0)}
@@ -2255,6 +2264,7 @@ document.addEventListener("change",async e=>{
 document.addEventListener("submit",async e=>{
   e.preventDefault();const f=e.target,btn=f.querySelector("[type=submit]");btn.classList.add("busy");
   if((/^ab/.test(f.id)||f.classList.contains("abRiderForm"))&&typeof abSubmit==="function"){await abSubmit(f,btn);return}
+  if(/^rc/.test(f.id)&&typeof rcSubmit==="function"){await rcSubmit(f,btn);return}
   try{
     if(f.id==="gymForm"){
       const id=f.dataset.id||uid(),old=S.gyms.find(g=>g.id===id)||{};
@@ -2305,10 +2315,10 @@ document.addEventListener("submit",async e=>{
         btn.textContent="Nahrávám video…";const r=await assets.upload(fl,{type:fl.type||"video/mp4"});data.photoId=r.id;data.photoUrl=r.url}
       for(const [inp,key] of [["#po_f1","photo"],["#po_f2","photo2"]]){const el=$(inp),fl=el&&el.files&&el.files[0];if(fl){btn.textContent="Nahrávám fotku…";const ph=await storePhoto(fl);data[key+"Id"]=ph.photoId;data[key+"Url"]=ph.photoUrl}}
       const id=uid();await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me});
-      if(data.toUser)S.open.sentinv=true;closeSheet();S.view="comm";S.ctab=k==="invite"?"inv":"feed";render();scrollTo(0,0);toast(k==="invite"?"Pozvánka odeslána":"Zveřejněno");return;
+      if(data.toUser)S.open.sentinv=true;closeSheet();if(!(S.view==="club"&&isClub(data.gymId)))S.view="comm";S.ctab=k==="invite"?"inv":"feed";render();scrollTo(0,0);toast(k==="invite"?"Pozvánka odeslána":"Zveřejněno");return;
     }
     if(f.id==="gymSelForm"){btn.classList.remove("busy");const ids=[...f.querySelectorAll("input[name=gs]:checked")].map(i=>i.value);if(!ids.length){toast("Vyber aspoň jednu posilovnu");return}
-      await setPrefs(p=>{p.gyms=ids;p.sel=true});if(!ids.includes(S.gymId)){S.gymId=ids[0];ls.set("gymapp-gym",ids[0])}closeSheet();toast("Posilovny uloženy");return}
+      await setPrefs(p=>{p.gyms=[...ids,...p.gyms.filter(isClub)];p.sel=true});if(!ids.includes(S.gymId)){S.gymId=ids[0];ls.set("gymapp-gym",ids[0])}closeSheet();toast("Posilovny uloženy");return}
     if(f.id==="woTplForm"){if(!db||!S.me||!S.wo)throw{code:"offline"};const w=S.wo,id=uid(),now=new Date().toISOString(),ms=(w.ids||[]).map(x=>S.machines.find(m=>m.id===x)).filter(Boolean);
       const data={gymId:S.gymId||null,name:$("#wt_name").value.trim(),cats:[...new Set(ms.map(m=>m.category).filter(Boolean))],days:[],machineIds:w.ids||[],tags:[...f.querySelectorAll("input[name=wt_tag]:checked")].map(i=>i.value),public:false,sourceId:null,createdAt:now,updatedAt:now};
       await db.doc("trainings/"+id).set(data);S.trainings.push({...data,id,userId:S.me});w.planId=id;w.v++;render();toast("Šablona uložena");return}
@@ -2402,6 +2412,8 @@ document.addEventListener("submit",async e=>{
 });
 /* pro airbike.js (Pedálové peklo) */
 Object.assign(window,{S,esc,$,openSheet,closeSheet,render,toast,avatar,prof,who,todayStr,dcz,dczy,gym});
+/* pro runclub.js (Run club) */
+Object.assign(window,{home,postCard,fold,prefs,setPrefs,myGymSet,ghost,shares,invActive,wk,fmt,ago,whenTxt,uid,okUrl,storePhoto,isClub,wallOf,selClubs,logo,ls,canEdit:()=>typeof canEdit==="function"?canEdit():true});
 /* příspěvek s obrázkem na zeď posilovny (používá Pedálové peklo) */
 window.gaPostImage=async(blob,text,gymId)=>{if(!db||!S.me||!assets)throw{code:"offline"};
   const r=await assets.upload(blob,{type:"image/png"}),now=new Date().toISOString(),id=uid();
@@ -2412,5 +2424,6 @@ boot();
 }
 </script>
 <script src="airbike.js"></script>
+<script src="runclub.js"></script>
 </body>
 </html>
