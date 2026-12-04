@@ -109,6 +109,11 @@ async function tiktokId(link: string) {
   return id;
 }
 
+// výchozí nastavení upozornění (každý si ho může změnit v Profilu → Upozornění na telefon)
+const NOTIF_DEF: Record<string, boolean> = { invite: true, checkin: true, join: true, pending: true, titles: true, duel: false, post: false, reaction: false, comment: false };
+// deno-lint-ignore no-explicit-any
+const wants = (p: any, k: string) => { const n = p && p.prefs && p.prefs.notif; const v = n ? n[k] : undefined; return v === undefined ? NOTIF_DEF[k] !== false : !!v; };
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   const tt = new URL(req.url).searchParams.get("tt");
@@ -125,7 +130,7 @@ Deno.serve(async (req) => {
       const [p] = await db(`profiles?id=eq.${id}&select=nick`);
       return (p && p.nick) || "Někdo";
     };
-    let to: string[] | "all" = [], author = "", msg: Record<string, string> = {};
+    let to: string[] | "all" = [], author = "", kind = "", msg: Record<string, string> = {};
     // komunita jen v rámci vybraných posiloven
     type P = { id: string; nick: string; prefs: { gyms?: string[] } | null };
     let PR: P[] | null = null;
@@ -142,12 +147,14 @@ Deno.serve(async (req) => {
         let gym = "";
         if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
         const where = [gym, r.when_at ? when(r.when_at) : ""].filter(Boolean).join(" · ");
+        kind = "invite";
         msg = { title: r.to_user ? `🏋️ ${n} tě zve na trénink` : `🏋️ ${n} zve na trénink`, body: [where, cut(r.text)].filter(Boolean).join("\n"), url, tag: "p-" + r.id };
         to = r.to_user ? [r.to_user] : (r.gym_id ? await inGym(r.gym_id) : await sharing(r.user_id)).filter((id) => id !== r.user_id);
       } else if (r.kind === "duel") {
         const x = r.extra || {};
         let mach = "";
         if (r.machine_id) { const [m] = await db(`machines?id=eq.${encodeURIComponent(r.machine_id)}&select=name`); mach = m ? m.name : ""; }
+        kind = "duel";
         msg = { title: `⚔️ ${n} tě vyzval(a) na duel`, body: [mach, cut(r.text)].filter(Boolean).join("\n"), url, tag: "p-" + r.id };
         to = x.opponent ? [x.opponent] : [];
       } else {
@@ -160,6 +167,7 @@ Deno.serve(async (req) => {
           challenge: `🔥 Výzva týdne od ${n}`, pr: `🏆 ${n} má nový rekord`, poll: `📊 ${n} se ptá`,
         };
         const b = r.kind === "pr" && x.w != null ? `${mach} ${x.w} kg × ${x.r}${r.text ? "\n" + cut(r.text) : ""}` : cut(r.text);
+        kind = "post";
         msg = { title: t[r.kind] || `Nový příspěvek od ${n}`, body: b, url, tag: "p-" + r.id };
         to = (await sharing(r.user_id)).filter((id) => id !== r.user_id);
       }
@@ -173,6 +181,7 @@ Deno.serve(async (req) => {
         like: p.kind === "challenge" ? `🔥 ${n} bere tvou výzvu` : `💪 ${n} dal(a) 💪 tvému příspěvku`,
       };
       const emo = String(r.kind || "").startsWith("e:") ? r.kind.slice(2) : "";
+      kind = (r.kind === "going" || r.kind === "notgoing") && p.kind === "invite" ? "invite" : p.kind === "duel" && r.kind === "going" ? "duel" : "reaction";
       msg = { title: t[r.kind] || (emo ? `${n} reaguje ${emo}` : `${n} reagoval(a)`), body: cut(p.text, 80), url: APP + "#p-" + r.post_id, tag: "r-" + r.post_id };
       to = [p.user_id];
     } else if (table === "comments") {
@@ -185,6 +194,7 @@ Deno.serve(async (req) => {
       ids.delete(r.user_id);
       // u soukromé pozvánky jen ti dva
       to = [...ids].filter((id) => !p.to_user || id === p.user_id || id === p.to_user);
+      kind = "comment";
       msg = { title: `💬 ${n} komentuje`, body: cut(r.text, 140), url: APP + "#p-" + r.post_id, tag: "c-" + r.post_id };
     } else if (table === "checkins") {
       author = r.user_id;
@@ -194,9 +204,11 @@ Deno.serve(async (req) => {
       let gym = "";
       if (r.gym_id) { const [g] = await db(`gyms?id=eq.${encodeURIComponent(r.gym_id)}&select=name`); gym = g ? g.name : ""; }
       if (r.join_to) { // "Přidám se": dostane to jen ten, za kým jde
+        kind = "join";
         msg = { title: `🏃 ${n} se k tobě přidá`, body: gym ? `${gym} · už je na cestě 💪` : "Už je na cestě 💪", url: APP + "#komunita", tag: "chj-" + r.user_id };
         to = [r.join_to];
       } else {
+      kind = "checkin";
       msg = { title: `📍 ${n} je teď v gymu, ${any(GOOD)} 💪`, body: gym ? `${gym} · přidáš se?` : "Přidáš se?", url: APP + "#komunita", tag: "ch-" + r.user_id };
       to = (r.gym_id ? await inGym(r.gym_id) : await sharing(r.user_id)).filter((id) => id !== r.user_id);
       }
@@ -206,6 +218,7 @@ Deno.serve(async (req) => {
       const n = await nick(r.from_user);
       let mach = "";
       if (r.machine_id) { const [m] = await db(`machines?id=eq.${encodeURIComponent(r.machine_id)}&select=name`); mach = m ? m.name : ""; }
+      kind = "pending";
       msg = { title: `📝 ${n} ti zapsal(a) výkon ze společného tréninku`, body: `${mach ? mach + " · " : ""}Potvrď ho v aplikaci, jinak se ti nepočítá.`, url: APP + "#schvalit", tag: "pl-" + r.from_user };
       to = [r.to_user];
     } else if (table === "titles_runs") {
@@ -225,6 +238,7 @@ Deno.serve(async (req) => {
       const users = [...new Set(subsAll.map((x) => x.user_id))];
       const sent: unknown[] = [];
       for (const u of users) {
+        if (!wants(profs.find((p) => p.id === u), "titles")) continue;
         const mem = new Set(await sharing(u));
         const nm = (id: string) => (mem.has(id) && (profs.find((p) => p.id === id) || { nick: "" }).nick) || "";
         const last = weeks.filter((x) => x.week === lw && nm(x.user_id));
@@ -246,6 +260,9 @@ Deno.serve(async (req) => {
       }
       return Response.json({ sent });
     } else return new Response("skip");
+    if (Array.isArray(to) && !to.length) return new Response("skip");
+    // každý si v Profilu nastaví, co chce dostávat
+    if (kind && Array.isArray(to)) { const ps = await profsAll(); to = to.filter((id) => wants(ps.find((p) => p.id === id), kind)); }
     if (Array.isArray(to) && !to.length) return new Response("skip");
 
     const q = to === "all" ? (author ? `push_subs?user_id=neq.${author}&select=*` : "push_subs?select=*") : `push_subs?user_id=in.(${to.join(",")})&select=*`;
