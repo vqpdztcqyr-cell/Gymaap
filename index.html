@@ -388,6 +388,7 @@ html,body,button,a,input,select,textarea,label,summary,[data-act]{touch-action:m
 .mact{position:relative;width:100%;text-align:left;border:0;color:inherit;font:inherit;cursor:pointer;padding-right:26px}.mact .mgo{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:20px}
 .cmpg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmpg>div{display:flex;flex-direction:column;gap:3px;background:var(--panel);border-radius:12px;padding:10px}.cmpres{margin:10px 0;padding:12px;border:2px solid var(--red);border-radius:12px;display:grid;gap:4px;font-size:17px}.cmpres .up{color:#2fa36b}.cmpres .down{color:var(--red)}
 .simw{display:grid;gap:6px;margin:-4px 0 12px;padding:10px;border:2px solid #e0a800;border-radius:12px}.prevm.armed{border-color:var(--red);background:var(--panel)}
+.trintro{margin:-6px 0 14px;font-size:15px}
 .chkl{display:flex;flex-direction:column;gap:10px;padding-top:8px}.chki{display:flex;align-items:center;gap:8px;flex:none}.chki>span{display:flex;flex-direction:column;align-items:flex-start}.chkjb{margin-top:4px;padding:4px 10px}.chkj{color:#2fa36b}.tbadge{font-style:normal;background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px}.invnote{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);color:inherit;border-radius:12px;padding:10px 12px;margin:0 0 12px;font:inherit;font-weight:600}.post.flash{outline:2px solid var(--red);outline-offset:2px;transition:outline-color .6s}.chki .av{flex:none}
 .cms{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.cm{display:flex;gap:8px;align-items:flex-start;font-size:15px}.cm .av{width:28px;height:28px;font-size:12px;flex:none}.cm>div{overflow-wrap:anywhere}
 .cmf{display:flex;gap:6px}.cmf input{flex:1;min-width:0}
@@ -1722,7 +1723,7 @@ function home(){
 const TAGS=["Tahy","Tlaky","Nohy","Horní část","Spodek","Celé tělo","Síla","Objem","Kardio"];
 function trGym(){const mine=selGyms();let g=gym();if(!g||(mine.length&&!mine.some(x=>x.id===g.id))){g=mine[0]||g;if(g&&S.gymId!==g.id){S.gymId=g.id;ls.set("gymapp-gym",g.id)}}return g}
 function trainsView(){
-  const head=`<h1>Tréninky</h1>`;
+  const head=`<h1>Tréninky</h1><p class="lead trintro">Tréninky slouží k uložení cviků a strojů, které chceš cvičit opakovaně. Můžeš si uložit vlastní trénink nebo si přidat veřejný od ostatních a nastavit si i pauzy mezi sériemi. Když tohle nechceš, stačí na záložce <b>Domů</b> otevřít posilovnu, kde zrovna cvičíš, a výsledky zapsat ručně.</p>`;
   if(!S.me||!db)return head+`<div class="empty"><p class="lead">Přihlas se a nastav si, co budeš cvičit v jednotlivé dny.</p><button class="btn red" data-act="login">Přihlásit nebo registrovat</button></div>`;
   const mine=selGyms(),g=trGym();
   if(!g)return head+`<div class="empty"><p class="lead">Nejdřív si na Domů vyber svoje posilovny.</p><button class="btn red" data-act="home">Vybrat posilovny</button></div>`;
