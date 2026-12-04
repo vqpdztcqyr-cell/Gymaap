@@ -164,6 +164,10 @@
       if (r.error) throw r.error;
       const k = a.tbl === 'profiles' ? 'profiles' : a.tbl; refresh(k); if (a.tbl === 'machines') refresh('prs');
     },
+    async merge(dup, tgt) {
+      const { data, error } = await sb.rpc('merge_machines', { dup, tgt }); if (error) throw error;
+      ['machines', 'logs', 'trainings', 'posts', 'profiles'].forEach(k => refresh(k)); refresh('prs'); return data;
+    },
     async ban(uid, on) {
       const r = on ? await sb.from('banned').upsert({ user_id: uid }) : await sb.from('banned').delete().eq('user_id', uid);
       if (r.error) throw r.error;

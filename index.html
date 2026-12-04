@@ -387,6 +387,7 @@ html,body,button,a,input,select,textarea,label,summary,[data-act]{touch-action:m
 [data-uid]{cursor:pointer}
 .mact{position:relative;width:100%;text-align:left;border:0;color:inherit;font:inherit;cursor:pointer;padding-right:26px}.mact .mgo{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:20px}
 .cmpg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmpg>div{display:flex;flex-direction:column;gap:3px;background:var(--panel);border-radius:12px;padding:10px}.cmpres{margin:10px 0;padding:12px;border:2px solid var(--red);border-radius:12px;display:grid;gap:4px;font-size:17px}.cmpres .up{color:#2fa36b}.cmpres .down{color:var(--red)}
+.simw{display:grid;gap:6px;margin:-4px 0 12px;padding:10px;border:2px solid #e0a800;border-radius:12px}.prevm.armed{border-color:var(--red);background:var(--panel)}
 .chkl{display:flex;flex-direction:column;gap:10px;padding-top:8px}.chki{display:flex;align-items:center;gap:8px;flex:none}.chki>span{display:flex;flex-direction:column;align-items:flex-start}.chkjb{margin-top:4px;padding:4px 10px}.chkj{color:#2fa36b}.tbadge{font-style:normal;background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px}.invnote{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);color:inherit;border-radius:12px;padding:10px 12px;margin:0 0 12px;font:inherit;font-weight:600}.post.flash{outline:2px solid var(--red);outline-offset:2px;transition:outline-color .6s}.chki .av{flex:none}
 .cms{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.cm{display:flex;gap:8px;align-items:flex-start;font-size:15px}.cm .av{width:28px;height:28px;font-size:12px;flex:none}.cm>div{overflow-wrap:anywhere}
 .cmf{display:flex;gap:6px}.cmf input{flex:1;min-width:0}
@@ -1836,7 +1837,7 @@ function settingsView(){
    <div class="list">${ms.map(m=>`<div class="li"><div class="ph">${thumb(m)}</div>
      <div><strong>${esc(m.name)}</strong><div class="meta">${esc(catTxt(m))}${m.estimated?" · odhad":""}${(m.grips||[]).length?" · "+esc(m.grips.join(", ")):""}</div></div>
      <button class="btn sm" data-act="edit" data-id="${esc(m.id)}">Upravit</button></div>`).join("")||`<p class="lead">Žádné stroje.</p>`}</div></section>
-   <section class="sec"><h2>Smazat posilovnu</h2><p class="lead">Smaže posilovnu i všechny její stroje a fotky.</p><button class="btn danger" data-act="delgym" data-id="${esc(g.id)}">Smazat ${esc(g.name)}</button></section>`;
+   ${S.admin?"":"<!--"}<section class="sec"><h2>Smazat posilovnu</h2><p class="lead">Smaže posilovnu i všechny její stroje a fotky.</p><button class="btn danger" data-act="delgym" data-id="${esc(g.id)}">Smazat ${esc(g.name)}</button></section>${S.admin?"":"-->"}`;
 }
 function gymForm(g){
   g=g||{};
@@ -1853,7 +1854,7 @@ function gymForm(g){
 function fold(k,title,body,def,extra){if(!body)return"";const o=S.open[k]??def;return`<details class="fold" data-k="${esc(k)}"${o?" open":""}><summary><span>${title}</span>${extra?`<small>${extra}</small>`:""}</summary><div class="fb">${body}</div></details>`}
 function machineSheet(m){
   const g=gym(),u=(g&&g.unit)||"kg";
-  return`<div class="top"><h2>${esc(m.name)}</h2>${canEdit()?`<button class="btn sm" data-act="edit" data-id="${esc(m.id)}">Upravit</button>`:""}<button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+  return`<div class="top"><h2>${esc(m.name)}</h2>${S.admin?`<button class="btn sm" data-act="merge" data-id="${esc(m.id)}" title="Sloučit duplikát">🔀</button>`:""}${canEdit()?`<button class="btn sm" data-act="edit" data-id="${esc(m.id)}">Upravit</button>`:""}<button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
    ${m.videoUrl&&vidInfo(m.videoUrl)?vidPlayer(m.videoUrl):pic(m)?`<div class="big"><img src="${esc(pic(m))}" alt="${esc(m.name)}"></div>`:""}
    <p class="meta" style="margin:10px 0 14px">${esc([catTxt(m),isEx(m)?"cvik":"",LOADS[m.load]||"",m.seat?"nastavení: "+m.seat:""].filter(Boolean).join(" · "))}${m.estimated?` · <span class="tag es">odhad</span>`:""}</p>
    ${S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="log" data-id="${esc(m.id)}">+ Zapsat výkon</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a zapisuj výkony</button>`}
@@ -1873,6 +1874,22 @@ function machineSheet(m){
    <div class="linkrow"><code>${esc(machineLink(m))}</code><button class="btn sm" data-act="copy" data-v="${esc(machineLink(m))}">Kopírovat</button></div>
    ${qrSvg(machineLink(m))}`,false)}`;
 }
+/* ---------- duplicity: podobné názvy, slučování (admin) ---------- */
+const normN=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");
+function lev(a,b){if(Math.abs(a.length-b.length)>3)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function simScore(a,b){const x=normN(a),y=normN(b);if(!x||!y)return 0;if(x===y)return 100;if(x.length>=4&&(x.includes(y)||y.includes(x)))return 80;
+  const l=lev(x,y);if(l<=2)return 70-l*10;const tw=s=>new Set(String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>2));
+  const A=tw(a),B=tw(b),c=[...A].filter(w=>B.has(w)).length;return c?Math.round(40*c/Math.max(A.size,B.size)):0}
+/* kandidáti: cviky všude + stroje ve stejné posilovně */
+function similarTo(name,ex,gid,skip){return S.machines.filter(m=>m.id!==skip&&(isEx(m)||(!ex&&m.gymId===gid))).map(m=>({m,s:simScore(name,m.name)})).filter(x=>x.s>=30).sort((a,b)=>b.s-a.s).slice(0,5).map(x=>x.m)}
+function mergeSheet(id){const d=S.machines.find(x=>x.id===id);if(!d)return"";const q=S.mergeQ||"";
+  const pool=S.machines.filter(m=>m.id!==id&&(isEx(d)?isEx(m):(!isEx(m)&&m.gymId===d.gymId)||isEx(m)));
+  const list=(q?pool.filter(m=>normN(m.name).includes(normN(q))):pool.map(m=>({m,s:simScore(d.name,m.name)})).sort((a,b)=>b.s-a.s||String(a.m.name).localeCompare(b.m.name,"cs")).map(x=>x.m)).slice(0,25);
+  const n=S.myLogs.filter(l=>l.machineId===id).length;
+  return`<div class="top"><h2>🔀 Sloučit „${esc(d.name)}“</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+   <p class="meta" style="margin-top:0">Vyber správný ${isEx(d)?"cvik":"stroj"}. Všechny zápisy všech lidí, šablony a příspěvky se na něj převedou a „${esc(d.name)}“ se smaže. Nikdo o nic nepřijde.</p>
+   <input type="text" id="mergeQ" placeholder="Hledat…" value="${esc(q)}" autocomplete="off">
+   <div class="prevl" style="margin-top:10px">${list.map(m=>`<button class="prevm" data-act="mergeto" data-id="${esc(m.id)}" data-dup="${esc(id)}"><span class="pn">🔀</span><span class="th">${pic(m)?`<img src="${esc(pic(m))}" alt="">`:esc(String(m.name||"?").slice(0,1))}</span><span><b>${esc(m.name)}</b><small class="meta">${esc(isEx(m)?"cvik":(S.gyms.find(g=>g.id===m.gymId)||{}).name||"")} · ${esc(catTxt(m))}</small></span></button>`).join("")||`<p class="meta">Nic podobného jsem nenašel. Zkus hledat.</p>`}</div>`}
 function machineLink(m){return APP_URL+"#m-"+m.id}
 function qrSvg(t){
   if(typeof qrcode!=="function")return"";
@@ -1898,7 +1915,7 @@ function machineForm(m){
   <form id="mForm" data-id="${esc(m.id||"")}" data-kind="${ex?"exercise":"machine"}">
    <div class="photo"><div class="ph" id="m_prev">${thumb(m)}</div>
      <label class="f">${ex?"Fotka nebo obrázek cviku":"Fotka stroje"}<input type="file" id="m_photo" accept="image/*"><small>${ex?"Nepovinné. Třeba fotka, jak cvik vypadá.":"Vyfoť stroj z boku, ať je vidět sedačka i úchopy."}</small></label></div>
-   <label class="f">Název<input type="text" id="m_name" required value="${esc(m.name)}" placeholder="${ex?"např. Bicepsový zdvih s jednoručkami":"např. Tlak na ramena"}"></label>
+   <label class="f">Název<input type="text" id="m_name" required value="${esc(m.name)}" placeholder="${ex?"např. Bicepsový zdvih s jednoručkami":"např. Tlak na ramena"}" autocomplete="off"></label><div id="m_sim"${isNew?' data-new="1"':""}></div>
    <fieldset><legend>Partie * <small class="meta">můžeš zaškrtnout víc</small></legend><div class="wrapchips">${CATS.map(c=>`<label class="chip"><input type="checkbox" name="m_cat" value="${esc(c)}"${m.category&&inCat(m,c)?" checked":""}>${esc(c)}</label>`).join("")}</div></fieldset>
    <label class="f">Další svaly <small>nepovinné, např. triceps, přední ramena</small><input type="text" id="m_muscles" value="${esc(m.muscles)}"></label>
    <fieldset><legend>Druh úchopu <small style="font-weight:400;color:var(--mute)">můžeš vybrat víc</small></legend><div class="wrapchips" id="gripBox">${grips.map(c=>`<label class="chip"><input type="checkbox" name="m_grip" value="${esc(c)}"${(m.grips||[]).includes(c)?" checked":""}>${esc(c)}</label>`).join("")}</div>
@@ -1912,7 +1929,7 @@ function machineForm(m){
    <label class="f">…nebo video z galerie <small>max ${VMAX} MB, nahradí odkaz výš</small><input type="file" id="m_vfile" accept="video/*"></label><div id="m_vfile_pv"></div>
    <label class="f">${ex?"Postup a technika":"Poznámka"}<textarea id="m_note"${ex?' rows="5" placeholder="Jak cvik správně provést, na co si dát pozor…"':""}>${esc(m.note)}</textarea></label>
    ${ex?"":`<label class="check"><input type="checkbox" id="m_est"${m.estimated?" checked":""}>Název nebo kategorie je jen odhad</label>`}
-   <div class="actions">${isNew?"<span></span>":`<button type="button" class="btn danger" data-act="delm" data-id="${esc(m.id)}">Smazat ${W}</button>`}<button class="btn red" type="submit">${isNew?"Přidat "+W:"Uložit"}</button></div>
+   <div class="actions">${isNew||!S.admin?"<span></span>":`<button type="button" class="btn danger" data-act="delm" data-id="${esc(m.id)}">Smazat ${W}</button>`}<button class="btn red" type="submit">${isNew?"Přidat "+W:"Uložit"}</button></div>
   </form>`;
 }
 const SEENK="gymapp-comm-seen";
@@ -1930,6 +1947,12 @@ const draftLater=()=>{clearTimeout(draftLater.t);draftLater.t=setTimeout(saveDra
 const dirty=()=>{const f=$("#logForm");return f&&f.dataset.dirty};
 const touch=e=>{const f=e.target.closest&&e.target.closest("#logForm");if(f){f.dataset.dirty=1;return true}};
 document.addEventListener("input",e=>{if(touch(e))draftLater()});
+/* nový stroj/cvik: ukaž podobné, ať nevznikají duplikáty */
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.id==="mergeQ"){S.mergeQ=t.value;const pos=t.selectionStart;render();const n=$("#mergeQ");if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}return}
+  if(t.id!=="m_name")return;const box=$("#m_sim");if(!box||!box.dataset.new)return;const f=$("#mForm"),ex=f&&f.dataset.kind==="exercise",v=t.value.trim();
+  const L=v.length<3?[]:similarTo(v,ex,S.gymId,null);
+  box.innerHTML=L.length?`<div class="simw"><b>⚠️ Tohle už možná existuje:</b>${L.map(m=>`<button type="button" class="prevm" data-act="open" data-id="${esc(m.id)}"><span class="pn">→</span><span class="th">${pic(m)?`<img src="${esc(pic(m))}" alt="">`:esc(String(m.name||"?").slice(0,1))}</span><span><b>${esc(m.name)}</b><small class="meta">${esc(isEx(m)?"cvik":"stroj")} · ${esc(catTxt(m))} · použít tenhle</small></span></button>`).join("")}<small class="meta">Když je to stejný ${ex?"cvik":"stroj"}, klepni na něj a zapisuj tam. Ať máte společný žebříček.</small></div>`:""});
 document.addEventListener("change",e=>{if(touch(e))setTimeout(saveDraft,300)});
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#logForm button[data-act]")&&touch(e))draftLater()});
 const flush=()=>{if(dirty())saveDraft();saveWo()};
@@ -1953,7 +1976,7 @@ function render(){
   setHtml($("#barRight"),(S.me&&db?"":(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:"")));
   const sh=S.sheet,box=$("#sheet");
   if(!sh){box.innerHTML="";document.body.style.overflow="";return}
-  const live=sh.type==="machine"||sh.type==="member";
+  const live=sh.type==="machine"||sh.type==="member"||sh.type==="merge";
   if(box.dataset.key===sh.key&&box.innerHTML&&!live)return;
   const keepTop=box.dataset.key===sh.key&&box.querySelector(".in")?box.querySelector(".in").scrollTop:0;
   let inner="";
@@ -1967,6 +1990,7 @@ function render(){
   if(sh.type==="emo")inner=emoSheet(sh.id);
   if(sh.type==="member")inner=memberSheet(sh.id);
   if(sh.type==="day")inner=daySheet(sh.id);
+  if(sh.type==="merge")inner=mergeSheet(sh.id);
   if(sh.type==="mcmp")inner=mcmpSheet();
   if(sh.type==="pubtr")inner=pubTrSheet(sh.id);
   if(sh.type==="vid"){const m=S.machines.find(x=>x.id===sh.id);inner=`<div class="top"><h2>▶ ${esc(m?m.name:"Video")}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${m?vidPlayer(m.videoUrl):""}`}
@@ -2030,6 +2054,11 @@ document.addEventListener("click",async e=>{
   if(a==="setok"){const r=t.closest(".setrow"),on=!r.classList.contains("ok");r.classList.toggle("ok",on);if(on){const sr=r.querySelector(".sr");if(sr&&sr.value===""&&sr.placeholder)sr.value=sr.placeholder;startTimer(S.restSec)}const f=t.closest("#logForm");if(f){f.dataset.dirty=1;draftLater()}return}
   if(a==="goal"){setPrefs(p=>{p.goal=+t.dataset.v});return}
   if(a==="mcmp"){const c=(S.mlog||{})[t.dataset.u];const l=c&&c.rows&&c.rows[+t.dataset.i];if(!l)return;S.mcmp={uid:t.dataset.u,row:l};openSheet("mcmp",null);return}
+  if(a==="merge"){S.mergeQ="";openSheet("merge",id);return}
+  if(a==="mergeto"){const dup=t.dataset.dup,d=S.machines.find(x=>x.id===dup),g=S.machines.find(x=>x.id===id);if(!d||!g)return;
+    if(!t.classList.contains("armed")){document.querySelectorAll(".prevm.armed").forEach(x=>{x.classList.remove("armed");x.querySelector(".pn").textContent="🔀"});t.classList.add("armed");t.querySelector(".pn").textContent="❓";toast(`Klepni znovu: „${d.name}“ → „${g.name}“`);return}
+    t.classList.add("busy");try{const n=await window.gymBackend.admin.merge(dup,id);S.machines=S.machines.filter(x=>x.id!==dup);S.myLogs.forEach(l=>{if(l.machineId===dup)l.machineId=id});rebuildPrs().catch(()=>{});openSheet("machine",id);toast(`Sloučeno ✓ Převedeno ${n} ${n===1?"zápis":n>1&&n<5?"zápisy":"zápisů"}`)}
+    catch(e){t.classList.remove("busy");const m=String(e&&e.message||e);toast(/merge_machines|schema cache|Could not find/i.test(m)?"V databázi chybí 28-slouceni.sql":"Nepovedlo se: "+m.slice(0,80))}return}
   if(a==="pubtr"){openSheet("pubtr",id);return}
   if(a==="vid"){openSheet("vid",id);return}
   if(a==="calday"){openSheet("day",t.dataset.v);return}
