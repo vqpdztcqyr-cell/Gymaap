@@ -682,7 +682,7 @@ async function boot(){
     try{S.me=await user.id()}catch(e){S.me=null}
     if(S.me&&ls.get("gymapp-guide")==="new"){ls.set("gymapp-guide","seen");S.gstep=0;setTimeout(()=>openSheet("guide",null),600)}
     try{const cw=await user.can("data.write");S.canWrite=cw}catch(e){}
-    if(C.admin)C.admin.status().then(x=>{S.admin=!!x.admin;S.banned=!!x.banned;render()}).catch(()=>{});
+    if(C.admin)C.admin.status().then(x=>{S.admin=!!x.admin;S.owner=!!x.owner;S.banned=!!x.banned;render()}).catch(()=>{});
   }
   const unsubPf=db.collection("profiles").onSnapshot(s=>{S.profiles=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));render()},e=>{});
   if(S.me&&!S.profilePrompted){S.profilePrompted=true;setTimeout(()=>{if(!S.profiles[S.me]&&!S.sheet){openSheet("profile",null)}},2500)}
@@ -1760,6 +1760,12 @@ function daySheet(d){const L=S.myLogs.filter(l=>l.date===d).sort((a,b)=>String(a
   return`<div class="top"><h2 style="text-transform:capitalize">${esc(dt)}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
    <p class="meta" style="margin-top:0">${esc(gs.join(", "))}${gs.length?" · ":""}${L.length} ${L.length===1?"cvik":L.length<5?"cviky":"cviků"} · ${sets} ${sets===1?"série":sets<5?"série":"sérií"}${vol?` · ${fmt(Math.round(vol))} kg celkem`:""}</p>
    ${L.length?`<p class="meta" style="margin:0 0 4px">Klepnutím zápis upravíš nebo smažeš.</p><div class="hist">${L.map(l=>`<button data-act="editlog" data-id="${esc(l.id)}"><strong>${esc(nm(l))}</strong><span>${esc(l.grip?l.grip+" · ":"")}${esc(entryTxt(l))}</span></button>`).join("")}</div>`:`<p class="meta">Tenhle den nemáš nic zapsáno.</p>`}`}
+/* správa adminů – jen majitel (Matyáš) */
+function ownerAdmHtml(){if(!S.admList){if(!S.admBusy){S.admBusy=1;window.gymBackend.admin.admins().then(a=>{S.admList=a;S.admBusy=0;render()}).catch(()=>{S.admList=[];S.admBusy=0;render()})}return`<p class="meta">Načítám…</p>`}
+  const isA=id=>S.admList.some(a=>a.user_id===id),own=id=>S.admList.some(a=>a.user_id===id&&a.owner);
+  const ids=Object.keys(S.profiles).filter(id=>prof(id).nick).sort((a,b)=>(isA(b)-isA(a))||who(a).localeCompare(who(b),"cs"));
+  return`<p class="meta" style="margin:0 0 8px">Admin vidí historii změn, může vracet úpravy, blokovat členy, skrývat rekordy, slučovat a mazat stroje. Přidávat a odebírat adminy můžeš jen ty.</p>
+   <div class="members">${ids.map(id=>`<div class="mem">${avatar(id)}<span><b>${esc(who(id))}${isA(id)?" 🛡️":""}</b><small class="meta">${own(id)?"majitel":isA(id)?"admin":"člen"}</small></span>${own(id)||id===S.me?"":`<button class="btn sm${isA(id)?" ghost":""}" data-act="setadm" data-id="${esc(id)}" data-v="${isA(id)?0:1}">${isA(id)?"Odebrat":"Udělat adminem"}</button>`}</div>`).join("")}</div>`}
 function meView(){
   if(!S.me||!db)return`<h1>Profil</h1><div class="empty"><p class="lead">Přihlas se a uvidíš svůj profil, kalendář tréninků a nastavení.</p><button class="btn red" data-act="login">Přihlásit nebo registrovat</button></div>`;
   const p=prof(S.me),g=prefs().goal;
@@ -1771,6 +1777,7 @@ function meView(){
    ${fold("mygyms","Moje posilovny",`<p class="meta" style="margin:0 0 10px">${esc(selGyms().map(x=>x.name).join(", ")||"Zatím žádné")}</p><button class="btn" data-act="gymsel">Upravit výběr</button>`,false)}
    ${fold("notif","Upozornění na telefon",`<div id="pushBox">${pushHtml()}</div>${notifHtml()}`,false)}
    <button class="trrow" data-act="guide"><span><strong>📖 Jak to funguje a pravidla</strong><small class="meta">Krátký průvodce aplikací</small></span><span class="meta">›</span></button>
+   ${S.owner?fold("admins","🛡️ Správci aplikace",ownerAdmHtml(),false):""}
    ${S.admin?`<button class="trrow" data-act="goadmin"><span><strong>🛡️ Admin</strong><small class="meta">Historie změn, členové, skryté rekordy</small></span><span class="meta">›</span></button>`:""}
    <div class="actions" style="border:0"><button class="btn" data-act="logout">Odhlásit</button><span></span></div>`;
 }
@@ -2059,6 +2066,8 @@ document.addEventListener("click",async e=>{
     if(!t.classList.contains("armed")){document.querySelectorAll(".prevm.armed").forEach(x=>{x.classList.remove("armed");x.querySelector(".pn").textContent="🔀"});t.classList.add("armed");t.querySelector(".pn").textContent="❓";toast(`Klepni znovu: „${d.name}“ → „${g.name}“`);return}
     t.classList.add("busy");try{const n=await window.gymBackend.admin.merge(dup,id);S.machines=S.machines.filter(x=>x.id!==dup);S.myLogs.forEach(l=>{if(l.machineId===dup)l.machineId=id});rebuildPrs().catch(()=>{});openSheet("machine",id);toast(`Sloučeno ✓ Převedeno ${n} ${n===1?"zápis":n>1&&n<5?"zápisy":"zápisů"}`)}
     catch(e){t.classList.remove("busy");const m=String(e&&e.message||e);toast(/merge_machines|schema cache|Could not find/i.test(m)?"V databázi chybí 28-slouceni.sql":"Nepovedlo se: "+m.slice(0,80))}return}
+  if(a==="setadm"){const mk=t.dataset.v==="1";if(!t.classList.contains("armed")){t.classList.add("armed");t.dataset.label=t.textContent;t.textContent=mk?"Opravdu? Klepni znovu":"Opravdu odebrat?";setTimeout(()=>{if(t.isConnected){t.classList.remove("armed");t.textContent=t.dataset.label}},4000);return}
+    t.classList.add("busy");try{await window.gymBackend.admin.setAdmin(id,mk);S.admList=null;render();toast(mk?`${who(id)} je teď admin 🛡️`:`${who(id)} už není admin`)}catch(e){t.classList.remove("busy");const m=String(e&&e.message||e);toast(/set_admin|schema cache|Could not find/i.test(m)?"V databázi chybí 29-spravci.sql":"Nepovedlo se: "+m.slice(0,80))}return}
   if(a==="pubtr"){openSheet("pubtr",id);return}
   if(a==="vid"){openSheet("vid",id);return}
   if(a==="calday"){openSheet("day",t.dataset.v);return}

@@ -24,5 +24,6 @@ select co, case when ok then 'OK' else 'CHYBÍ – spusť ' || soubor end as sta
   ('Společný trénink',        to_regclass('public.pending_logs') is not null,                                    '25-spolecny-trenink.sql'),
   ('Kámošovy minulé váhy',    to_regprocedure('public.partner_last(uuid,text)') is not null,                     '26-kamos-vahy.sql'),
   ('Aktivita, videa, upozornění', to_regprocedure('public.member_logs(uuid,date)') is not null and exists(select 1 from information_schema.columns where table_schema='public' and table_name='machines' and column_name='video_url'), '27-aktivita-videa-upozorneni.sql'),
-  ('Slučování duplikátů',     to_regprocedure('public.merge_machines(text,text)') is not null,                   '28-slouceni.sql')
+  ('Slučování duplikátů',     to_regprocedure('public.merge_machines(text,text)') is not null,                   '28-slouceni.sql'),
+  ('Správa adminů',           to_regprocedure('public.set_admin(uuid,boolean)') is not null,                     '29-spravci.sql')
 ) t(co, ok, soubor);

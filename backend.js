@@ -148,7 +148,8 @@
     async status() {
       await ready; if (!me) return {};
       const [a, b] = await Promise.all([sb.from('admins').select('user_id').eq('user_id', me), sb.from('banned').select('user_id').eq('user_id', me)]);
-      return { admin: !!(a.data && a.data.length), banned: !!(b.data && b.data.length) };
+      let owner = false; try { const o = await sb.rpc('is_owner'); owner = !o.error && !!o.data; } catch (e) {}
+      return { admin: !!(a.data && a.data.length), banned: !!(b.data && b.data.length), owner };
     },
     async load() {
       const [au, bn, ad, hr] = await Promise.all([
@@ -164,6 +165,8 @@
       if (r.error) throw r.error;
       const k = a.tbl === 'profiles' ? 'profiles' : a.tbl; refresh(k); if (a.tbl === 'machines') refresh('prs');
     },
+    async admins() { const { data, error } = await sb.from('admins').select('*'); if (error) throw error; return data || []; },
+    async setAdmin(u, make) { const { error } = await sb.rpc('set_admin', { u, make }); if (error) throw error; },
     async merge(dup, tgt) {
       const { data, error } = await sb.rpc('merge_machines', { dup, tgt }); if (error) throw error;
       ['machines', 'logs', 'trainings', 'posts', 'profiles'].forEach(k => refresh(k)); refresh('prs'); return data;
