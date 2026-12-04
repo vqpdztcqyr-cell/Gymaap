@@ -388,6 +388,7 @@ html,body,button,a,input,select,textarea,label,summary,[data-act]{touch-action:m
 .mact{position:relative;width:100%;text-align:left;border:0;color:inherit;font:inherit;cursor:pointer;padding-right:26px}.mact .mgo{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:20px}
 .cmpg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmpg>div{display:flex;flex-direction:column;gap:3px;background:var(--panel);border-radius:12px;padding:10px}.cmpres{margin:10px 0;padding:12px;border:2px solid var(--red);border-radius:12px;display:grid;gap:4px;font-size:17px}.cmpres .up{color:#2fa36b}.cmpres .down{color:var(--red)}
 .simw{display:grid;gap:6px;margin:-4px 0 12px;padding:10px;border:2px solid #e0a800;border-radius:12px}.prevm.armed{border-color:var(--red);background:var(--panel)}
+.wonav{display:flex;justify-content:space-between;gap:8px;margin:10px 0 4px}.wonav .btn[disabled]{opacity:.35}
 .trintro{margin:14px 0 18px;font-size:15px}
 .chkl{display:flex;flex-direction:column;gap:10px;padding-top:8px}.chki{display:flex;align-items:center;gap:8px;flex:none}.chki>span{display:flex;flex-direction:column;align-items:flex-start}.chkjb{margin-top:4px;padding:4px 10px}.chkj{color:#2fa36b}.tbadge{font-style:normal;background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px}.invnote{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);color:inherit;border-radius:12px;padding:10px 12px;margin:0 0 12px;font:inherit;font-weight:600}.post.flash{outline:2px solid var(--red);outline-offset:2px;transition:outline-color .6s}.chki .av{flex:none}
 .cms{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.cm{display:flex;gap:8px;align-items:flex-start;font-size:15px}.cm .av{width:28px;height:28px;font-size:12px;flex:none}.cm>div{overflow-wrap:anywhere}
@@ -955,7 +956,10 @@ function checkinHtml(){
    ${act.length?`<div class="chkl">${act.map(c=>{const g=S.gyms.find(x=>x.id===c.gymId),js=joiners(c),canJoin=S.me&&!S.banned&&!mine&&c.userId!==S.me&&!c.joinTo; /* kdo už je v gymu nebo se přidal, tlačítko nevidí */
      return`<div class="chki"><button class="chkp" data-act="member" data-id="${esc(c.userId)}" aria-label="Profil a živý trénink">${avatar(c.userId)}</button><span><b data-act="member" data-id="${esc(c.userId)}">${esc(who(c.userId))}${c.userId!==S.me&&!c.joinTo?` <small class="livetag">● živě</small>`:""}</b><small class="meta">${c.joinTo?"🏃 na cestě":""}${c.joinTo&&g?" · ":""}${esc(g?g.name:"")} · ${esc(ago(c.at))}</small>${js.length?`<small class="meta chkj">🏃 přidá se ${esc(js.map(x=>who(x.userId)).join(", "))}</small>`:""}${canJoin?`<button class="btn sm red chkjb" data-act="joinchk" data-id="${esc(c.userId)}">🏃 Přidám se</button>`:""}</span></div>`}).join("")}</div>`:`<p class="meta" style="margin:4px 0 0">Nikdo se zrovna nehlásil. Jdeš? Dej vědět ostatním.</p>`}</div>`}
 function checkinSheet(){return`<div class="top"><h2>📍 Ve kterém jsi gymu?</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div><div class="kinds">${(selGyms().length?selGyms():S.gyms).map(g=>`<button class="kind" data-act="checkgym" data-id="${esc(g.id)}">${logo(g)?`<img src="${esc(logo(g))}" alt="" style="max-height:44px;max-width:100%;background:#161616;border-radius:8px;padding:4px">`:"🏋️"}${esc(g.name)}</button>`).join("")}</div>`}
-async function doCheckin(gid,joinTo){if(!db||!S.me)return;try{const was=S.checkins.find(c=>c.userId===S.me),d={gymId:gid,at:new Date().toISOString()};if(joinTo||(was&&was.joinTo))d.joinTo=joinTo||null;await db.doc("checkins/"+S.me).set(d);S.checkins=[...S.checkins.filter(c=>c.userId!==S.me),{...d,id:S.me,userId:S.me}];closeSheet();render();toast(joinTo?`${who(joinTo)} uvidí, že se přidáš 🏃`:"Ostatní vidí, že jsi v gymu 💪")}catch(e){{const m=String(e&&e.message||e);toast(/join_to/i.test(m)?"V databázi chybí 24-pozvanky.sql":/does not exist|schema cache|Could not find/i.test(m)?"V databázi chybí 10-komunita-plus.sql":"Nepovedlo se: "+m.slice(0,80))}}}
+/* anti-spam: víc než 3 věci (příspěvek, komentář, reakce, check-in) za 30 s → stop */
+function spamHit(){const now=Date.now();let a=[];try{a=JSON.parse(localStorage.getItem("gymapp-spam")||"[]")}catch(e){}a=a.filter(x=>now-x<30e3);
+  if(a.length>=3){toast("Nespamuj, sráči 💩");return true}a.push(now);try{localStorage.setItem("gymapp-spam",JSON.stringify(a))}catch(e){}return false}
+async function doCheckin(gid,joinTo){if(!db||!S.me)return;if(spamHit())return;try{const was=S.checkins.find(c=>c.userId===S.me),d={gymId:gid,at:new Date().toISOString()};if(joinTo||(was&&was.joinTo))d.joinTo=joinTo||null;await db.doc("checkins/"+S.me).set(d);S.checkins=[...S.checkins.filter(c=>c.userId!==S.me),{...d,id:S.me,userId:S.me}];closeSheet();render();toast(joinTo?`${who(joinTo)} uvidí, že se přidáš 🏃`:"Ostatní vidí, že jsi v gymu 💪")}catch(e){{const m=String(e&&e.message||e);toast(/join_to/i.test(m)?"V databázi chybí 24-pozvanky.sql":/does not exist|schema cache|Could not find/i.test(m)?"V databázi chybí 10-komunita-plus.sql":"Nepovedlo se: "+m.slice(0,80))}}}
 function commentsHtml(p){
   const all=S.comments.filter(c=>c.postId===p.id).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))),more=!S.cmOpen[p.id]&&all.length>3,cs=more?all.slice(-3):all;
   return`<div class="cms">${more?`<button class="lnk cmall" data-act="cmtoggle" data-id="${esc(p.id)}">Zobrazit všech ${all.length} komentářů</button>`:""}${cs.map(c=>`<div class="cm">${avatar(c.userId)}<div><b data-uid="${esc(c.userId)}">${esc(who(c.userId))}</b> ${esc(c.text)}<small class="meta"> · ${esc(ago(c.createdAt))}${c.userId===S.me||S.admin?` · <button class="lnk" data-act="delcm" data-id="${esc(c.id)}">smazat</button>`:""}</small></div></div>`).join("")}
@@ -1456,6 +1460,8 @@ function pendHtml(){const L=(S.pend||[]).filter(x=>x.toUser===S.me),out=(S.pend|
     <div class="actions"><button class="btn danger" data-act="pendno" data-id="${esc(f)}">Zamítnout</button><button class="btn red" data-act="pendyes" data-id="${esc(f)}">✓ Potvrdit vše</button></div></section>`).join("")
    +(out.length?`<p class="meta pendout">⏳ Čeká na schválení: ${esc([...new Set(out.map(x=>who(x.toUser)))].join(", "))} (${out.length} ${out.length===1?"cvik":out.length<5?"cviky":"cviků"})</p>`:"")}
 function woPool(){const g=gym();return[...(g?machinesOf(g.id):[]),...myExercises()]}
+/* další nehotový cvik po pozici i (dokola); n = nic nezbývá */
+function nextUndone(w,i){const ids=w.ids||[],n=ids.length;for(let k=1;k<=n;k++){const j=(i+k)%n;if(!w.done[ids[j]])return j}return n}
 function workoutView(){
   const w=S.wo,free=!w.planId,t0=free?null:S.trainings.find(x=>x.id===w.planId),g0=gym();
   if(!free&&!t0&&(S.mode==="loading"||S.trOk==null))return`<p class="lead">Načítám rozpracovaný trénink…</p>`;
@@ -1468,8 +1474,9 @@ function workoutView(){
    <h1 class="woname">${esc(woName())}</h1>${n?`<div class="dots">${ids.map((id,i)=>`<button class="${w.done[id]?"done":i===w.idx?"cur":""}" data-act="wojump" data-i="${i}" aria-label="Cvik ${i+1}"></button>`).join("")}</div>`:""}`;
   const bar=`<div class="wobar"><button data-act="wocvik"><span>☰</span>Cvik</button><button data-act="wopause"><span>⏱</span>Pauza</button><button class="red" data-act="wodone"><span>✓</span>Dokončit</button></div>`;
   if(!n)return`${top}<div class="empty dashed"><h2>Zatím žádné cviky</h2><p class="lead">Přidej první cvik a začni.</p><button class="btn red" data-act="wocvik">+ Přidat cvik</button></div>${bar}`;
-  if(w.idx>=n){const dn=Object.keys(w.done).length;
+  if(w.idx>=n){const dn=Object.keys(w.done).length,left=ids.map((id,i)=>[id,i]).filter(([id])=>!w.done[id]);
     return`${top}<div class="empty"><h2>Hotovo! ${dn} z ${n} cviků</h2><p class="lead">${w.prs?`Nové osobní rekordy: ${w.prs} 🏆`:"Tentokrát bez nového rekordu, ale každý trénink se počítá."} Čas ${clock(Date.now()-(w.start||Date.now()))}.</p></div>
+     ${left.length?`<h2 class="sh">Ještě nezapsáno</h2><div class="rows" style="margin-bottom:12px">${left.map(([id,i])=>{const m=S.machines.find(x=>x.id===id);return m?`<button class="rowi" data-act="wojump" data-i="${i}"><span class="th${pic(m)?"":" np"}">${pic(m)?`<img src="${esc(pic(m))}" alt="" loading="lazy">`:esc(m.name.slice(0,1))}</span><span><strong>${esc(m.name)}</strong><small class="meta">klepni a zapiš</small></span><span class="meta">›</span></button>`:""}).join("")}</div>`:""}
      ${free&&dn?`<form id="woTplForm" class="sec1"><h2 class="sh">Uložit jako šablonu</h2><p class="meta" style="margin-top:-4px">Příště ho spustíš jedním klepnutím v Trénincích.</p>
        <label class="f">Název<input type="text" id="wt_name" maxlength="40" placeholder="např. Tahy A" required></label>
        <div class="wrapchips">${TAGS.map(x=>`<label class="chip"><input type="checkbox" name="wt_tag" value="${esc(x)}">${esc(x)}</label>`).join("")}</div>
@@ -1481,13 +1488,14 @@ function workoutView(){
   return`${top}<div class="wocard"><div class="wom"><div class="ph">${thumb(m)}</div><div><h2>${esc(m.name)}</h2><div class="meta">${esc(catTxt(m))}${m.seat?" · "+esc(m.seat):""}</div>
    ${sg&&!(w.partner&&w.forP)?`<div class="sug"><span class="meta">Příště zkus</span><b>${esc(fmt(sg.w))} ${esc(u)} × ${esc(sg.reps)}</b></div>`:""}
    <button class="btn sm" data-act="wohist" data-id="${esc(m.id)}">Historie</button>${m.videoUrl&&vidInfo(m.videoUrl)?` <button class="btn sm" data-act="vid" data-id="${esc(m.id)}">▶ Video</button>`:""}</div></div>
+   <div class="wonav"><button class="btn sm ghost" data-act="wojump" data-i="${(w.idx-1+n)%n}"${n<2?" disabled":""}>‹ Předchozí</button><button class="btn sm ghost" data-act="skipwo"${n<2?" disabled":""}>Zapíšu později ›</button></div>
    ${woWhoHtml()}${logForm(m,null,true,w.partner&&w.forP?w.partner:null)}</div>${bar}`;
 }
 function woCvikSheet(){const w=S.wo;if(!w)return"";const ids=w.ids||[],have=new Set(ids);
   const pool=woPool().filter(m=>!have.has(m.id));
   return`<div class="top"><h2>Cviky v tréninku</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
    ${ids.length?`<div class="rows">${ids.map((id,i)=>{const m=S.machines.find(x=>x.id===id);return m?`<button class="rowi${w.done[id]?" done":""}" data-act="wojump" data-i="${i}"><span class="th${pic(m)?"":" np"}">${pic(m)?`<img src="${esc(pic(m))}" alt="" loading="lazy">`:esc(m.name.slice(0,1))}</span><span><strong>${i+1}. ${esc(m.name)}</strong><small class="meta">${w.done[id]?"hotovo ✓":i===w.idx?"teď":""}</small></span><span></span></button>`:""}).join("")}</div>`:`<p class="meta">Zatím žádné cviky.</p>`}
-   ${ids.length&&w.idx<ids.length?`<button class="btn" style="width:100%;margin:10px 0" data-act="skipwo">Přeskočit aktuální cvik</button>`:""}
+   ${ids.length&&w.idx<ids.length?`<button class="btn" style="width:100%;margin:10px 0" data-act="skipwo">Zapíšu později (další cvik)</button>`:""}
    <h3 style="margin:16px 0 8px">+ Přidat cvik</h3>
    ${CATS.map(c=>{const cs=pool.filter(m=>inCat(m,c));return cs.length?fold("wa-"+c,`<span class="mt">${muscleSvg(c)}${esc(c)}</span>`,`<div class="rows">${cs.map(m=>`<button class="rowi" data-act="woadd" data-id="${esc(m.id)}"><span class="th${pic(m)?"":" np"}">${pic(m)?`<img src="${esc(pic(m))}" alt="" loading="lazy">`:esc(m.name.slice(0,1))}</span><span><strong>${esc(m.name)}</strong><small class="meta">${isEx(m)?"cvik":"stroj"}</small></span><span class="meta">+</span></button>`).join("")}</div>`,false,String(cs.length)):""}).join("")}`;
 }
@@ -2167,7 +2175,7 @@ document.addEventListener("click",async e=>{
   if(a==="invite"){if(!S.me){openSheet("login",null);return}S.inviteTo=id;openSheet("post","invite");return}
   if(a==="cmtoggle"){S.cmOpen[id]=true;render();return}
   if(a==="delcm"){if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="opravdu?";return}try{await db.doc("comments/"+id).delete();S.comments=S.comments.filter(c=>c.id!==id);render()}catch(e){toast("Nepovedlo se")}return}
-  if(a==="vote"){if(!S.me||!db)return;const k="v:"+t.dataset.i,had=myRx(id,k);
+  if(a==="vote"){if(!S.me||!db)return;if(spamHit())return;const k="v:"+t.dataset.i,had=myRx(id,k);
     try{for(const r of S.reacts.filter(r=>r.postId===id&&r.userId===S.me&&/^v:/.test(r.kind))){await db.doc("reactions/"+r.id).delete()}
       S.reacts=S.reacts.filter(r=>!(r.postId===id&&r.userId===S.me&&/^v:/.test(r.kind)));
       if(!had){const rid=id+":"+S.me+":"+k;await db.doc("reactions/"+rid).set({postId:id,kind:k});S.reacts.push({id:rid,postId:id,userId:S.me,kind:k})}render()}catch(e){toast("Nepovedlo se")}return}
@@ -2178,7 +2186,7 @@ document.addEventListener("click",async e=>{
   if(a==="member"){openSheet("member",id);memLoad(id,true);if(!S.st)loadStats();return}
   if(a==="duelwith"){S.duelWith=id;openSheet("post","duel");return}
   if(a==="emopick"){if(!S.me){openSheet("login",null);return}openSheet("emo",id);return}
-  if(a==="react"){if(!S.me||!db)return;if(t.dataset.close)closeSheet();const k=t.dataset.k,rid=id+":"+S.me+":"+k,has=myRx(id,k);
+  if(a==="react"){if(!S.me||!db)return;if(t.dataset.close)closeSheet();const k=t.dataset.k,rid=id+":"+S.me+":"+k,has=myRx(id,k);if(!has&&spamHit())return;
     try{if(has){await db.doc("reactions/"+rid).delete();S.reacts=S.reacts.filter(r=>r.id!==rid)}
       else{const other=k==="going"?"notgoing":k==="notgoing"?"going":null;
         if(other&&myRx(id,other)){const oid=id+":"+S.me+":"+other;await db.doc("reactions/"+oid).delete();S.reacts=S.reacts.filter(r=>r.id!==oid)}
@@ -2206,7 +2214,7 @@ document.addEventListener("click",async e=>{
   }
   if(a==="startwo"){if(!S.me){openSheet("login",null);return}if(S.wo&&!confirmWo(t))return;const tt=id&&S.trainings.find(x=>x.id===id);if(tt){const e0=eff(tt);if(e0.gymId&&S.gymId!==e0.gymId){S.gymId=e0.gymId;ls.set("gymapp-gym",e0.gymId)}}if(!gym()){const g0=selGyms()[0];if(g0)S.gymId=g0.id}S.wo={planId:id||null,idx:0,done:{},prs:0,v:0,start:Date.now(),...(id?{}:{ids:[]})};S.view="workout";closeSheet();scrollTo(0,0)}
   if(a==="wojump"&&S.wo){S.wo.idx=+t.dataset.i;S.wo.v++;S.view="workout";if(S.sheet)closeSheet();else render();scrollTo(0,0);return}
-  if(a==="skipwo"){S.wo.idx++;S.wo.v++;if(S.sheet)closeSheet();else render();scrollTo(0,0)}
+  if(a==="skipwo"){S.wo.idx=nextUndone(S.wo,S.wo.idx);S.wo.v++;if(S.sheet)closeSheet();else render();scrollTo(0,0)}
   if(a==="endwo"){S.wo=null;S.timer=null;tick();S.view="train";render();scrollTo(0,0)}
   if(a==="rest"){S.restSec=+t.dataset.v;try{localStorage.setItem("gymapp-rest",S.restSec)}catch(e){}document.querySelectorAll('[data-act=rest]').forEach(b=>b.classList.toggle("on",b===t))}
   if(a==="timer")startTimer(S.restSec);
@@ -2292,14 +2300,14 @@ document.addEventListener("submit",async e=>{
       await db.doc("profiles/"+S.me).set(data);S.profiles[S.me]=data;closeSheet();toast("Profil uložen");
     }
     if(f.classList.contains("cmf")){
-      btn.classList.remove("busy");const pid=f.dataset.id,inp=f.querySelector("input[name=t]"),t=inp.value.trim();if(!t||!db||!S.me)return;
+      btn.classList.remove("busy");const pid=f.dataset.id,inp=f.querySelector("input[name=t]"),t=inp.value.trim();if(!t||!db||!S.me)return;if(spamHit())return;
       const id=uid(),now=new Date().toISOString();
       try{inp.value="";inp.blur();await db.doc("comments/"+id).set({postId:pid,text:t.slice(0,500),createdAt:now});S.comments.push({id,postId:pid,userId:S.me,text:t,createdAt:now});render()}
       catch(e){inp.value=t;const m=String(e&&e.message||e);console.error(e);toast(/does not exist|schema cache|Could not find/i.test(m)?"V databázi chybí 10-komunita-plus.sql":"Komentář se nepovedlo poslat: "+m.slice(0,80))}
       return;
     }
     if(f.id==="postForm"){
-      if(!db||!S.me)throw{code:"offline"};
+      if(!db||!S.me)throw{code:"offline"};if(spamHit()){btn.classList.remove("busy");return}
       const k=f.dataset.k,now=new Date().toISOString(),data={kind:k,text:k==="poll"?$("#po_q").value.trim():$("#po_text").value.trim(),gymId:($("#po_gym")||{}).value||null,createdAt:now,updatedAt:now};
       if(k==="poll"){const os=[...f.querySelectorAll(".po_o")].map(x=>x.value.trim()).filter(Boolean);if(os.length<2){btn.classList.remove("busy");toast("Zadej aspoň 2 možnosti");return}data.extra={options:os}}
       if(k==="duel"){const opp=$("#po_opp").value;if(!opp){btn.classList.remove("busy");toast("Vyber soupeře");return}const t=new Date(todayStr()+"T12:00:00");t.setDate(t.getDate()+(+$("#po_days").value||7));data.machineId=$("#po_dm").value;data.extra={opponent:opp,until:t.toISOString().slice(0,10)}}
@@ -2308,7 +2316,7 @@ document.addEventListener("submit",async e=>{
       if(k==="invite"){data.toUser=$("#po_to").value||null;const w=$("#po_when").value;data.whenAt=w?new Date(w).toISOString():null}
       if(k==="pr"){const r=f.querySelector("input[name=po_pr]:checked");if(!r){btn.classList.remove("busy");toast("Nejdřív zapiš nějaký výkon");return}
         const [mid,gr]=r.value.split("|"),v=((S.prs.find(p=>p.id===S.me)||{}).best||{})[r.value]||{},m=S.machines.find(x=>x.id===mid);
-        data.machineId=mid;data.gymId=m&&m.gymId||null;data.extra={w:v.w,r:v.r,grip:gr||"",date:v.date,name:m?m.name:""}}
+        data.machineId=mid;data.gymId=m&&m.gymId||data.gymId;data.extra={w:v.w,r:v.r,grip:gr||"",date:v.date,name:m?m.name:""}}
       if(k==="video"){const fl=$("#po_v").files&&$("#po_v").files[0];if(!fl){btn.classList.remove("busy");toast("Vyber video");return}
         if(fl.size>VMAX*1048576){btn.classList.remove("busy");toast(`Video je moc velké (max ${VMAX} MB). Zkrať ho.`);return}
         if(!assets){btn.classList.remove("busy");toast("Video jde nahrát jen s připojením");return}
@@ -2382,7 +2390,7 @@ document.addEventListener("submit",async e=>{
       if(pr&&cur&&e1(cur)>0)autoPrPost(m,entry,b);
       if(S.wo&&!eid){S.wo.logs=[...(S.wo.logs||[]),id]}
       if(S.view==="workout"&&S.wo&&S.wo.partner&&!eid){if(pr)S.wo.prs++;S.wo.forP=true;S.wo.v++;saveWo();render();scrollTo(0,0);startTimer(S.restSec)}
-      else if(S.view==="workout"&&S.wo){S.wo.done[mid]=true;if(pr)S.wo.prs++;S.wo.idx++;S.wo.v++;render();scrollTo(0,0);startTimer(S.restSec)}
+      else if(S.view==="workout"&&S.wo){S.wo.done[mid]=true;if(pr)S.wo.prs++;S.wo.idx=nextUndone(S.wo,S.wo.idx);S.wo.v++;render();scrollTo(0,0);startTimer(S.restSec)}
       else if(S.view==="gym"&&S.tab==="train"){closeSheet();startTimer(S.restSec)}
       else openSheet("machine",mid);
       toast(pr?"Nový osobní rekord!":eid?"Zápis upraven":"Výkon uložen");
