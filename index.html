@@ -1666,7 +1666,7 @@ function newPostSheet(){
 function postForm(k){
   const [ic,l]=PKINDS[k],to=S.inviteTo||"",g=gym();
   const mine=(S.prs.find(p=>p.id===S.me)||{}).best||{};
-  const recs=Object.entries(mine).map(([key,v])=>{const [mid,gr]=key.split("|");return{key,mid,grip:gr||"",...v,m:S.machines.find(x=>x.id===mid)}}).filter(x=>x.m&&e1(x)>0).sort((a,b)=>String(b.date).localeCompare(a.date));
+  const recs=Object.entries(mine).map(([key,v])=>{const [mid,gr]=key.split("|");return{key,mid,grip:gr||"",...v,m:S.machines.find(x=>x.id===mid)}}).filter(x=>x.m&&e1(x)>0&&(isEx(x.m)||x.m.gymId===curCg())).sort((a,b)=>String(b.date).localeCompare(a.date));
   const file=(id,lab,req)=>`<label class="f">${lab}<input type="file" id="${id}" accept="image/*"${req?" required":""}></label><div class="ppv" id="${id}_pv"></div>`;
   const dflt=new Date(Date.now()+864e5);dflt.setHours(17,0,0,0);const dv=new Date(dflt-dflt.getTimezoneOffset()*6e4).toISOString().slice(0,16);
   return`<div class="top"><h2>${ic} ${esc(l)}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
