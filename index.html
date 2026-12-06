@@ -288,7 +288,7 @@ main{padding-bottom:24px}
 .kind{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line);border-radius:16px;padding:18px 8px;background:var(--bg);font-weight:700;font-size:16px;color:inherit}
 .kind span{font-size:32px}
 .post .pvid,.ppv video{display:block;width:100%;max-height:70svh;border-radius:12px;background:#000}
-.ppv video{max-height:240px;margin:-6px 0 10px}
+.ppv video{max-height:50svh;margin:-6px 0 4px}.vidv.pick{pointer-events:auto}.vtip{margin:-4px 0 8px}.vtip summary{cursor:pointer}.vq{margin:0 0 10px}
 .gbody{font-size:16px;line-height:1.5;min-height:150px}.gbody .gl{margin:0;padding-left:20px}.gbody .gl li{margin-bottom:8px}
 .gdots{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}.gdots span{width:7px;height:7px;border-radius:50%;background:var(--line)}.gdots span.on{background:var(--red);width:18px;border-radius:4px}
 .ppv img{max-width:100%;max-height:200px;border-radius:10px;margin:-6px 0 10px}
@@ -1561,6 +1561,17 @@ function banner(){
 }
 /* ---------- komunita ---------- */
 const VMAX=50; /* MB – limit jednoho souboru v bezplatném Supabase */
+/* plná kvalita videa: aplikace video nijak nepřepočítává, ale iPhone ho při výběru z Fotek sám zmenší.
+   Z aplikace Soubory přijde originál. Po výběru ukážeme rozlišení a případně návod. */
+const VTIP=`<details class="meta vtip"><summary>Jak nahrát video v plné kvalitě</summary>iPhone video při výběru z <b>Fotek</b> sám zmenší. Pro plnou kvalitu: ve Fotkách otevři video → <b>Sdílet</b> → <b>Uložit do Souborů</b>. Pak tady klepni na výběr videa → <b>Procházet</b> (Vybrat soubor) a vyber ho ze Souborů.</details>`;
+const vidPick=(f,box,cls)=>{if(!f){box.innerHTML="";return}
+  const mb=f.size/1048576;
+  if(mb>VMAX){box.innerHTML=`<p class="note">Video má ${Math.round(mb)} MB, max je ${VMAX} MB. Zkrať ho ve Fotkách (Upravit → posuň okraje) a ulož znovu do Souborů. Nebo natáčej ve Full HD: Nastavení → Fotoaparát → Záznam videa → 1080p.</p>`;return}
+  box.innerHTML=`<video${cls?` class="${cls}"`:""} src="${URL.createObjectURL(f)}#t=0.1" controls playsinline muted preload="metadata"></video><p class="meta vq"></p>`;
+  const v=box.querySelector("video"),q=box.querySelector(".vq");
+  v.addEventListener("loadedmetadata",()=>{const w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;const k=Math.min(w,h);
+    const lbl=k>=2000?"4K":k>=1400?"2,7K":k>=1000?"Full HD":k>=700?"HD 720p":"nízká";
+    q.innerHTML=`Kvalita: <b>${lbl}</b> (${w}×${h}), ${mb.toFixed(1).replace(".",",")} MB`+(k<1000?` · <span style="color:var(--red,#e33)">iPhone video zmenšil. Pro plnou kvalitu ho vyber ze Souborů (návod výš).</span>`:"")},{once:true})};
 const PKINDS={invite:["🏋️","Pozvánka na trénink"],photo:["📸","Fotka z gymu"],meme:["😂","Meme"],beforeafter:["⏳","Před a po"],challenge:["🔥","Výzva týdne"],pr:["🏆","Nový rekord"],poll:["📊","Anketa"],duel:["⚔️","Duel 1 na 1"],tiktok:["🎵","TikTok video"],video:["🎬","Video"],run:["🏃","Běh"]};
 /* TikTok: z odkazu zjistí číslo videa (krátké odkazy vm.tiktok.com převede funkce v Supabase) a přehraje ho přímo v aplikaci */
 const ttId=u=>{const m=String(u||"").match(/tiktok\.com\/(?:@[^/]+\/video|v|embed(?:\/v2)?|player\/v1)\/(\d{8,})/);return m?m[1]:null};
@@ -1690,7 +1701,7 @@ function postForm(k){
      <label class="f">Jak dlouho<select id="po_days"><option value="3">3 dny</option><option value="7" selected>týden</option><option value="14">14 dní</option></select></label>
      <p class="meta" style="margin:0">Vyhrává nejlepší série (odhad 1RM), kterou si během duelu zapíšete. Poražený postuje meme 😂</p>`:""}
    ${k==="beforeafter"?file("po_f1","Fotka před",true)+file("po_f2","Fotka po",true):""}
-   ${k==="video"?`<label class="f">Video <small>max ${VMAX} MB, krátký klip (cca do 30 s)</small><input type="file" id="po_v" accept="video/*" required></label><div class="ppv" id="po_v_pv"></div>`:""}
+   ${k==="video"?`<label class="f">Video <small>max ${VMAX} MB, krátký klip (cca do 30 s)</small><input type="file" id="po_v" accept="video/*" required></label>${VTIP}<div class="ppv" id="po_v_pv"></div>`:""}
    ${k==="tiktok"?`<label class="f">Odkaz na TikTok <small>v TikToku dej Sdílet → Kopírovat odkaz a vlož ho sem</small><input type="url" id="po_tt" required placeholder="https://vm.tiktok.com/…" inputmode="url"></label>`:""}
    ${k==="poll"?"":`<label class="f">${k==="challenge"?"Jaká je výzva?":k==="duel"?"Hláška pro soupeře":"Text"}<textarea id="po_text" rows="3"${k==="challenge"?' required placeholder="např. 100 kliků denně celý týden"':k==="invite"?(isClub(curCg())?' placeholder="např. Běžím z náměstí, 8 km, tempo 5:30"':' placeholder="např. Jdu na nohy, kdo jde se mnou?"'):k==="duel"?' placeholder="např. Připrav se na porážku 😤"':""}></textarea></label>`}
    <div class="actions"><span></span><button class="btn red" type="submit">Zveřejnit</button></div>
@@ -1972,7 +1983,7 @@ function machineForm(m){
    <label class="f">Umístění / číslo<input type="text" id="m_place" value="${esc(m.place)}" placeholder="u okna, č. 12"></label></div>
    <label class="f">Nastavení sedadla a opěrek<input type="text" id="m_seat" value="${esc(m.seat)}" placeholder="sedák 4, opěrka 2"></label>`}
    <label class="f">Video, jak se to cvičí <small>odkaz na YouTube, TikTok, Instagram nebo .mp4</small><input type="url" id="m_video" value="${esc(m.videoUrl||"")}" placeholder="https://youtu.be/…" inputmode="url"></label>
-   <label class="f">…nebo video z galerie <small>max ${VMAX} MB, nahradí odkaz výš</small><input type="file" id="m_vfile" accept="video/*"></label><div id="m_vfile_pv"></div>
+   <label class="f">…nebo video z galerie <small>max ${VMAX} MB, nahradí odkaz výš</small><input type="file" id="m_vfile" accept="video/*"></label>${VTIP}<div id="m_vfile_pv"></div>
    <label class="f">${ex?"Postup a technika":"Poznámka"}<textarea id="m_note"${ex?' rows="5" placeholder="Jak cvik správně provést, na co si dát pozor…"':""}>${esc(m.note)}</textarea></label>
    ${ex?"":`<label class="check"><input type="checkbox" id="m_est"${m.estimated?" checked":""}>Název nebo kategorie je jen odhad</label>`}
    <div class="actions">${isNew||!S.admin?"<span></span>":`<button type="button" class="btn danger" data-act="delm" data-id="${esc(m.id)}">Smazat ${W}</button>`}<button class="btn red" type="submit">${isNew?"Přidat "+W:"Uložit"}</button></div>
@@ -2261,8 +2272,8 @@ document.addEventListener("change",async e=>{
     if(!typed)$("#setsBox").innerHTML=setRows(planSets(l,sg));else saveDraft();if(sg)$("#l_last").textContent+=` Návrh na nejtěžší sérii: ${fmt(sg.w)}.`;return}
   if(e.target.id==="hideMe"&&db&&S.me){const mine=S.prs.find(p=>p.id===S.me)||{best:{},days:[]};const doc={best:mine.best||{},days:mine.days||[],hidden:e.target.checked,updatedAt:new Date().toISOString()};
     try{await db.doc("prs/"+S.me).set(doc);toast(doc.hidden?"V žebříčku jsi skrytý":"V žebříčku jsi vidět")}catch(err){e.target.checked=!e.target.checked;toast("Nepovedlo se uložit")}return}
-  if(e.target.id==="m_vfile"){const f=e.target.files&&e.target.files[0],big=f&&f.size>VMAX*1048576;$("#m_vfile_pv").innerHTML=!f?"":big?`<p class="note">Video má ${Math.round(f.size/1048576)} MB, max je ${VMAX} MB. Zkrať ho ve Fotkách (Upravit → posuň okraje).</p>`:`<video class="vidv" src="${URL.createObjectURL(f)}" controls playsinline muted></video>`;return}
-  if(e.target.id==="po_v"){const f=e.target.files&&e.target.files[0],big=f&&f.size>VMAX*1048576;$("#po_v_pv").innerHTML=!f?"":big?`<p class="note">Video má ${Math.round(f.size/1048576)} MB, max je ${VMAX} MB. Zkrať ho v Fotkách (Upravit → posuvníky) a zkus to znovu.</p>`:`<video src="${URL.createObjectURL(f)}#t=0.1" controls playsinline muted preload="metadata"></video>`;return}
+  if(e.target.id==="m_vfile"){vidPick(e.target.files&&e.target.files[0],$("#m_vfile_pv"),"vidv pick");return}
+  if(e.target.id==="po_v"){vidPick(e.target.files&&e.target.files[0],$("#po_v_pv"));return}
   if(e.target.id==="po_f1"||e.target.id==="po_f2"){const f=e.target.files&&e.target.files[0];$("#"+e.target.id+"_pv").innerHTML=f?`<img src="${URL.createObjectURL(f)}" alt="">`:"";return}
   if(e.target.id==="p_photo"){const f=e.target.files&&e.target.files[0];if(f)$("#p_prev").innerHTML=`<img class="av big" src="${URL.createObjectURL(f)}" alt="">`;return}
   const pv={m_photo:"#m_prev",g_logo:"#g_prev"}[e.target.id];if(!pv)return;
@@ -2318,7 +2329,7 @@ document.addEventListener("submit",async e=>{
         const [mid,gr]=r.value.split("|"),v=((S.prs.find(p=>p.id===S.me)||{}).best||{})[r.value]||{},m=S.machines.find(x=>x.id===mid);
         data.machineId=mid;data.gymId=m&&m.gymId||data.gymId;data.extra={w:v.w,r:v.r,grip:gr||"",date:v.date,name:m?m.name:""}}
       if(k==="video"){const fl=$("#po_v").files&&$("#po_v").files[0];if(!fl){btn.classList.remove("busy");toast("Vyber video");return}
-        if(fl.size>VMAX*1048576){btn.classList.remove("busy");toast(`Video je moc velké (max ${VMAX} MB). Zkrať ho.`);return}
+        if(fl.size>VMAX*1048576){btn.classList.remove("busy");toast(`Video je moc velké (max ${VMAX} MB). Zkrať ho nebo natoč v 1080p.`);return}
         if(!assets){btn.classList.remove("busy");toast("Video jde nahrát jen s připojením");return}
         btn.textContent="Nahrávám video…";const r=await assets.upload(fl,{type:fl.type||"video/mp4"});data.photoId=r.id;data.photoUrl=r.url}
       for(const [inp,key] of [["#po_f1","photo"],["#po_f2","photo2"]]){const el=$(inp),fl=el&&el.files&&el.files[0];if(fl){btn.textContent="Nahrávám fotku…";const ph=await storePhoto(fl);data[key+"Id"]=ph.photoId;data[key+"Url"]=ph.photoUrl}}
@@ -2407,7 +2418,7 @@ document.addEventListener("submit",async e=>{
       delete data.id;if(!old.createdAt)data.createdAt=data.updatedAt;if(ex)data.kind="exercise";
       if(data.videoUrl&&/tiktok\.com/i.test(data.videoUrl)&&!ttId(data.videoUrl)){const vid=await ttResolve(data.videoUrl);if(vid)data.videoUrl="https://www.tiktok.com/player/v1/"+vid}
       const vf=$("#m_vfile")&&$("#m_vfile").files&&$("#m_vfile").files[0];
-      if(vf){if(vf.size>VMAX*1048576){btn.classList.remove("busy");toast(`Video je moc velké (max ${VMAX} MB). Zkrať ho.`);return}
+      if(vf){if(vf.size>VMAX*1048576){btn.classList.remove("busy");toast(`Video je moc velké (max ${VMAX} MB). Zkrať ho nebo natoč v 1080p.`);return}
         if(!assets){btn.classList.remove("busy");toast("Video jde nahrát jen s připojením");return}
         btn.textContent="Nahrávám video…";const r=await assets.upload(vf,{type:vf.type||"video/mp4"});data.videoUrl=r.url}
       /* staré nahrané video z našeho úložiště smazat, když se změnilo */
