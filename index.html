@@ -1119,6 +1119,8 @@ async function square(file){
   return await new Promise(r=>c.toBlob(b=>r(b),"image/jpeg",.85));
 }
 function dropPhoto(id){if(assets&&id)assets.delete(id).catch(()=>{})}
+/* fotka/video stroje může být sdílená s kopiemi v jiných posilovnách: smazat jen když ji už nikdo nepoužívá */
+function dropMPhoto(pid,skip){if(!pid)return;const used=S.machines.some(x=>!skip(x)&&(x.photoId===pid||String(x.videoUrl||"").endsWith("/"+encodeURI(pid))||String(x.videoUrl||"").endsWith("/"+pid)));if(!used)dropPhoto(pid)}
 
 /* ---------- výkony a žebříček ---------- */
 const fmt=n=>String(n).replace(".",",");
@@ -1894,6 +1896,7 @@ function machineSheet(m){
    ${S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="log" data-id="${esc(m.id)}">+ Zapsat výkon</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a zapisuj výkony</button>`}
    ${S.me?sugHtml(m,u):""}
    ${S.me&&isEx(m)?`<p class="meta" style="margin:-6px 0 14px;text-align:center">${myExIds()&&myExIds().has(m.id)?`<button class="lnk" data-act="hideex" data-id="${esc(m.id)}">Skrýt z mých cviků</button>`:`<button class="lnk" data-act="addex" data-id="${esc(m.id)}">+ Přidat k mým cvikům</button>`}</p>`:""}
+   ${S.me&&!isEx(m)&&canEdit()&&S.gyms.length>1?`<p class="meta" style="margin:-6px 0 14px;text-align:center"><button class="lnk" data-act="mcopy" data-id="${esc(m.id)}">📋 Mám ho i v jiné posilovně</button></p>`:""}
    ${isEx(m)&&m.note?fold("postup","Postup",`<p style="white-space:pre-line;margin:0">${esc(m.note)}</p>`,true):""}
    ${S.me?fold("progres","Můj progres",progressHtml(m,u),false):""}
    ${fold("hist","Moje zápisy",histHtml(m),false)}
@@ -1947,6 +1950,13 @@ function mergeSheet(id){const d=S.machines.find(x=>x.id===id);if(!d)return"";con
    <p class="meta" style="margin-top:0">Vyber správný ${isEx(d)?"cvik":"stroj"}. Všechny zápisy všech lidí, šablony a příspěvky se na něj převedou a „${esc(d.name)}“ se smaže. Nikdo o nic nepřijde.</p>
    <input type="text" id="mergeQ" placeholder="Hledat…" value="${esc(q)}" autocomplete="off">
    <div class="prevl" style="margin-top:10px">${list.map(m=>`<button class="prevm" data-act="mergeto" data-id="${esc(m.id)}" data-dup="${esc(id)}"><span class="pn">🔀</span><span class="th">${pic(m)?`<img src="${esc(pic(m))}" alt="">`:esc(String(m.name||"?").slice(0,1))}</span><span><b>${esc(m.name)}</b><small class="meta">${esc(isEx(m)?"cvik":(S.gyms.find(g=>g.id===m.gymId)||{}).name||"")} · ${esc(catTxt(m))}</small></span></button>`).join("")||`<p class="meta">Nic podobného jsem nenašel. Zkus hledat.</p>`}</div>`}
+/* kopie stroje do jiné posilovny (výsledky a žebříček zůstávají v každé posilovně zvlášť) */
+const sameM=(m,gid)=>S.machines.find(x=>x.gymId===gid&&!isEx(x)&&normN(x.name)===normN(m.name));
+function mcopySheet(id){const m=S.machines.find(x=>x.id===id);if(!m)return"";const mine=myGymSet();
+  const gs=S.gyms.filter(g=>g.id!==m.gymId).sort((a,b)=>(mine.has(b.id)-mine.has(a.id))||String(a.name).localeCompare(b.name,"cs"));
+  return`<div class="top"><h2>📋 ${esc(m.name)}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+   <p class="meta" style="margin-top:0">Vyber posilovnu, kde máš stejný stroj. Přidá se tam s názvem, fotkou, partiemi a úchopy. Výkony a žebříček má každá posilovna svoje.</p>
+   <div class="prevl">${gs.map(g=>{const ex=sameM(m,g.id);return`<button class="prevm" data-act="${ex?"mcopyopen":"mcopyto"}" data-id="${esc(ex?ex.id:m.id)}" data-g="${esc(g.id)}"><span class="pn">${ex?"✓":"+"}</span><span class="th">${g.logoUrl?`<img src="${esc(g.logoUrl)}" alt="">`:esc(String(g.name||"?").slice(0,1))}</span><span><b>${esc(g.name)}</b><small class="meta">${ex?"už tam je · otevřít":esc(g.city||"přidat sem")}</small></span></button>`}).join("")||`<p class="meta">Žádná jiná posilovna tu zatím není.</p>`}</div>`}
 function machineLink(m){return APP_URL+"#m-"+m.id}
 function qrSvg(t){
   if(typeof qrcode!=="function")return"";
@@ -2033,7 +2043,7 @@ function render(){
   setHtml($("#barRight"),(S.me&&db?"":(S.mode==="db"?`<button class="btn sm red" data-act="login">Přihlásit</button>`:"")));
   const sh=S.sheet,box=$("#sheet");
   if(!sh){box.innerHTML="";document.body.style.overflow="";return}
-  const live=sh.type==="machine"||sh.type==="member"||sh.type==="merge";
+  const live=sh.type==="machine"||sh.type==="member"||sh.type==="merge"||sh.type==="mcopy";
   if(box.dataset.key===sh.key&&box.innerHTML&&!live)return;
   const keepTop=box.dataset.key===sh.key&&box.querySelector(".in")?box.querySelector(".in").scrollTop:0;
   let inner="";
@@ -2048,6 +2058,7 @@ function render(){
   if(sh.type==="member")inner=memberSheet(sh.id);
   if(sh.type==="day")inner=daySheet(sh.id);
   if(sh.type==="merge")inner=mergeSheet(sh.id);
+  if(sh.type==="mcopy")inner=mcopySheet(sh.id);
   if(sh.type==="mcmp")inner=mcmpSheet();
   if(sh.type==="pubtr")inner=pubTrSheet(sh.id);
   if(sh.type==="vid"){const m=S.machines.find(x=>x.id===sh.id);inner=`<div class="top"><h2>▶ ${esc(m?m.name:"Video")}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${m?vidPlayer(m.videoUrl):""}`}
@@ -2114,6 +2125,12 @@ document.addEventListener("click",async e=>{
   if(a==="goal"){setPrefs(p=>{p.goal=+t.dataset.v});return}
   if(a==="mcmp"){const c=(S.mlog||{})[t.dataset.u];const l=c&&c.rows&&c.rows[+t.dataset.i];if(!l)return;S.mcmp={uid:t.dataset.u,row:l};openSheet("mcmp",null);return}
   if(a==="merge"){S.mergeQ="";openSheet("merge",id);return}
+  if(a==="mcopy"){openSheet("mcopy",id);return}
+  if(a==="mcopyopen"){const x=S.machines.find(y=>y.id===id);if(!x)return;closeSheet();S.gymId=x.gymId;S.view="gym";S.cat="Vše";ls.set("gymapp-gym",x.gymId);openSheet("machine",x.id);return}
+  if(a==="mcopyto"){const m=S.machines.find(x=>x.id===id),g=S.gyms.find(x=>x.id===t.dataset.g);if(!m||!g||t.classList.contains("busy"))return;if(sameM(m,g.id)){render();return}
+    t.classList.add("busy");const now=new Date().toISOString(),nid=uid(),data={...m,gymId:g.id,place:"",createdAt:now,updatedAt:now};delete data.id;delete data.createdBy;
+    try{await put("machines",nid,data);if(db&&!S.machines.some(x=>x.id===nid))S.machines.push({...data,id:nid});render();toast(`Přidáno do ${g.name} ✓`)}
+    catch(e){t.classList.remove("busy");toast(e&&e.code==="offline"?"Funguje jen online":"Nepovedlo se přidat")}return}
   if(a==="mergeto"){const dup=t.dataset.dup,d=S.machines.find(x=>x.id===dup),g=S.machines.find(x=>x.id===id);if(!d||!g)return;
     if(!t.classList.contains("armed")){document.querySelectorAll(".prevm.armed").forEach(x=>{x.classList.remove("armed");x.querySelector(".pn").textContent="🔀"});t.classList.add("armed");t.querySelector(".pn").textContent="❓";toast(`Klepni znovu: „${d.name}“ → „${g.name}“`);return}
     t.classList.add("busy");try{const n=await window.gymBackend.admin.merge(dup,id);S.machines=S.machines.filter(x=>x.id!==dup);S.myLogs.forEach(l=>{if(l.machineId===dup)l.machineId=id});rebuildPrs().catch(()=>{});openSheet("machine",id);toast(`Sloučeno ✓ Převedeno ${n} ${n===1?"zápis":n>1&&n<5?"zápisy":"zápisů"}`)}
@@ -2250,8 +2267,8 @@ document.addEventListener("click",async e=>{
     if(!t.classList.contains("armed")){t.classList.add("armed");t.dataset.label=t.textContent;t.textContent="Opravdu smazat? Klepni znovu";setTimeout(()=>{if(t.isConnected){t.classList.remove("armed");t.textContent=t.dataset.label}},4000);return}
     t.classList.add("busy");
     try{
-      if(a==="delm"){const m=S.machines.find(x=>x.id===id);await del("machines",id);dropPhoto(m&&m.photoId);closeSheet();toast("Stroj smazán")}
-      else{for(const m of machinesOf(id)){await del("machines",m.id);dropPhoto(m.photoId)}const gg=S.gyms.find(x=>x.id===id);await del("gyms",id);dropPhoto(gg&&gg.logoId);S.view="home";S.gymId=null;ls.set("gymapp-gym",null);render();toast("Posilovna smazána")}
+      if(a==="delm"){const m=S.machines.find(x=>x.id===id);await del("machines",id);m&&dropMPhoto(m.photoId,x=>x.id===id);closeSheet();toast("Stroj smazán")}
+      else{for(const m of machinesOf(id)){await del("machines",m.id);dropMPhoto(m.photoId,x=>x.id===m.id||x.gymId===id)}const gg=S.gyms.find(x=>x.id===id);await del("gyms",id);dropPhoto(gg&&gg.logoId);S.view="home";S.gymId=null;ls.set("gymapp-gym",null);render();toast("Posilovna smazána")}
     }catch(err){t.classList.remove("busy");toast("Smazání se nepovedlo")}
   }
 });
@@ -2422,9 +2439,9 @@ document.addEventListener("submit",async e=>{
         if(!assets){btn.classList.remove("busy");toast("Video jde nahrát jen s připojením");return}
         btn.textContent="Nahrávám video…";const r=await assets.upload(vf,{type:vf.type||"video/mp4"});data.videoUrl=r.url}
       /* staré nahrané video z našeho úložiště smazat, když se změnilo */
-      {const ov=old.videoUrl||"",mp=ov.match(/\/storage\/v1\/object\/public\/photos\/(.+)$/);if(mp&&ov!==data.videoUrl)dropPhoto(decodeURIComponent(mp[1]))}
+      {const ov=old.videoUrl||"",mp=ov.match(/\/storage\/v1\/object\/public\/photos\/(.+)$/);if(mp&&ov!==data.videoUrl)dropMPhoto(decodeURIComponent(mp[1]),x=>x.id===id)}
       const file=$("#m_photo").files&&$("#m_photo").files[0];
-      if(file){btn.textContent="Nahrávám fotku…";const p=await storePhoto(file);const prev=old.photoId;data.photoId=p.photoId;data.photoUrl=p.photoUrl;if(prev&&prev!==p.photoId)dropPhoto(prev)}
+      if(file){btn.textContent="Nahrávám fotku…";const p=await storePhoto(file);const prev=old.photoId;data.photoId=p.photoId;data.photoUrl=p.photoUrl;if(prev&&prev!==p.photoId)dropMPhoto(prev,x=>x.id===id)}
       await put("machines",id,data);closeSheet();toast(ex?(f.dataset.id?"Cvik uložen":"Cvik přidán"):(f.dataset.id?"Stroj uložen":"Stroj přidán"));
     }
   }catch(err){btn.classList.remove("busy");toast((err&&err.code==="offline"?"Zapisování funguje jen online":"Uložení se nepovedlo")+(err&&err.code?" ("+err.code+")":""))}finally{if(btn&&btn.isConnected)btn.classList.remove("busy")}
