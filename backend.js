@@ -11,7 +11,7 @@
   /* ---------- převod polí aplikace <-> sloupců v databázi ---------- */
   const TABLES = {
     gyms: { createdBy: 'created_by', kind: 'kind', name: 'name', city: 'city', unit: 'unit', note: 'note', logoId: 'logo_path', logoUrl: 'logo_url', createdAt: 'created_at', updatedAt: 'updated_at' },
-    machines: { createdBy: 'created_by', kind: 'kind', gymId: 'gym_id', name: 'name', category: 'category', muscles: 'muscles', grips: 'grips', load: 'load', step: 'step', base: 'base', place: 'place', seat: 'seat', note: 'note', cats: 'cats', estimated: 'estimated', photoId: 'photo_path', photoUrl: 'photo_url', videoUrl: 'video_url', createdAt: 'created_at', updatedAt: 'updated_at' },
+    machines: { createdBy: 'created_by', kind: 'kind', gymId: 'gym_id', name: 'name', category: 'category', muscles: 'muscles', grips: 'grips', load: 'load', step: 'step', base: 'base', place: 'place', seat: 'seat', note: 'note', cats: 'cats', gyms: 'gyms', estimated: 'estimated', photoId: 'photo_path', photoUrl: 'photo_url', videoUrl: 'video_url', createdAt: 'created_at', updatedAt: 'updated_at' },
     logs: { machineId: 'machine_id', gymId: 'gym_id', date: 'date', grip: 'grip', sets: 'sets', drop: 'drop_set', note: 'note', createdAt: 'created_at', updatedAt: 'updated_at' },
     plans: { name: 'name', gymId: 'gym_id', machineIds: 'machine_ids', updatedAt: 'updated_at' },
     trainings: { userId: 'user_id', gymId: 'gym_id', name: 'name', cats: 'cats', days: 'days', machineIds: 'machine_ids', public: 'public', tags: 'tags', sourceId: 'source_id', createdAt: 'created_at', updatedAt: 'updated_at' },
@@ -99,6 +99,7 @@
         let { error } = await sb.from(k).upsert(row);
         // starší databáze bez sloupce cats (9-vice-partii.sql ještě nespuštěn): ulož bez něj
         if (error && k === 'machines' && 'cats' in row && /cats/.test(error.message || '')) { delete row.cats; ({ error } = await sb.from(k).upsert(row)); }
+        if (error && k === 'machines' && 'gyms' in row && /gyms/.test(error.message || '')) { if ((row.gyms || []).length) throw new Error('V databázi chybí 31-stroj-ve-vice-gymech.sql'); delete row.gyms; ({ error } = await sb.from(k).upsert(row)); }
         if (error && k === 'machines' && 'video_url' in row && /video_url/.test(error.message || '')) { if (row.video_url) throw new Error('V databázi chybí 27-aktivita-videa-upozorneni.sql'); delete row.video_url; ({ error } = await sb.from(k).upsert(row)); }
         // starší databáze bez sloupce prefs (11-moje.sql ještě nespuštěn): výběr zůstane jen v telefonu
         if (error && k === 'trainings' && 'tags' in row && /tags/.test(error.message || '')) { delete row.tags; ({ error } = await sb.from(k).upsert(row)); }

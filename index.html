@@ -975,7 +975,7 @@ function duelHtml(p,m){const x=p.extra||{},opp=x.opponent,acc=rx(p.id,"going").s
    ${!acc&&!over&&opp===S.me?`<button class="btn red" data-act="react" data-id="${esc(p.id)}" data-k="going">⚔️ Přijímám</button>`:""}</div>`}
 async function autoPrPost(m,entry,b){
   try{if(!db||!S.me||S.banned||S.cmOk!==true||isCardio(m)||!BIG3.some(([id])=>id===m.id))return; /* jen Big 3 (jeho přání) */let on=true;try{on=localStorage.getItem("gymapp-autopr")!=="0"}catch(e){}if(!on)return;
-    const now=new Date().toISOString(),data={kind:"pr",text:"",machineId:m.id,gymId:m.gymId||(myGymSet().has(S.gymId)?S.gymId:[...myGymSet()][0])||null,extra:{w:b.w,r:b.r,grip:entry.grip||"",date:entry.date,name:m.name,auto:true},createdAt:now,updatedAt:now};
+    const now=new Date().toISOString(),data={kind:"pr",text:"",machineId:m.id,gymId:(inGym(m,S.gymId)&&S.gymId)||m.gymId||(myGymSet().has(S.gymId)?S.gymId:[...myGymSet()][0])||null,extra:{w:b.w,r:b.r,grip:entry.grip||"",date:entry.date,name:m.name,auto:true},createdAt:now,updatedAt:now};
     const id=uid();await db.doc("posts/"+id).set(data);S.posts.unshift({...data,id,userId:S.me})}catch(e){}
 }
 function memberSheet(id){const p=prof(id),pr=S.prs.find(x=>x.id===id)||{},n=[...new Set(pr.days||[])].filter(d=>wk(d)===wk(todayStr())).length;
@@ -1524,7 +1524,11 @@ const wallOf=id=>S.gyms.find(x=>x.id===id)||(S.clubs||[]).find(x=>x.id===id);
 const selClubs=()=>{const p=new Set(S.me?prefs().gyms:[]);return(S.clubs||[]).filter(c=>p.has(c.id)).sort((a,b)=>String(a.name).localeCompare(b.name,"cs"))};
 const isEx=m=>m&&m.kind==="exercise";
 const exercises=()=>S.machines.filter(isEx).sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs"));
-const machinesOf=id=>S.machines.filter(m=>!isEx(m)&&m.gymId===id).sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs"));
+/* jeden stroj může být ve víc posilovnách: gymId = domovská, gyms[] = další (zápisy sdílené, žebříček podle posilovny zápisu) */
+const inGym=(m,gid)=>!!m&&!!gid&&(m.gymId===gid||(m.gyms||[]).includes(gid));
+const logGym=m=>inGym(m,S.gymId)?S.gymId:(m.gymId||S.gymId||null);
+function unGym(m,gid){const d={...m,updatedAt:new Date().toISOString()};delete d.id;const o=(m.gyms||[]).filter(x=>x!==gid);if(m.gymId===gid){d.gymId=o[0];d.gyms=o.slice(1)}else d.gyms=o;return d}
+const machinesOf=id=>S.machines.filter(m=>!isEx(m)&&inGym(m,id)).sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs"));
 /* Moje posilovny a moje cviky: kde cvičíš, co jsi založil nebo přidal. Zbytek je schovaný v "Další". */
 function prefs(){const pr=S.me&&S.profiles[S.me]&&S.profiles[S.me].prefs,p=pr&&typeof pr==="object"&&Object.keys(pr).length?pr:(ls.get("gymapp-prefs")||{});
   return{gyms:p.gyms||[],hideGyms:p.hideGyms||[],ex:p.ex||[],hideEx:p.hideEx||[],goal:+p.goal||3,sel:!!p.sel}}
@@ -1540,7 +1544,7 @@ const curCg=()=>{const mg=myGymSet();if(S.cgym&&mg.has(S.cgym))return S.cgym;if(
 function shares(uid){if(!uid)return false;if(uid===S.me)return true;const cg=curCg(),mg=cg?new Set([cg]):myGymSet(),pp=prof(uid).prefs,og=pp&&Array.isArray(pp.gyms)?pp.gyms:[];
   if(og.length)return og.some(x=>mg.has(x));
   /* kdo si posilovny ještě nevybral: podle toho, kde cvičí (rekordy na strojích mých posiloven) */
-  const pr=S.prs.find(x=>x.id===uid);return!!pr&&Object.keys(pr.best||{}).some(k=>{const m=S.machines.find(x=>x.id===k.split("|")[0]);return m&&m.gymId&&mg.has(m.gymId)})}
+  const pr=S.prs.find(x=>x.id===uid);return!!pr&&Object.keys(pr.best||{}).some(k=>{const m=S.machines.find(x=>x.id===k.split("|")[0]);return m&&[m.gymId,...(m.gyms||[])].some(g=>g&&mg.has(g))})}
 /* každý příspěvek patří k jedné posilovně a vidí ho jen ti, kdo ji mají vybranou */
 function postVis(p){if(p.toUser)return p.userId===S.me||p.toUser===S.me;const cg=curCg();
   if(p.gymId)return p.gymId===cg;
@@ -1687,7 +1691,7 @@ function newPostSheet(){
 function postForm(k){
   const [ic,l]=PKINDS[k],to=S.inviteTo||"",g=gym();
   const mine=(S.prs.find(p=>p.id===S.me)||{}).best||{};
-  const recs=Object.entries(mine).map(([key,v])=>{const [mid,gr]=key.split("|");return{key,mid,grip:gr||"",...v,m:S.machines.find(x=>x.id===mid)}}).filter(x=>x.m&&e1(x)>0&&(isEx(x.m)||x.m.gymId===curCg())).sort((a,b)=>String(b.date).localeCompare(a.date));
+  const recs=Object.entries(mine).map(([key,v])=>{const [mid,gr]=key.split("|");return{key,mid,grip:gr||"",...v,m:S.machines.find(x=>x.id===mid)}}).filter(x=>x.m&&e1(x)>0&&(isEx(x.m)||inGym(x.m,curCg()))).sort((a,b)=>String(b.date).localeCompare(a.date));
   const file=(id,lab,req)=>`<label class="f">${lab}<input type="file" id="${id}" accept="image/*"${req?" required":""}></label><div class="ppv" id="${id}_pv"></div>`;
   const dflt=new Date(Date.now()+864e5);dflt.setHours(17,0,0,0);const dv=new Date(dflt-dflt.getTimezoneOffset()*6e4).toISOString().slice(0,16);
   return`<div class="top"><h2>${ic} ${esc(l)}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
@@ -1896,7 +1900,7 @@ function machineSheet(m){
    ${S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="log" data-id="${esc(m.id)}">+ Zapsat výkon</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a zapisuj výkony</button>`}
    ${S.me?sugHtml(m,u):""}
    ${S.me&&isEx(m)?`<p class="meta" style="margin:-6px 0 14px;text-align:center">${myExIds()&&myExIds().has(m.id)?`<button class="lnk" data-act="hideex" data-id="${esc(m.id)}">Skrýt z mých cviků</button>`:`<button class="lnk" data-act="addex" data-id="${esc(m.id)}">+ Přidat k mým cvikům</button>`}</p>`:""}
-   ${S.me&&!isEx(m)&&canEdit()&&S.gyms.length>1?`<p class="meta" style="margin:-6px 0 14px;text-align:center"><button class="lnk" data-act="mcopy" data-id="${esc(m.id)}">📋 Mám ho i v jiné posilovně</button></p>`:""}
+   ${S.me&&!isEx(m)&&canEdit()&&S.gyms.length>1?`<p class="meta" style="margin:-6px 0 14px;text-align:center"><button class="lnk" data-act="mcopy" data-id="${esc(m.id)}">📋 Je i v jiné posilovně</button></p>`:""}
    ${isEx(m)&&m.note?fold("postup","Postup",`<p style="white-space:pre-line;margin:0">${esc(m.note)}</p>`,true):""}
    ${S.me?fold("progres","Můj progres",progressHtml(m,u),false):""}
    ${fold("hist","Moje zápisy",histHtml(m),false)}
@@ -1941,22 +1945,25 @@ function simScore0(a,b){const x=normN(a),y=normN(b);if(!x||!y)return 0;if(x===y)
   const l=lev(x,y);if(l<=2)return 70-l*10;const tw=s=>new Set(String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>2));
   const A=tw(a),B=tw(b),c=[...A].filter(w=>B.has(w)).length;return c?Math.round(40*c/Math.max(A.size,B.size)):0}
 /* kandidáti: cviky všude + stroje ve stejné posilovně */
-function similarTo(name,ex,gid,skip){return S.machines.filter(m=>m.id!==skip&&(isEx(m)||(!ex&&m.gymId===gid))).map(m=>({m,s:simScore(name,m.name)})).filter(x=>x.s>=30).sort((a,b)=>b.s-a.s).slice(0,5).map(x=>x.m)}
+function similarTo(name,ex,gid,skip){return S.machines.filter(m=>m.id!==skip&&(isEx(m)||(!ex&&inGym(m,gid)))).map(m=>({m,s:simScore(name,m.name)})).filter(x=>x.s>=30).sort((a,b)=>b.s-a.s).slice(0,5).map(x=>x.m)}
 function mergeSheet(id){const d=S.machines.find(x=>x.id===id);if(!d)return"";const q=S.mergeQ||"";
-  const pool=S.machines.filter(m=>m.id!==id&&(isEx(d)?isEx(m):(!isEx(m)&&m.gymId===d.gymId)||isEx(m)));
+  const pool=S.machines.filter(m=>m.id!==id&&(isEx(d)?isEx(m):(!isEx(m)&&inGym(m,d.gymId))||isEx(m)));
   const list=(q?pool.filter(m=>normN(m.name).includes(normN(q))):pool.map(m=>({m,s:simScore(d.name,m.name)})).sort((a,b)=>b.s-a.s||String(a.m.name).localeCompare(b.m.name,"cs")).map(x=>x.m)).slice(0,25);
   const n=S.myLogs.filter(l=>l.machineId===id).length;
   return`<div class="top"><h2>🔀 Sloučit „${esc(d.name)}“</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
    <p class="meta" style="margin-top:0">Vyber správný ${isEx(d)?"cvik":"stroj"}. Všechny zápisy všech lidí, šablony a příspěvky se na něj převedou a „${esc(d.name)}“ se smaže. Nikdo o nic nepřijde.</p>
    <input type="text" id="mergeQ" placeholder="Hledat…" value="${esc(q)}" autocomplete="off">
    <div class="prevl" style="margin-top:10px">${list.map(m=>`<button class="prevm" data-act="mergeto" data-id="${esc(m.id)}" data-dup="${esc(id)}"><span class="pn">🔀</span><span class="th">${pic(m)?`<img src="${esc(pic(m))}" alt="">`:esc(String(m.name||"?").slice(0,1))}</span><span><b>${esc(m.name)}</b><small class="meta">${esc(isEx(m)?"cvik":(S.gyms.find(g=>g.id===m.gymId)||{}).name||"")} · ${esc(catTxt(m))}</small></span></button>`).join("")||`<p class="meta">Nic podobného jsem nenašel. Zkus hledat.</p>`}</div>`}
-/* kopie stroje do jiné posilovny (výsledky a žebříček zůstávají v každé posilovně zvlášť) */
-const sameM=(m,gid)=>S.machines.find(x=>x.gymId===gid&&!isEx(x)&&normN(x.name)===normN(m.name));
+/* stroj i v jiné posilovně: stejný stroj, sdílené zápisy; žebříček má každá posilovna svůj */
+const sameM=(m,gid)=>S.machines.find(x=>x.id!==m.id&&x.gymId===gid&&!isEx(x)&&normN(x.name)===normN(m.name));
 function mcopySheet(id){const m=S.machines.find(x=>x.id===id);if(!m)return"";const mine=myGymSet();
   const gs=S.gyms.filter(g=>g.id!==m.gymId).sort((a,b)=>(mine.has(b.id)-mine.has(a.id))||String(a.name).localeCompare(b.name,"cs"));
+  const row=g=>{const on=(m.gyms||[]).includes(g.id),ex=!on&&sameM(m,g.id);
+    const [act,ic,sub]=on?["mgymoff","✓","je tu · klepni pro odebrání"]:ex?(S.admin?["mgymlink","🔗",`je tu zvlášť · propojit (sloučí zápisy)`]:["mcopyopen","•","je tu zvlášť jako jiný stroj"]):["mgymon","+",g.city||"přidat sem"];
+    return`<button class="prevm${on?" on":""}" data-act="${act}" data-id="${esc(ex&&!S.admin?ex.id:m.id)}" data-g="${esc(g.id)}"${ex?` data-dup="${esc(ex.id)}"`:""}><span class="pn">${ic}</span><span class="th">${g.logoUrl?`<img src="${esc(g.logoUrl)}" alt="">`:esc(String(g.name||"?").slice(0,1))}</span><span><b>${esc(g.name)}</b><small class="meta">${esc(sub)}</small></span></button>`};
   return`<div class="top"><h2>📋 ${esc(m.name)}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
-   <p class="meta" style="margin-top:0">Vyber posilovnu, kde máš stejný stroj. Přidá se tam s názvem, fotkou, partiemi a úchopy. Výkony a žebříček má každá posilovna svoje.</p>
-   <div class="prevl">${gs.map(g=>{const ex=sameM(m,g.id);return`<button class="prevm" data-act="${ex?"mcopyopen":"mcopyto"}" data-id="${esc(ex?ex.id:m.id)}" data-g="${esc(g.id)}"><span class="pn">${ex?"✓":"+"}</span><span class="th">${g.logoUrl?`<img src="${esc(g.logoUrl)}" alt="">`:esc(String(g.name||"?").slice(0,1))}</span><span><b>${esc(g.name)}</b><small class="meta">${ex?"už tam je · otevřít":esc(g.city||"přidat sem")}</small></span></button>`}).join("")||`<p class="meta">Žádná jiná posilovna tu zatím není.</p>`}</div>`}
+   <p class="meta" style="margin-top:0">Vyber posilovny, kde je stejný stroj. Bude to jeden stroj: zápisy, progres a rekordy se propíšou všude. Žebříček má každá posilovna svůj podle toho, kde jsi cvičil.</p>
+   <div class="prevl">${gs.map(row).join("")||`<p class="meta">Žádná jiná posilovna tu zatím není.</p>`}</div>`}
 function machineLink(m){return APP_URL+"#m-"+m.id}
 function qrSvg(t){
   if(typeof qrcode!=="function")return"";
@@ -1971,7 +1978,7 @@ function focusPost(){const id=S.focusPost;if(!id||!S.posts.length)return;const p
   setTimeout(()=>{const el=document.querySelector(`.post[data-pid="${CSS.escape(p.id)}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),2500)}},120)}
 function applyHash(){
   if(!S.pending)return;const m=S.machines.find(x=>x.id===S.pending);if(!m)return;
-  S.pending=null;S.gymId=m.gymId;S.view="gym";S.cat="Vše";ls.set("gymapp-gym",m.gymId);openSheet("machine",m.id);
+  S.pending=null;if(!inGym(m,S.gymId))S.gymId=m.gymId;S.view="gym";S.cat="Vše";ls.set("gymapp-gym",S.gymId);openSheet("machine",m.id);
 }
 function machineForm(m){
   const isNew=!m,ex=m?isEx(m):S.newKind==="exercise";m=m||{category:"",grips:[],load:ex?"free":"plates",estimated:false};
@@ -2127,10 +2134,16 @@ document.addEventListener("click",async e=>{
   if(a==="merge"){S.mergeQ="";openSheet("merge",id);return}
   if(a==="mcopy"){openSheet("mcopy",id);return}
   if(a==="mcopyopen"){const x=S.machines.find(y=>y.id===id);if(!x)return;closeSheet();S.gymId=x.gymId;S.view="gym";S.cat="Vše";ls.set("gymapp-gym",x.gymId);openSheet("machine",x.id);return}
-  if(a==="mcopyto"){const m=S.machines.find(x=>x.id===id),g=S.gyms.find(x=>x.id===t.dataset.g);if(!m||!g||t.classList.contains("busy"))return;if(sameM(m,g.id)){render();return}
-    t.classList.add("busy");const now=new Date().toISOString(),nid=uid(),data={...m,gymId:g.id,place:"",createdAt:now,updatedAt:now};delete data.id;delete data.createdBy;
-    try{await put("machines",nid,data);if(db&&!S.machines.some(x=>x.id===nid))S.machines.push({...data,id:nid});render();toast(`Přidáno do ${g.name} ✓`)}
-    catch(e){t.classList.remove("busy");toast(e&&e.code==="offline"?"Funguje jen online":"Nepovedlo se přidat")}return}
+  if(a==="mgymon"||a==="mgymoff"){const m=S.machines.find(x=>x.id===id),g=S.gyms.find(x=>x.id===t.dataset.g);if(!m||!g||t.classList.contains("busy"))return;
+    if(a==="mgymoff"&&!t.classList.contains("armed")){t.classList.add("armed");t.querySelector("small").textContent="klepni znovu pro odebrání";return}
+    t.classList.add("busy");const d=a==="mgymon"?{...m,gyms:[...new Set([...(m.gyms||[]),g.id])],updatedAt:new Date().toISOString()}:unGym(m,g.id);delete d.id;
+    try{await put("machines",id,d);Object.assign(m,d);render();toast(a==="mgymon"?`Přidáno do ${g.name} ✓`:`Odebráno z ${g.name}`)}
+    catch(e){t.classList.remove("busy");const msg=String(e&&e.message||e);toast(/gyms|schema cache|31-/i.test(msg)?"V databázi chybí 31-stroj-ve-vice-gymech.sql":"Nepovedlo se")}return}
+  if(a==="mgymlink"){const m=S.machines.find(x=>x.id===id),dup=S.machines.find(x=>x.id===t.dataset.dup),g=S.gyms.find(x=>x.id===t.dataset.g);if(!m||!dup||!g||t.classList.contains("busy"))return;
+    if(!t.classList.contains("armed")){t.classList.add("armed");t.querySelector("small").textContent="klepni znovu: zápisy se spojí";return}
+    t.classList.add("busy");try{const d={...m,gyms:[...new Set([...(m.gyms||[]),g.id,...(dup.gyms||[])])].filter(x=>x!==m.gymId),updatedAt:new Date().toISOString()};delete d.id;
+      await put("machines",id,d);Object.assign(m,d);await window.gymBackend.admin.merge(dup.id,id);S.machines=S.machines.filter(x=>x.id!==dup.id);S.myLogs.forEach(l=>{if(l.machineId===dup.id)l.machineId=id});rebuildPrs().catch(()=>{});render();toast(`Propojeno s ${g.name} ✓`)}
+    catch(e){t.classList.remove("busy");const msg=String(e&&e.message||e);toast(/gyms|31-/i.test(msg)?"V databázi chybí 31-stroj-ve-vice-gymech.sql":"Nepovedlo se: "+msg.slice(0,80))}return}
   if(a==="mergeto"){const dup=t.dataset.dup,d=S.machines.find(x=>x.id===dup),g=S.machines.find(x=>x.id===id);if(!d||!g)return;
     if(!t.classList.contains("armed")){document.querySelectorAll(".prevm.armed").forEach(x=>{x.classList.remove("armed");x.querySelector(".pn").textContent="🔀"});t.classList.add("armed");t.querySelector(".pn").textContent="❓";toast(`Klepni znovu: „${d.name}“ → „${g.name}“`);return}
     t.classList.add("busy");try{const n=await window.gymBackend.admin.merge(dup,id);S.machines=S.machines.filter(x=>x.id!==dup);S.myLogs.forEach(l=>{if(l.machineId===dup)l.machineId=id});rebuildPrs().catch(()=>{});openSheet("machine",id);toast(`Sloučeno ✓ Převedeno ${n} ${n===1?"zápis":n>1&&n<5?"zápisy":"zápisů"}`)}
@@ -2267,8 +2280,8 @@ document.addEventListener("click",async e=>{
     if(!t.classList.contains("armed")){t.classList.add("armed");t.dataset.label=t.textContent;t.textContent="Opravdu smazat? Klepni znovu";setTimeout(()=>{if(t.isConnected){t.classList.remove("armed");t.textContent=t.dataset.label}},4000);return}
     t.classList.add("busy");
     try{
-      if(a==="delm"){const m=S.machines.find(x=>x.id===id);await del("machines",id);m&&dropMPhoto(m.photoId,x=>x.id===id);closeSheet();toast("Stroj smazán")}
-      else{for(const m of machinesOf(id)){await del("machines",m.id);dropMPhoto(m.photoId,x=>x.id===m.id||x.gymId===id)}const gg=S.gyms.find(x=>x.id===id);await del("gyms",id);dropPhoto(gg&&gg.logoId);S.view="home";S.gymId=null;ls.set("gymapp-gym",null);render();toast("Posilovna smazána")}
+      if(a==="delm"){const m=S.machines.find(x=>x.id===id);if(m&&(m.gyms||[]).length&&inGym(m,S.gymId)){await put("machines",id,unGym(m,S.gymId));closeSheet();toast("Stroj odebrán z této posilovny");return}await del("machines",id);m&&dropMPhoto(m.photoId,x=>x.id===id);closeSheet();toast("Stroj smazán")}
+      else{for(const m of machinesOf(id)){if((m.gyms||[]).length){await put("machines",m.id,unGym(m,id));continue}await del("machines",m.id);dropMPhoto(m.photoId,x=>x.id===m.id||x.gymId===id)}const gg=S.gyms.find(x=>x.id===id);await del("gyms",id);dropPhoto(gg&&gg.logoId);S.view="home";S.gymId=null;ls.set("gymapp-gym",null);render();toast("Posilovna smazána")}
     }catch(err){t.classList.remove("busy");toast("Smazání se nepovedlo")}
   }
 });
@@ -2396,7 +2409,7 @@ document.addEventListener("submit",async e=>{
       const mid=f.dataset.id,m=S.machines.find(x=>x.id===mid),to=f.dataset.for,sets=readSets();
       if(!sets.length){btn.classList.remove("busy");toast("Vyplň aspoň jednu sérii");return}
       const id=uid();
-      try{await window.gymBackend.pend.add({id,toUser:to,machineId:mid,gymId:m.gymId||S.gymId||null,date:$("#l_date").value,grip:(f.querySelector("input[name=l_grip]:checked")||{}).value||"",sets,note:$("#l_note").value.trim()})}
+      try{await window.gymBackend.pend.add({id,toUser:to,machineId:mid,gymId:logGym(m),date:$("#l_date").value,grip:(f.querySelector("input[name=l_grip]:checked")||{}).value||"",sets,note:$("#l_note").value.trim()})}
       catch(e){btn.classList.remove("busy");const msg=String(e&&e.message||e);toast(/pending_logs|schema cache|does not exist/i.test(msg)?"V databázi chybí 25-spolecny-trenink.sql":"Nepovedlo se: "+msg.slice(0,80));return}
       const w=S.wo;if(w){w.plogs=[...(w.plogs||[]),id];w.done[mid]=true;w.forP=false;w.idx++;w.v++;saveWo();render();scrollTo(0,0);startTimer(S.restSec)}
       toast(`Uloženo pro ${who(to)}, čeká na jeho potvrzení`);
@@ -2407,7 +2420,7 @@ document.addEventListener("submit",async e=>{
       const sets=readSets(),drop=null;
       if(!sets.length){btn.classList.remove("busy");toast("Vyplň aspoň jednu sérii");return}
       const id=eid||uid();
-      const entry={...(old||{}),machineId:mid,gymId:m.gymId||S.gymId||null,date:$("#l_date").value,grip:(f.querySelector("input[name=l_grip]:checked")||{}).value||"",sets,drop,note:$("#l_note").value.trim(),createdAt:(old&&old.createdAt)||new Date().toISOString(),updatedAt:new Date().toISOString()};
+      const entry={...(old||{}),machineId:mid,gymId:logGym(m),date:$("#l_date").value,grip:(f.querySelector("input[name=l_grip]:checked")||{}).value||"",sets,drop,note:$("#l_note").value.trim(),createdAt:(old&&old.createdAt)||new Date().toISOString(),updatedAt:new Date().toISOString()};
       delete entry.id;
       await db.doc("logs/"+S.me+"/entries/"+id).set(entry);ls.set("gymapp-draft",null);
       if(entry.grip&&canEdit()&&!(m.grips||[]).includes(entry.grip)){const md={...m,grips:[...(m.grips||[]),entry.grip],updatedAt:entry.updatedAt};delete md.id;put("machines",m.id,md).catch(()=>{})}
