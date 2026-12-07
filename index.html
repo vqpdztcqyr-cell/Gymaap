@@ -2029,6 +2029,13 @@ document.addEventListener("input",e=>{const t=e.target;
   box.innerHTML=L.length?`<div class="simw"><b>⚠️ Tohle už možná existuje:</b>${L.map(m=>`<button type="button" class="prevm" data-act="open" data-id="${esc(m.id)}"><span class="pn">→</span><span class="th">${pic(m)?`<img src="${esc(pic(m))}" alt="">`:esc(String(m.name||"?").slice(0,1))}</span><span><b>${esc(m.name)}</b><small class="meta">${esc(isEx(m)?"cvik":"stroj")} · ${esc(catTxt(m))} · použít tenhle</small></span></button>`).join("")}<small class="meta">Když je to stejný ${ex?"cvik":"stroj"}, klepni na něj a zapisuj tam. Ať máte společný žebříček.</small></div>`:""});
 document.addEventListener("change",e=>{if(touch(e))setTimeout(saveDraft,300)});
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#logForm button[data-act]")&&touch(e))draftLater()});
+/* iPhone: méně okna „Odvolat psaní“ (zatřesení). Po dopsání zavřít klávesnici a smazat historii psaní políčka. */
+const isTyping=el=>el&&(el.tagName==="TEXTAREA"||(el.tagName==="INPUT"&&!/^(checkbox|radio|file|range|button|submit|color|hidden)$/.test(el.type)));
+const forgetUndo=el=>{if(!isTyping(el))return;if(el.validity&&el.validity.badInput)return;try{const v=el.value;el.value="";el.value=v}catch(_){}};
+document.addEventListener("focusout",e=>forgetUndo(e.target),true);
+document.addEventListener("click",e=>{const a=document.activeElement;if(!isTyping(a)||!e.target.closest)return;if(e.target.closest("button,a,[data-act],summary")&&!isTyping(e.target))a.blur()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&isTyping(e.target))e.target.blur()});
+window.addEventListener("pagehide",()=>{const a=document.activeElement;if(isTyping(a))a.blur()});
 const flush=()=>{if(dirty())saveDraft();saveWo()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
 addEventListener("pagehide",flush);
