@@ -517,6 +517,7 @@ body.inwo footer.wrap{display:none}
 .woend{display:grid;gap:10px;margin:6px 0 12px}.woend .btn{width:100%;min-height:52px}
 .empty.dashed{border:2px dashed var(--line);border-radius:16px;padding:24px 16px}
 .sethead,.setrow{grid-template-columns:56px minmax(0,1fr) minmax(0,1fr) 40px 30px;gap:6px}
+.sets.bw .sethead,.sets.bw .setrow{grid-template-columns:56px minmax(0,1fr) 40px 30px}
 .sethead span{text-align:center}.sethead span:first-child{text-align:left}
 .setrow .ok{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font-weight:800;font-size:18px}
 .setrow.ok .ok{background:#1f9d55;border-color:#1f9d55;color:#fff}
@@ -684,7 +685,7 @@ async function boot(){
     try{S.me=await user.id()}catch(e){S.me=null}
     if(S.me&&ls.get("gymapp-guide")==="new"){ls.set("gymapp-guide","seen");S.gstep=0;setTimeout(()=>openSheet("guide",null),600)}
     try{const cw=await user.can("data.write");S.canWrite=cw}catch(e){}
-    if(C.admin)C.admin.status().then(x=>{S.admin=!!x.admin;S.owner=!!x.owner;S.banned=!!x.banned;render()}).catch(()=>{});
+    if(C.admin)C.admin.status().then(x=>{S.admin=!!x.admin;S.owner=!!x.owner;S.banned=!!x.banned;S.locked=x.locked||null;render()}).catch(()=>{});
   }
   const unsubPf=db.collection("profiles").onSnapshot(s=>{S.profiles=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));render()},e=>{});
   if(S.me&&!S.profilePrompted){S.profilePrompted=true;setTimeout(()=>{if(!S.profiles[S.me]&&!S.sheet){openSheet("profile",null)}},2500)}
@@ -1047,7 +1048,7 @@ function adminView(){
   if(t==="users"){
     const ids=Object.keys(S.profiles).sort((a,b)=>who(a).localeCompare(who(b),"cs"));
     return head+`<p class="meta" style="margin-top:0">Zablokovaný člen se přihlásí a zapisuje si svoje cvičení, ale nemůže nic přidávat, upravovat ani psát příspěvky.</p><div class="members">${ids.map(id=>{const b=A.banned.includes(id),ad=A.admins.includes(id),n=A.audit.filter(x=>x.user_id===id).length;
-      return`<div class="mem${b?" banned":""}">${avatar(id)}<span><b>${esc(who(id))}${ad?" 🛡️":""}</b><small class="meta">${b?"🚫 zablokovaný · ":""}${n} ${n===1?"změna":n>1&&n<5?"změny":"změn"} v historii</small></span>${ad?"":`<button class="btn sm${b?"":" ghost"}" data-act="aban" data-id="${esc(id)}" data-on="${b?0:1}">${b?"Odblokovat":"Zablokovat"}</button>`}</div>`}).join("")}</div>`;
+      return`<div class="mem${b?" banned":""}">${avatar(id)}<span><b>${esc(who(id))}${ad?" 🛡️":""}</b><small class="meta">${b?"🚫 zablokovaný · ":""}${A.locked&&A.locked[id]?`🔒 jen ${esc(A.locked[id].map(g=>(S.gyms.find(x=>x.id===g)||{}).name||"").filter(Boolean).join(", ")||"vybraná posilovna")} · `:""}${n} ${n===1?"změna":n>1&&n<5?"změny":"změn"} v historii</small></span>${ad?"":`<button class="btn sm${b?"":" ghost"}" data-act="aban" data-id="${esc(id)}" data-on="${b?0:1}">${b?"Odblokovat":"Zablokovat"}</button>`}</div>`}).join("")}</div>`;
   }
   if(t==="rec"){
     if(!A.hidden.length)return head+`<p class="meta">Žádné skryté rekordy. Rekord skryješ v žebříčku u stroje tlačítkem 🚫.</p>`;
@@ -1158,7 +1159,7 @@ function lbRows(rows,u,limit){
   return`<div class="lb">${rows.slice(0,limit).map((x,i)=>`<div class="r${i===0?" first":""}${x.uid===S.me?" me":""}"><span class="n">${i+1}</span><span class="who">${person(x.uid,x.uid===S.me&&x.hidden?` <small class="meta">(skrytý)</small>`:"")}</span><span class="v">≈ ${esc(fmt(e1(x)))} ${esc(u)} <small>${esc(fmt(x.w))}×${esc(x.r)} · ${esc(dcz(x.date))}</small></span>${S.admin&&x.mid?`<button class="lnk" title="Skrýt rekord" data-act="ahide" data-u="${esc(x.uid)}" data-m="${esc(x.mid)}" data-g="${esc(x.gg||"")}" data-on="1">🚫</button>`:""}</div>`).join("")}</div>`;
 }
 const dcz=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||"");return m?`${+m[3]}. ${+m[2]}.`:""};
-const setTxt=x=>x&&x.w?`${fmt(x.w)}×${x.r||"–"}`:"";
+const setTxt=x=>x&&x.w?`${fmt(x.w)}×${x.r||"–"}`:x&&x.r?`${x.r} opak.`:"";
 /* série zápisu: sets[] {w,r,d?}; d=true je drop navazující na předchozí sérii. Staré zápisy mají drop zvlášť. */
 const setsOf=e=>[...((e&&e.sets)||[]),...(e&&e.drop?[{...e.drop,d:true}]:[])];
 const entryTxt=e=>setsOf(e).map(x=>(x.d?"drop ":"")+setTxt(x)).filter(x=>x&&x!=="drop ").join(" · ");
@@ -1182,7 +1183,7 @@ function leaderView(g,ms){
 }
 function hideToggle(){const mine=S.prs.find(p=>p.id===S.me);return S.me&&db?`<label class="check" style="margin-bottom:16px"><input type="checkbox" id="hideMe"${mine&&mine.hidden?" checked":""}>Skrýt mě v žebříčku <small class="meta">(v komunitě budeš neviditelný: nejsi v Členech ani v Teď v gymu, nikdo tě nepozve ani nevyzve, nevidí tvoje rekordy)</small></label>`:""}
 function activityHtml(){
-  const act=S.prs.filter(visible).map(p=>({uid:p.id,...activity(p)})).filter(a=>a.total).sort((a,b)=>b.week-a.week||b.streak-a.streak);
+  const act=S.prs.filter(p=>visible(p)&&(!S.locked||shares(p.id))).map(p=>({uid:p.id,...activity(p)})).filter(a=>a.total).sort((a,b)=>b.week-a.week||b.streak-a.streak);
   return act.length?`<section class="sec"><h2 style="margin-bottom:2px">Aktivita tento týden</h2><p class="meta" style="margin:0 0 6px">Všechny posilovny dohromady.</p><div class="lb">${act.slice(0,10).map((a,i)=>`<div class="r${i===0&&a.week?" first":""}${a.uid===S.me?" me":""}"><span class="n">${i+1}</span><span class="who">${person(a.uid)}</span><span class="v">${a.week} ${a.week===1?"trénink":a.week>=2&&a.week<=4?"tréninky":"tréninků"} <small>${a.streak} ${a.streak===1?"týden":a.streak>=2&&a.streak<=4?"týdny":"týdnů"} v řadě</small></span></div>`).join("")}</div>${hideToggle()}</section>`:"";
 }
 /* řádky sérií ve formuláři zápisu */
@@ -1192,10 +1193,13 @@ function planSets(last,sg){
   if(sg){let bi=-1;ss.forEach((x,i)=>{if(!x.d&&(bi<0||x.w>=ss[bi].w))bi=i});if(bi>=0)ss[bi].w=sg.w}
   return ss.length?ss:[{},{},{}];
 }
-function setRowHtml(x,i){
-  return`<div class="setrow${x.d?" drop":""}" data-d="${x.d?1:""}"><b>${x.d?"↳ drop":(i+1)+". série"}</b><input type="number" class="sw" aria-label="Váha" inputmode="decimal" step="any" min="0" value="${esc(x.w??"")}"><input type="number" class="sr" aria-label="Opakování" inputmode="numeric" step="1" min="0" value="${esc(x.r??"")}" placeholder="${esc(x.ph??"")}"><button type="button" class="ok" data-act="setok" aria-label="Série hotová">✓</button><button type="button" class="btn sm ghost" data-act="delset" aria-label="Smazat sérii">✕</button></div>`;
+/* cviky s vlastní vahou: zapisují se jen opakování (pole váhy je skryté a ukládá 0) */
+const isBody=m=>!!m&&m.load==="body";
+const bwBox=()=>!!document.querySelector("#setsBox.bw");
+function setRowHtml(x,i,bw=bwBox()){
+  return`<div class="setrow${x.d?" drop":""}" data-d="${x.d?1:""}"><b>${x.d?"↳ drop":(i+1)+". série"}</b>${bw?`<input type="hidden" class="sw" value="">`:`<input type="number" class="sw" aria-label="Váha" inputmode="decimal" step="any" min="0" value="${esc(x.w??"")}">`}<input type="number" class="sr" aria-label="Opakování" inputmode="numeric" step="1" min="0" value="${esc(x.r??"")}" placeholder="${esc(x.ph??"")}"><button type="button" class="ok" data-act="setok" aria-label="Série hotová">✓</button><button type="button" class="btn sm ghost" data-act="delset" aria-label="Smazat sérii">✕</button></div>`;
 }
-function setRows(list){let n=0;return list.map(x=>setRowHtml(x,x.d?0:n++)).join("")}
+function setRows(list,bw=bwBox()){let n=0;return list.map(x=>setRowHtml(x,x.d?0:n++,bw)).join("")}
 function renumberSets(){let n=0;document.querySelectorAll("#setsBox .setrow").forEach(r=>{if(!r.dataset.d)r.querySelector("b").textContent=(++n)+". série"})}
 function readSets(){
   const out=[];document.querySelectorAll("#setsBox .setrow").forEach(r=>{const w=r.querySelector(".sw").value,rr=r.querySelector(".sr").value;
@@ -1209,7 +1213,7 @@ function logForm(m,ent,inline,forP){
   const pl=forP?plastFor(forP,m.id):null;if(forP&&pl===undefined)plastLoad(forP,m.id);
   if(forP&&pl&&pl.length){const g0=pl.slice().sort((a,b)=>String(b.date).localeCompare(a.date))[0];sel=g0.grip}
   const dr=forP?null:getDraft(m.id,ent&&ent.id);if(dr)sel=dr.grip;
-  const last=forP?plastFor(forP,m.id,sel):lastFor(m.id,sel),sg=!forP&&!ent&&!isCardio(m)&&suggest(m,sel);
+  const last=forP?plastFor(forP,m.id,sel):lastFor(m.id,sel),sg=!forP&&!ent&&!isCardio(m)&&!isBody(m)&&suggest(m,sel),bw=isBody(m);
   const all=[...new Set([...opts,...(sel&&!opts.includes(sel)?[sel]:[])])];
   return`${inline?"":`<div class="top"><h2>${ent?"Upravit zápis":"Zapsat"}: ${esc(m.name)}</h2><button class="btn sm ghost" data-act="open" data-id="${esc(m.id)}" aria-label="Zpět">✕</button></div>`}
   <form id="logForm" data-id="${esc(m.id)}" data-entry="${esc(ent?ent.id:"")}"${forP?` data-for="${esc(forP)}"`:""}${dr?' data-dirty="1"':""}>
@@ -1217,9 +1221,9 @@ function logForm(m,ent,inline,forP){
     ${inline?"":`<div class="row2"><input type="text" id="l_newgrip" placeholder="Jiný úchop…"><button type="button" class="btn" data-act="addlgrip">Přidat úchop</button></div>`}</fieldset>
    <p class="meta" id="l_last" style="margin:0">${dr?`<span class="tag st">obnoveno</span> Rozepsané série z ${esc(new Date(dr.at).toLocaleTimeString("cs-CZ",{hour:"2-digit",minute:"2-digit"}))}, ještě neuložené. `:""}${forP?`👥 Zapisuješ za kámoše <b>${esc(who(forP))}</b>. Uloží se mu, až to potvrdí. ${pl===undefined?"Načítám jeho minulé váhy…":last?"Jeho "+lastTxt(last).toLowerCase():"Na tenhle úchop zatím nemá zápis."}`:ent?"Upravuješ uložený zápis.":lastTxt(last)+(sg?` Návrh na nejtěžší sérii: ${esc(fmt(sg.w))} ${esc(u)}.`:"")}</p>
    ${inline?`<input type="hidden" id="l_date" value="${esc(todayStr())}">`:`<label class="f">Datum<input type="date" id="l_date" value="${esc(ent?ent.date:todayStr())}" required></label>`}
-   <div class="sets"><div class="sethead"><span>${isCardio(m)?"Úsek":"Série"}</span><span>${isCardio(m)?"kcal":esc(u)}</span><span>${isCardio(m)?"Sek.":"Opak."}</span><span>✓</span><span></span></div>
-    <div id="setsBox">${setRows(dr&&dr.sets.length?dr.sets:ent?setsOf(ent):planSets(last,sg),!ent)}</div>
-    <div class="setadd"><button type="button" class="btn" data-act="addset">+ Série</button><button type="button" class="btn" data-act="adddrop">+ Drop</button></div></div>
+   <div class="sets${bw?" bw":""}"><div class="sethead"><span>${isCardio(m)?"Úsek":"Série"}</span>${bw?"":`<span>${isCardio(m)?"kcal":esc(u)}</span>`}<span>${isCardio(m)?"Sek.":"Opak."}</span><span>✓</span><span></span></div>
+    <div id="setsBox"${bw?' class="bw"':""}>${setRows(dr&&dr.sets.length?dr.sets:ent?setsOf(ent):planSets(last,sg),bw)}</div>
+    <div class="setadd"><button type="button" class="btn" data-act="addset">+ Série</button>${bw?"":`<button type="button" class="btn" data-act="adddrop">+ Drop</button>`}</div></div>
    <label class="f">Poznámka<input type="text" id="l_note" value="${esc(dr?dr.note:ent?ent.note:"")}"></label>
    <div class="actions">${ent?`<button type="button" class="btn danger" data-act="dellog" data-id="${esc(ent.id)}">Smazat zápis</button>`:`<span class="meta">Rekordy se počítají zvlášť pro každý úchop.</span>`}<button class="btn red" type="submit">${inline?"Uložit cvik a další":ent?"Uložit změny":"Uložit výkon"}</button></div>
   </form>`;
@@ -1235,12 +1239,16 @@ function suggest(m,g){
   if(t.r>=5)return{w:t.w,reps:`${t.r+1}–8`,why:`Minule ${fmt(t.w)}×${t.r}. Zůstaň na váze a přidej 1–2 opakování.`};
   return{w:t.w,reps:"5+",why:`Minule ${fmt(t.w)}×${t.r}. Na téhle váze se nejdřív dostaň aspoň na 5 opakování.`};
 }
+/* hodnota tréninku pro graf a stagnaci: odhad 1RM, u vlastní váhy nejvíc opakování v jedné sérii */
+const repsMax=e=>Math.max(0,...setsOf(e).filter(x=>!x.d).map(x=>x.r||0));
+const valOf=(mid,e)=>isBody(S.machines.find(x=>x.id===mid))?repsMax(e):e1(bestOf(e)||{});
 function stagnating(mid,g){
-  const es=entriesFor(mid,g).map(e=>e1(bestOf(e)||{})).filter(v=>v>0);if(es.length<4)return false;
+  const es=entriesFor(mid,g).map(e=>valOf(mid,e)).filter(v=>v>0);if(es.length<4)return false;
   return Math.max(...es.slice(-3))<=Math.max(...es.slice(0,-3));
 }
 function chartSvg(mid,g,u){
-  const by={};for(const e of entriesFor(mid,g)){const v=e1(bestOf(e)||{});if(v>0)by[e.date]=Math.max(by[e.date]||0,v)}
+  const bw=isBody(S.machines.find(x=>x.id===mid));if(bw)u="opak.";
+  const by={};for(const e of entriesFor(mid,g)){const v=valOf(mid,e);if(v>0)by[e.date]=Math.max(by[e.date]||0,v)}
   const pts=Object.entries(by).sort();if(pts.length<2)return`<p class="meta">Graf se ukáže od druhého tréninku s tímhle úchopem.</p>`;
   const W=600,H=200,L=56,Rr=20,T=24,B=36,vals=pts.map(p=>p[1]),mn=Math.min(...vals),mx=Math.max(...vals),span=(mx-mn)||1;
   const x=i=>L+(W-L-Rr)*i/(pts.length-1),y=v=>T+(H-T-B)*(1-(v-mn)/span);
@@ -1252,12 +1260,12 @@ function chartSvg(mid,g,u){
    <path d="${area}" fill="var(--red)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--red)" stroke-width="4" stroke-linejoin="round"/>
    ${pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p[1])}" r="6" fill="var(--bg)" stroke="var(--red)" stroke-width="3"/>`).join("")}
    <text x="${L}" y="${H-8}" font-size="20" fill="var(--mute)">${esc(dcz(pts[0][0]))}</text><text x="${W-Rr}" y="${H-8}" font-size="20" text-anchor="end" fill="var(--mute)">${esc(dcz(pts[pts.length-1][0]))}</text>
-  </svg><p class="meta" style="margin:0">Odhad 1RM v ${esc(u)} (nejlepší série tréninku).</p>`;
+  </svg><p class="meta" style="margin:0">${bw?"Nejvíc opakování v jedné sérii za trénink.":`Odhad 1RM v ${esc(u)} (nejlepší série tréninku).`}</p>`;
 }
 function lbHtml(m,u){const gid=gymBoardOk()?(m.gymId||S.gymId||null):null,gs=gripsOf(m.id,gid);return gs.length?gs.map(g=>`<div class="meta" style="margin-top:4px;font-weight:600">${esc(gripLabel(g))}</div>${lbRows(board(m.id,g,gid),u,10)}`).join(""):`<p class="meta">V téhle posilovně tu zatím nikdo nemá zápis.</p>`}
 function histHtml(m){const h=S.myLogs.filter(l=>l.machineId===m.id).sort((a,b)=>String(b.date+b.createdAt).localeCompare(a.date+a.createdAt)).slice(0,10);
   return h.length?`<p class="meta" style="margin:0 0 4px">Klepnutím zápis upravíš nebo smažeš.</p><div class="hist">${h.map(l=>`<button data-act="editlog" data-id="${esc(l.id)}"><strong>${esc(entryTxt(l))}</strong><span>${esc(l.grip?l.grip+" · ":"")}${esc(dcz(l.date))}</span></button>`).join("")}</div>`:""}
-function sugHtml(m,u){const l=lastFor(m.id,null);if(!l)return"";const g=l.grip||"",sg=suggest(m,g);
+function sugHtml(m,u){const l=lastFor(m.id,null);if(!l||isBody(m))return"";const g=l.grip||"",sg=suggest(m,g);
   return`${sg?`<div class="sug"><span class="meta">Příště zkus${g?" ("+esc(g.toLowerCase())+")":""}</span><b>${esc(fmt(sg.w))} ${esc(u)} × ${esc(sg.reps)}</b><span class="meta">${esc(sg.why)}</span></div>`:""}${stagnating(m.id,g)?`<div class="stag"><strong>Stagnace:</strong> poslední 3 tréninky bez zlepšení. Zkus jiný úchop, jiný počet opakování (třeba 10–12 s nižší váhou) nebo delší pauzu.</div>`:""}`}
 function progressHtml(m,u){
   const used=[...new Set(S.myLogs.filter(l=>l.machineId===m.id).map(l=>l.grip||""))];
@@ -1894,7 +1902,7 @@ function gymForm(g){
 function fold(k,title,body,def,extra){if(!body)return"";const o=S.open[k]??def;return`<details class="fold" data-k="${esc(k)}"${o?" open":""}><summary><span>${title}</span>${extra?`<small>${extra}</small>`:""}</summary><div class="fb">${body}</div></details>`}
 function machineSheet(m){
   const g=gym(),u=(g&&g.unit)||"kg";
-  return`<div class="top"><h2>${esc(m.name)}</h2>${S.admin?`<button class="btn sm" data-act="merge" data-id="${esc(m.id)}" title="Sloučit duplikát">🔀</button>`:""}${canEdit()?`<button class="btn sm" data-act="edit" data-id="${esc(m.id)}">Upravit</button>`:""}<button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+  return`${S.sheet&&S.sheet.back?`<button class="btn sm ghost" style="margin-bottom:6px" data-act="close">‹ Zpět na trénink</button>`:""}<div class="top"><h2>${esc(m.name)}</h2>${S.admin?`<button class="btn sm" data-act="merge" data-id="${esc(m.id)}" title="Sloučit duplikát">🔀</button>`:""}${canEdit()?`<button class="btn sm" data-act="edit" data-id="${esc(m.id)}">Upravit</button>`:""}<button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
    ${m.videoUrl&&vidInfo(m.videoUrl)?vidPlayer(m.videoUrl):pic(m)?`<div class="big"><img src="${esc(pic(m))}" alt="${esc(m.name)}"></div>`:""}
    <p class="meta" style="margin:10px 0 14px">${esc([catTxt(m),isEx(m)?"cvik":"",LOADS[m.load]||"",m.seat?"nastavení: "+m.seat:""].filter(Boolean).join(" · "))}${m.estimated?` · <span class="tag es">odhad</span>`:""}</p>
    ${S.me?`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="log" data-id="${esc(m.id)}">+ Zapsat výkon</button>`:`<button class="btn red" style="width:100%;margin-bottom:14px" data-act="login">Přihlas se a zapisuj výkony</button>`}
@@ -2095,8 +2103,12 @@ function render(){
   if(keepTop)box.querySelector(".in").scrollTop=keepTop;
   document.body.style.overflow="hidden";
 }
-function openSheet(type,id){S.sheet={type,id,key:type+":"+(id||"")+":"+Date.now()};render()}
+/* cvik otevřený z náhledu veřejného tréninku: zavření (i zápisu nebo historie cviku) vrátí zpět na náhled tréninku */
+const BACKABLE=["machine","log","hist","vid"];
+function openSheet(type,id){const prev=S.sheet,back=prev&&BACKABLE.includes(type)?(prev.type==="pubtr"?{type:"pubtr",id:prev.id}:BACKABLE.includes(prev.type)?prev.back:null):null;
+  S.sheet={type,id,key:type+":"+(id||"")+":"+Date.now(),...(back?{back}:{})};render()}
 function closeSheet(){S.sheet=null;$("#sheet").dataset.key="";render()}
+function closeOrBack(){const b=S.sheet&&S.sheet.back;if(b){S.sheet=null;openSheet(b.type,b.id)}else closeSheet()}
 
 /* dlouhé podržení příspěvku otevře výběr reakcí (jako na WhatsAppu) */
 {let lpT=null,lpX=0,lpY=0;const stop=()=>{clearTimeout(lpT);lpT=null};
@@ -2113,7 +2125,7 @@ document.addEventListener("click",async e=>{
   const a=t.dataset.act,id=t.dataset.id;
   if(a.startsWith("ab")&&a!=="aban"&&typeof abAct==="function"){abAct(a,t);return}
   if(a.startsWith("rc")&&typeof rcAct==="function"){rcAct(a,t);return}
-  if(a==="backdrop"){if(e.target===t)closeSheet();return}
+  if(a==="backdrop"){if(e.target===t)closeOrBack();return}
   if(!S.me&&["newgym","settings","newmachine","newex","edit","delm","delgym"].includes(a)){S.loginMode=S.loginMode||"login";openSheet("login",null);toast("Nejdřív se přihlas nebo zaregistruj");return}
   if(a==="home"){S.view="home";closeSheet();scrollTo(0,0)}
   if(a==="gotrain"){S.view="train";closeSheet();scrollTo(0,0);return}
@@ -2279,7 +2291,7 @@ document.addEventListener("click",async e=>{
   if(a==="newex"){S.newKind="exercise";openSheet("edit",null)}
   if(a==="ecat"){S.ecat=t.dataset.c;render()}
   if(a==="newgym")openSheet("newgym",null);
-  if(a==="close")closeSheet();
+  if(a==="close")closeOrBack();
   if(a==="copy"){try{await navigator.clipboard.writeText(t.dataset.v);toast("Odkaz zkopírován")}catch(err){toast("Kopírování nejde, označ odkaz ručně")}}
   if(a==="addgrip"){const inp=$("#m_newgrip"),v=inp.value.trim();if(!v)return;
     const l=document.createElement("label");l.className="chip";const i=document.createElement("input");i.type="checkbox";i.name="m_grip";i.value=v;i.checked=true;l.append(i,v);$("#gripBox").append(l);inp.value=""}
@@ -2304,7 +2316,7 @@ document.addEventListener("change",async e=>{
     $("#l_last").innerHTML=`👥 Zapisuješ za kámoše <b>${esc(who(f.dataset.for))}</b>. Uloží se mu, až to potvrdí. ${l?"Jeho "+lastTxt(l).toLowerCase():"Na tenhle úchop zatím nemá zápis."}`;
     if(![...$("#setsBox").querySelectorAll(".sr")].some(x=>x.value!==""))$("#setsBox").innerHTML=setRows(planSets(l,null));return}
   if(e.target.name==="l_grip"){const mid=$("#logForm").dataset.id,l=lastFor(mid,e.target.value);$("#l_last").textContent="";$("#l_last").innerHTML=lastTxt(l);
-    if($("#logForm").dataset.entry)return;const mm=S.machines.find(x=>x.id===mid),sg=mm&&!isCardio(mm)&&suggest(mm,e.target.value);
+    if($("#logForm").dataset.entry)return;const mm=S.machines.find(x=>x.id===mid),sg=mm&&!isCardio(mm)&&!isBody(mm)&&suggest(mm,e.target.value);
     const typed=[...$("#setsBox").querySelectorAll(".sr")].some(x=>x.value!=="");
     if(!typed)$("#setsBox").innerHTML=setRows(planSets(l,sg));else saveDraft();if(sg)$("#l_last").textContent+=` Návrh na nejtěžší sérii: ${fmt(sg.w)}.`;return}
   if(e.target.id==="hideMe"&&db&&S.me){const mine=S.prs.find(p=>p.id===S.me)||{best:{},days:[]};const doc={best:mine.best||{},days:mine.days||[],hidden:e.target.checked,updatedAt:new Date().toISOString()};
