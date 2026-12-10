@@ -163,7 +163,7 @@ function rcSheet(sh){const x=`<button class="btn sm ghost" data-act="close" aria
   if(sh.type==="rcsel"){const mine=new Set(prefs().gyms),all=(S.clubs||[]).slice().sort((a,b)=>String(a.name).localeCompare(b.name,"cs"));
     return`<div class="top"><h2>Run club</h2>${x}</div><form id="rcSelForm"><p class="meta" style="margin-top:0">Vyber kluby, ve kterých běháš. Uvidíš jejich běhy, trasy, žebříčky a zeď.</p>
      ${all.length?`<div class="gsel">${all.map(c=>`<label class="gsi"><input type="checkbox" name="rcs" value="${esc(c.id)}"${mine.has(c.id)?" checked":""}><span class="lg">${logo(c)?`<img src="${esc(logo(c))}" alt="">`:"🏃"}</span><span><b>${esc(c.name)}</b><small class="meta">${esc(c.city||"")} · ${rcPl(rcMembers(c.id).length,"člen","členové","členů")}</small></span></label>`).join("")}</div>`:`<p class="note">Zatím tu žádný run club není. Založ první.</p>`}
-     <div class="actions">${S.banned?"<span></span>":`<button type="button" class="btn" data-act="rcnew">+ Nový run club</button>`}<button class="btn red" type="submit">Uložit výběr</button></div></form>`}
+     <div class="actions">${S.banned||S.locked?"<span></span>":`<button type="button" class="btn" data-act="rcnew">+ Nový run club</button>`}<button class="btn red" type="submit">Uložit výběr</button></div></form>`}
   if(sh.type==="rcnew")return`<div class="top"><h2>Nový run club</h2>${x}</div><form id="rcNewForm">
      <label class="f">Název<input id="rn_name" required maxlength="60" placeholder="např. Pardubice Run Club"></label>
      <label class="f">Město<input id="rn_city" maxlength="60"></label>
@@ -221,7 +221,7 @@ async function rcAct(a,t){const id=t.dataset.id,sb=rcSb();
   if(a==="rctab"){S.rcTab=t.dataset.t;render();return}
   if(a==="rclb"){S.rcLb=t.dataset.v;render();return}
   if(a==="rcsel"){openSheet("rcsel",null);return}
-  if(a==="rcnew"){openSheet("rcnew",null);return}
+  if(a==="rcnew"){if(S.locked)return;openSheet("rcnew",null);return}
   if(a==="rcwall"){S.cgym=id;S.ctab="feed";S.view="comm";scrollTo(0,0);render();return}
   if(a==="rcinvite"){S.cgym=id;S.inviteTo="";openSheet("post","invite");return}
   if(a==="rcadd"){if(RC().ok===false){toast("Nejdřív je potřeba spustit 30-run-club.sql v Supabase");return}S.rcRoutePre=id||"";openSheet("rcrun",null);return}

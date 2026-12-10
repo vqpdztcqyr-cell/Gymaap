@@ -48,6 +48,7 @@ drop trigger if exists lock_prefs on public.profiles;
 create trigger lock_prefs before insert or update on public.profiles for each row execute function public.lock_prefs();
 
 -- Pojistky v databázi (platí jen pro omezené členy, ostatních se nic netýká)
+-- (mimo jiné nemůžou přidat novou posilovnu ani run club – viz "locked gyms insert")
 drop policy if exists "locked gyms read" on public.gyms;
 create policy "locked gyms read" on public.gyms as restrictive for select
   using (not public.is_locked() or id = any(public.locked_gyms()));

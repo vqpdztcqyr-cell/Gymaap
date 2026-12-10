@@ -1743,7 +1743,7 @@ function gymSelForm(first){
   return`${first?"":`<div class="top"><h2>Moje posilovny</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>`}
    <form id="gymSelForm"><p class="meta" style="margin-top:0">Vyber posilovny, kam chodíš. Uvidíš jen jejich stroje a komunitu, tedy lidi, kteří chodí tam co ty.</p>
    <div class="gsel">${all.map(g=>`<label class="gsi"><input type="checkbox" name="gs" value="${esc(g.id)}"${sug.has(g.id)?" checked":""}><span class="lg">${logo(g)?`<img src="${esc(logo(g))}" alt="">`:"🏋️"}</span><span><b>${esc(g.name)}</b><small class="meta">${esc(g.city||"")}</small></span></label>`).join("")}</div>
-   <div class="actions">${canEdit()?`<button type="button" class="btn" data-act="newgym">+ Nová posilovna</button>`:"<span></span>"}<button class="btn red" type="submit">Uložit výběr</button></div></form>`;
+   <div class="actions">${canEdit()&&!S.locked?`<button type="button" class="btn" data-act="newgym">+ Nová posilovna</button>`:"<span></span>"}<button class="btn red" type="submit">Uložit výběr</button></div></form>`;
 }
 function home(){
   if(S.mode==="loading")return`<p class="lead">Načítám…</p>`;
@@ -2290,7 +2290,7 @@ document.addEventListener("click",async e=>{
   if(a==="newmachine"){S.newKind="machine";openSheet("edit",null)}
   if(a==="newex"){S.newKind="exercise";openSheet("edit",null)}
   if(a==="ecat"){S.ecat=t.dataset.c;render()}
-  if(a==="newgym")openSheet("newgym",null);
+  if(a==="newgym"){if(S.locked){toast("Novou posilovnu přidat nemůžeš");return}openSheet("newgym",null)}
   if(a==="close")closeOrBack();
   if(a==="copy"){try{await navigator.clipboard.writeText(t.dataset.v);toast("Odkaz zkopírován")}catch(err){toast("Kopírování nejde, označ odkaz ručně")}}
   if(a==="addgrip"){const inp=$("#m_newgrip"),v=inp.value.trim();if(!v)return;
