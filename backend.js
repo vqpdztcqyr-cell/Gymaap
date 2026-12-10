@@ -148,17 +148,20 @@
   const admin = {
     async status() {
       await ready; if (!me) return {};
-      const [a, b] = await Promise.all([sb.from('admins').select('user_id').eq('user_id', me), sb.from('banned').select('user_id').eq('user_id', me)]);
+      const [a, b, l] = await Promise.all([sb.from('admins').select('user_id').eq('user_id', me), sb.from('banned').select('user_id').eq('user_id', me), sb.from('locked_users').select('gyms').eq('user_id', me)]);
       let owner = false; try { const o = await sb.rpc('is_owner'); owner = !o.error && !!o.data; } catch (e) {}
-      return { admin: !!(a.data && a.data.length), banned: !!(b.data && b.data.length), owner };
+      /* locked = člen smí jen do vybraných posiloven (32-jen-skp-judo.sql); bez tabulky prostě null */
+      return { admin: !!(a.data && a.data.length), banned: !!(b.data && b.data.length), owner, locked: !l.error && l.data && l.data.length ? (l.data[0].gyms || []) : null };
     },
     async load() {
-      const [au, bn, ad, hr] = await Promise.all([
+      const [au, bn, ad, hr, lk] = await Promise.all([
         sb.from('audit').select('*').order('at', { ascending: false }).limit(150),
         sb.from('banned').select('*'), sb.from('admins').select('user_id'), sb.from('hidden_records').select('*').order('at', { ascending: false }),
+        sb.from('locked_users').select('*'),
       ]);
       if (au.error) throw au.error;
-      return { audit: au.data || [], banned: (bn.data || []).map(x => x.user_id), admins: (ad.data || []).map(x => x.user_id), hidden: hr.data || [] };
+      const locked = {}; for (const x of (lk.error ? [] : lk.data || [])) locked[x.user_id] = x.gyms || [];
+      return { audit: au.data || [], banned: (bn.data || []).map(x => x.user_id), admins: (ad.data || []).map(x => x.user_id), hidden: hr.data || [], locked };
     },
     async undo(a) {
       const t = sb.from(a.tbl);
@@ -175,6 +178,11 @@
     async ban(uid, on) {
       const r = on ? await sb.from('banned').upsert({ user_id: uid }) : await sb.from('banned').delete().eq('user_id', uid);
       if (r.error) throw r.error;
+    },
+    /* posilovny, kam člen smí (prázdné = bez omezení) */
+    async lock(uid, gyms) {
+      const r = gyms && gyms.length ? await sb.from('locked_users').upsert({ user_id: uid, gyms }) : await sb.from('locked_users').delete().eq('user_id', uid);
+      if (r.error) throw r.error; refresh('profiles');
     },
     async hideRecord(uid, mid, grip, on) {
       const r = on ? await sb.from('hidden_records').upsert({ user_id: uid, machine_id: mid, grip: grip || '' }) : await sb.from('hidden_records').delete().eq('user_id', uid).eq('machine_id', mid).eq('grip', grip || '');
