@@ -179,6 +179,11 @@
       const r = on ? await sb.from('banned').upsert({ user_id: uid }) : await sb.from('banned').delete().eq('user_id', uid);
       if (r.error) throw r.error;
     },
+    /* posilovny, kam člen smí (prázdné = bez omezení) */
+    async lock(uid, gyms) {
+      const r = gyms && gyms.length ? await sb.from('locked_users').upsert({ user_id: uid, gyms }) : await sb.from('locked_users').delete().eq('user_id', uid);
+      if (r.error) throw r.error; refresh('profiles');
+    },
     async hideRecord(uid, mid, grip, on) {
       const r = on ? await sb.from('hidden_records').upsert({ user_id: uid, machine_id: mid, grip: grip || '' }) : await sb.from('hidden_records').delete().eq('user_id', uid).eq('machine_id', mid).eq('grip', grip || '');
       if (r.error) throw r.error; refresh('prs');

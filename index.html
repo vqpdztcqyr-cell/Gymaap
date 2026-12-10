@@ -1038,6 +1038,12 @@ function auditBody(a){
   const r=a.action==="insert"?n:o;const ks=Object.keys(r).filter(k=>!SKIP.has(k)&&r[k]!=null&&r[k]!==""&&!(Array.isArray(r[k])&&!r[k].length));
   return`<div class="adiff">${ks.map(k=>/_url$/.test(k)?`<div><b>${esc(FLD[k]||k)}</b><span class="aimg">${okUrl(r[k])?`<img src="${esc(r[k])}" alt="">`:"–"}</span></div>`:`<div><b>${esc(FLD[k]||k)}</b><span>${esc(aval(r[k]))}</span></div>`).join("")}</div>`;
 }
+/* admin: do jakých posiloven člen smí (ostatní posilovny, kluby a jejich komunity neuvidí) */
+function alockSheet(id){const A=S.adm||{},cur=(A.locked&&A.locked[id])||[],gs=S.gyms.slice().sort((a,b)=>String(a.name).localeCompare(b.name,"cs"));
+  return`<div class="top"><h2>${esc(who(id))}: v jakém gymu bude</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>
+   <p class="meta" style="margin-top:0">Zaškrtni posilovny (nebo run cluby), kam smí. Ostatní neuvidí, nebude tam vidět komunitu a nemůže přidat novou posilovnu. Bez zaškrtnutí je bez omezení.</p>
+   <form id="alockForm"><div class="wrapchips">${gs.map(g=>`<label class="chip"><input type="checkbox" name="al_g" value="${esc(g.id)}"${cur.includes(g.id)?" checked":""}>${esc(g.name)}</label>`).join("")}</div>
+   <div class="actions">${cur.length?`<button type="button" class="btn" data-act="alockfree" data-id="${esc(id)}">Zrušit omezení</button>`:"<span></span>"}<button type="button" class="btn red" data-act="alocksave" data-id="${esc(id)}">Uložit</button></div></form>`}
 function adminView(){
   const tabs=[["log","Historie"],["users","Členové"],["rec","Skryté rekordy"]];
   const head=`<h1 style="margin-bottom:10px">Admin</h1><div class="tabs">${tabs.map(([k,v])=>`<button class="tab${(S.atab||"log")===k?" on":""}" data-act="atab" data-t="${k}">${v}</button>`).join("")}</div>`;
@@ -1048,7 +1054,7 @@ function adminView(){
   if(t==="users"){
     const ids=Object.keys(S.profiles).sort((a,b)=>who(a).localeCompare(who(b),"cs"));
     return head+`<p class="meta" style="margin-top:0">Zablokovaný člen se přihlásí a zapisuje si svoje cvičení, ale nemůže nic přidávat, upravovat ani psát příspěvky.</p><div class="members">${ids.map(id=>{const b=A.banned.includes(id),ad=A.admins.includes(id),n=A.audit.filter(x=>x.user_id===id).length;
-      return`<div class="mem${b?" banned":""}">${avatar(id)}<span><b>${esc(who(id))}${ad?" 🛡️":""}</b><small class="meta">${b?"🚫 zablokovaný · ":""}${A.locked&&A.locked[id]?`🔒 jen ${esc(A.locked[id].map(g=>(S.gyms.find(x=>x.id===g)||{}).name||"").filter(Boolean).join(", ")||"vybraná posilovna")} · `:""}${n} ${n===1?"změna":n>1&&n<5?"změny":"změn"} v historii</small></span>${ad?"":`<button class="btn sm${b?"":" ghost"}" data-act="aban" data-id="${esc(id)}" data-on="${b?0:1}">${b?"Odblokovat":"Zablokovat"}</button>`}</div>`}).join("")}</div>`;
+      return`<div class="mem${b?" banned":""}">${avatar(id)}<span><b>${esc(who(id))}${ad?" 🛡️":""}</b><small class="meta">${b?"🚫 zablokovaný · ":""}${A.locked&&A.locked[id]?`🔒 jen ${esc(A.locked[id].map(g=>(S.gyms.find(x=>x.id===g)||{}).name||"").filter(Boolean).join(", ")||"vybraná posilovna")} · `:""}${n} ${n===1?"změna":n>1&&n<5?"změny":"změn"} v historii</small></span>${ad?"":`<button class="btn sm${A.locked&&A.locked[id]?"":" ghost"}" data-act="alock" data-id="${esc(id)}" title="V jakém gymu bude">🔒 Gym</button> `}${ad?"":`<button class="btn sm${b?"":" ghost"}" data-act="aban" data-id="${esc(id)}" data-on="${b?0:1}">${b?"Odblokovat":"Zablokovat"}</button>`}</div>`}).join("")}</div>`;
   }
   if(t==="rec"){
     if(!A.hidden.length)return head+`<p class="meta">Žádné skryté rekordy. Rekord skryješ v žebříčku u stroje tlačítkem 🚫.</p>`;
@@ -2083,6 +2089,7 @@ function render(){
   if(sh.type==="mcopy")inner=mcopySheet(sh.id);
   if(sh.type==="mcmp")inner=mcmpSheet();
   if(sh.type==="pubtr")inner=pubTrSheet(sh.id);
+  if(sh.type==="alock")inner=alockSheet(sh.id);
   if(sh.type==="vid"){const m=S.machines.find(x=>x.id===sh.id);inner=`<div class="top"><h2>▶ ${esc(m?m.name:"Video")}</h2><button class="btn sm ghost" data-act="close" aria-label="Zavřít">✕</button></div>${m?vidPlayer(m.videoUrl):""}`}
   if(sh.type==="checkin")inner=checkinSheet();
   if(sh.type==="gymsel")inner=gymSelForm(false);
@@ -2222,6 +2229,9 @@ document.addEventListener("click",async e=>{
   if(a==="aundo"){const x=S.adm&&S.adm.audit.find(z=>String(z.id)===t.dataset.id);if(!x)return;
     if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Opravdu vrátit?";return}
     t.disabled=true;window.gymBackend.admin.undo(x).then(()=>{x.undone=true;toast("Vráceno");render();setTimeout(adminLoad,800)}).catch(e=>{t.disabled=false;toast("Nepovedlo se: "+(e.message||e))});return}
+  if(a==="alock"){openSheet("alock",id);return}
+  if(a==="alocksave"||a==="alockfree"){const ids=a==="alockfree"?[]:[...document.querySelectorAll("#alockForm input[name=al_g]:checked")].map(x=>x.value);
+    window.gymBackend.admin.lock(id,ids).then(()=>{toast(ids.length?"Uloženo":"Omezení zrušeno");closeSheet();adminLoad()}).catch(e=>{const m=String(e&&e.message||e);toast(/locked_users|schema cache|does not exist/i.test(m)?"V databázi chybí 32-jen-skp-judo.sql":"Nepovedlo se: "+m.slice(0,80))});return}
   if(a==="aban"){const on=t.dataset.on==="1",id=t.dataset.id;if(on&&t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Opravdu?";return}
     window.gymBackend.admin.ban(id,on).then(()=>{toast(on?"Zablokováno":"Odblokováno");adminLoad()}).catch(e=>toast("Nepovedlo se: "+(e.message||e)));return}
   if(a==="ahide"){const on=t.dataset.on==="1";if(on&&t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Skrýt?";return}

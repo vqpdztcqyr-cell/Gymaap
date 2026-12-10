@@ -47,6 +47,17 @@ revoke all on function public.lock_prefs() from public, anon, authenticated;
 drop trigger if exists lock_prefs on public.profiles;
 create trigger lock_prefs before insert or update on public.profiles for each row execute function public.lock_prefs();
 
+-- Když admin v aplikaci (Admin → Členové → 🔒 Gym) změní posilovny člena, hned se mu přepíše výběr
+create or replace function public.locked_sync() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.profiles set prefs = prefs where id = new.user_id;
+  return new;
+end $$;
+revoke all on function public.locked_sync() from public, anon, authenticated;
+drop trigger if exists locked_sync on public.locked_users;
+create trigger locked_sync after insert or update on public.locked_users for each row execute function public.locked_sync();
+
 -- Pojistky v databázi (platí jen pro omezené členy, ostatních se nic netýká)
 -- (mimo jiné nemůžou přidat novou posilovnu ani run club – viz "locked gyms insert")
 drop policy if exists "locked gyms read" on public.gyms;
@@ -81,7 +92,7 @@ begin
   insert into public.locked_users(user_id, gyms)
     select p.id, g from public.profiles p
     where lower(trim(p.nick)) in ('bagy','bara2014','fildaa','niky','slava','váňa','vana')
-  on conflict (user_id) do update set gyms = excluded.gyms;
+  on conflict (user_id) do nothing;  -- co admin později změní v aplikaci, opakované spuštění nepřepíše
   -- hned jim přepsat vybrané posilovny (spustí trigger výše)
   update public.profiles set prefs = prefs where id in (select user_id from public.locked_users);
 end $$;
