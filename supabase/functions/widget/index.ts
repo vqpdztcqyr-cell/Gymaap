@@ -1,0 +1,48 @@
+// Gymapp – funkce "widget": pro widget na plochu iPhonu vrátí dnešní trénink a kolik tréninků zbývá v týdnu.
+// V Supabase: Edge Functions → Deploy a new function → Via Editor → název "widget" → vložit tento kód → Deploy,
+// pak v jejím nastavení (Details) vypnout "Verify JWT with legacy secret" a uložit.
+// Volání: GET /functions/v1/widget?nick=Matyáš  (jen čte, nic nemění)
+
+const SB_URL = Deno.env.get("SUPABASE_URL")!;
+const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const CORS = { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+
+async function db(path: string) {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+  if (!r.ok) throw new Error(`${path.split("?")[0]}: ${r.status} ${await r.text()}`);
+  return await r.json();
+}
+
+// Dnešní datum a den v týdnu v Praze (1 = pondělí … 7 = neděle)
+function prague() {
+  const p: Record<string, string> = {};
+  for (const x of new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Prague", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" }).formatToParts(new Date())) p[x.type] = x.value;
+  const today = `${p.year}-${p.month}-${p.day}`, dow = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday) + 1;
+  const d = new Date(today + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (dow - 1));
+  return { today, dow, monday: d.toISOString().slice(0, 10) };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const nick = new URL(req.url).searchParams.get("nick") || "";
+    const prof = (await db(`profiles?select=id,nick,prefs&nick=eq.${encodeURIComponent(nick)}&limit=1`))[0];
+    if (!prof) return new Response(JSON.stringify({ error: "Profil nenalezen" }), { status: 200, headers: CORS });
+    const { today, dow, monday } = prague(), uid = prof.id;
+    const mine = await db(`trainings?select=id,name,cats,days,source_id&user_id=eq.${uid}`);
+    const srcIds = mine.map((t: any) => t.source_id).filter(Boolean);
+    const src = srcIds.length ? await db(`trainings?select=id,name,cats&id=in.(${srcIds.map((x: string) => `"${x}"`).join(",")})`) : [];
+    const name = (t: any) => { const o = src.find((s: any) => s.id === t.source_id) || t; return o.name || (o.cats || []).join(" + ") || "Trénink"; };
+    const cats = (t: any) => (src.find((s: any) => s.id === t.source_id) || t).cats || [];
+    const plan = mine.flatMap((t: any) => (t.days || []).map((d: number) => ({ dow: d, name: name(t), cats: cats(t) }))).sort((a: any, b: any) => a.dow - b.dow);
+    const logs = await db(`logs?select=date&user_id=eq.${uid}&date=gte.${monday}`);
+    let runs: any[] = [];
+    try { runs = await db(`runs?select=date&user_id=eq.${uid}&date=gte.${monday}`); } catch (_) { /* bez Run clubu */ }
+    const doneDays = [...new Set([...logs, ...runs].map((x: any) => x.date))].filter((d) => d <= today).sort();
+    const goal = +(prof.prefs && prof.prefs.goal) || 3, done = doneDays.length;
+    const out = { nick: prof.nick, today, dow, goal, done, left: Math.max(0, goal - done), trainedToday: doneDays.includes(today), doneDays, plan, todayTraining: plan.filter((p: any) => p.dow === dow) };
+    return new Response(JSON.stringify(out), { headers: CORS });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String(e) }), { status: 500, headers: CORS });
+  }
+});
