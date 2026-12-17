@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     const norm = (x: string) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
     const all = await db(`profiles?select=id,nick,prefs`);
     let prof = all.find((p: any) => norm(p.nick) === norm(nick)) || all.find((p: any) => norm(nick) && norm(p.nick).includes(norm(nick)));
-    if (!prof) { const a = (await db(`admins?select=user_id&limit=1`))[0]; prof = a && all.find((p: any) => p.id === a.user_id); }
+    if (!prof) { try { const a = (await db(`admins?select=user_id&limit=1`))[0]; prof = a && all.find((p: any) => p.id === a.user_id); } catch (_) { /* bez práv na admins */ } }
     if (!prof) return new Response(JSON.stringify({ error: "Profil nenalezen" }), { status: 200, headers: CORS });
     const { today, dow, monday } = prague(), uid = prof.id;
     const mine = await db(`trainings?select=id,name,cats,days,source_id&user_id=eq.${uid}`);
