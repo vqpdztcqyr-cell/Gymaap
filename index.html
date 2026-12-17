@@ -477,6 +477,10 @@ body.inwo footer.wrap{display:none}
 .wkcard small{display:block;color:var(--red);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:12px}
 .wkcard b{display:block;font-size:19px}
 .wkcard .btn{grid-column:1/-1;width:100%}
+.crea{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:18px;padding:12px 14px;margin:-6px 0 16px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.crea b{display:block;font-size:17px}.crea small{display:block}
+.crea .cbx{flex:0 0 30px;height:30px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:18px}
+.crea.on .cbx{background:var(--red);border-color:var(--red);color:#fff}
 .ring{width:76px;height:76px}.ring text{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:19px;fill:var(--ink)}
 .gsel{display:grid;gap:8px;margin:6px 0 4px}
 .gsi{display:grid;grid-template-columns:22px 52px minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer}
@@ -1531,7 +1535,7 @@ function unGym(m,gid){const d={...m,updatedAt:new Date().toISOString()};delete d
 const machinesOf=id=>S.machines.filter(m=>!isEx(m)&&inGym(m,id)).sort((a,b)=>(CATS.indexOf(a.category)-CATS.indexOf(b.category))||String(a.name).localeCompare(b.name,"cs"));
 /* Moje posilovny a moje cviky: kde cvičíš, co jsi založil nebo přidal. Zbytek je schovaný v "Další". */
 function prefs(){const pr=S.me&&S.profiles[S.me]&&S.profiles[S.me].prefs,p=pr&&typeof pr==="object"&&Object.keys(pr).length?pr:(ls.get("gymapp-prefs")||{});
-  return{gyms:p.gyms||[],hideGyms:p.hideGyms||[],ex:p.ex||[],hideEx:p.hideEx||[],goal:+p.goal||3,sel:!!p.sel}}
+  return{...p,gyms:p.gyms||[],hideGyms:p.hideGyms||[],ex:p.ex||[],hideEx:p.hideEx||[],goal:+p.goal||3,sel:!!p.sel,crea:Array.isArray(p.crea)?p.crea:[]}}
 async function setPrefs(fn){const p=prefs();fn(p);for(const k in p)if(Array.isArray(p[k]))p[k]=[...new Set(p[k])];ls.set("gymapp-prefs",p);
   if(S.me){S.profiles[S.me]={...(S.profiles[S.me]||{}),prefs:p};render();try{await db.doc("profiles/"+S.me).set({prefs:p,updatedAt:new Date().toISOString()})}catch(e){}}else render()}
 function myGymIds(){if(!S.me)return null;const p=prefs(),r=new Set(S.gyms.map(g=>g.id).filter(id=>p.gyms.includes(id)));return r.size?r:null}
@@ -1729,6 +1733,10 @@ function weekCard(){
   return`<section class="wkcard">${ring(done,goal)}<div><small>Tento týden</small><b>${done>=goal?"Cíl splněný 💪":`Hotovo ${done} z ${goal} tréninků`}</b><span class="meta">${done>=goal?"Každý další trénink je bonus.":`Zbývá ${left} ${left===1?"trénink":left<5?"tréninky":"tréninků"}.`}${nt?` Dnes: ${esc(trName(eff(nt)))}.`:""}</span></div>
    <button class="btn red big1" data-act="${S.wo?"gowo":nt?"startwo":"gotrain"}"${nt?` data-id="${esc(nt.id)}"`:""}>▶ ${S.wo?"Pokračovat v tréninku":"Pokračovat"}</button></section>`;
 }
+/* Kreatin: denní zaškrtnutí, data v profiles.prefs.crea (posledních 120 dní) */
+function creaStreak(){const d=new Set(prefs().crea);const x=new Date(todayStr()+"T12:00:00");if(!d.has(todayStr()))x.setDate(x.getDate()-1);let n=0;while(d.has(x.toISOString().slice(0,10))){n++;x.setDate(x.getDate()-1)}return n}
+function creaCard(){if(!S.me)return"";const on=prefs().crea.includes(todayStr()),n=creaStreak();
+  return`<button class="crea${on?" on":""}" data-act="crea" aria-pressed="${on}"><span class="cbx">${on?"✓":""}</span><span><b>Kreatin dnes</b><small class="meta">${on?"Máš ho za sebou 💪":"Ještě ne"}${n>1?` · ${n} dní v řadě`:""}</small></span></button>`}
 function gymSelForm(first){
   const p=prefs(),sug=new Set(p.sel?p.gyms:[...p.gyms,...S.myLogs.map(l=>l.gymId),...S.gyms.filter(g=>g.createdBy===S.me).map(g=>g.id)]);
   const all=S.gyms.slice().sort((a,b)=>String(a.name).localeCompare(b.name,"cs"));
@@ -1745,8 +1753,8 @@ function home(){
     return`${head}<p class="lead">Přihlas se a zapisuj si tréninky, rekordy a progres.</p><button class="btn red" style="width:100%;margin-bottom:16px" data-act="login">Přihlásit nebo registrovat</button><h2 class="sh">Posilovny</h2><div class="gyms">${all.map(gymCard).join("")}</div>`}
   const p=prefs(),mine=selGyms();
   const rcH=typeof rcHomeHtml==="function"?rcHomeHtml():"";
-  if(!p.sel||!mine.length)return`${head}${weekCard()}${pendHtml()}<section class="sec1"><h2 class="sh">Vyber si svoje posilovny</h2>${gymSelForm(true)}</section>${rcH}`;
-  return`${head}${weekCard()}${pendHtml()}
+  if(!p.sel||!mine.length)return`${head}${weekCard()}${creaCard()}${pendHtml()}<section class="sec1"><h2 class="sh">Vyber si svoje posilovny</h2>${gymSelForm(true)}</section>${rcH}`;
+  return`${head}${weekCard()}${creaCard()}${pendHtml()}
    <div class="shrow"><h2 class="sh">Moje posilovny</h2><button class="lnk" data-act="gymsel">Upravit</button></div>
    <div class="gyms">${mine.map(gymCard).join("")}</div>${rcH}${weekHtml()}${activityHtml()}`;
 }
@@ -2164,6 +2172,7 @@ document.addEventListener("click",async e=>{
   if(a==="guide"){S.gstep=0;openSheet("guide",null);return}
   if(a==="gstep"){S.gstep=+t.dataset.v||0;openSheet("guide",null);return}
   if(a==="gdone"){closeSheet();if(S.me&&!selGyms().length)openSheet("gymsel",null);return}
+  if(a==="crea"){const t=todayStr();let on;await setPrefs(p=>{const c=(p.crea||[]).filter(x=>x!==t);on=c.length===(p.crea||[]).length;if(on)c.push(t);p.crea=c.sort().slice(-120)});toast(on?"Kreatin zapsán ✓":"Kreatin odškrtnut");return}
   if(a==="gymsel"){if(!S.me){openSheet("login",null);return}openSheet("gymsel",null);return}
   if(a==="trgym"){S.gymId=id;ls.set("gymapp-gym",id);render();return}
   if(a==="tagf"){S.tagF=t.dataset.v;render();return}
