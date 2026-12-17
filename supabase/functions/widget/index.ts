@@ -44,7 +44,30 @@ Deno.serve(async (req) => {
     try { runs = await db(`runs?select=date&user_id=eq.${uid}&date=gte.${monday}`); } catch (_) { /* bez Run clubu */ }
     const doneDays = [...new Set([...logs, ...runs].map((x: any) => x.date))].filter((d) => d <= today).sort();
     const goal = +(prof.prefs && prof.prefs.goal) || 3, done = doneDays.length;
-    const out = { nick: prof.nick, today, dow, goal, done, left: Math.max(0, goal - done), trainedToday: doneDays.includes(today), doneDays, plan, todayTraining: plan.filter((p: any) => p.dow === dow) };
+    // Kdo je teď v gymu (check-in za poslední 2 h, v mých posilovnách) a pozvánky na trénink pro mě
+    const myGyms: string[] = (prof.prefs && Array.isArray(prof.prefs.gyms)) ? prof.prefs.gyms : [];
+    const nickOf = (id: string) => (all.find((p: any) => p.id === id) || {}).nick || "Někdo";
+    let gyms: any[] = [], inGym: any[] = [], invites: any[] = [];
+    try { gyms = await db(`gyms?select=id,name`); } catch (_) { /* bez práv */ }
+    const gymName = (id: string) => (gyms.find((g: any) => g.id === id) || {}).name || "";
+    try {
+      const since = new Date(Date.now() - 2 * 3600e3).toISOString();
+      const ch = await db(`checkins?select=user_id,gym_id,at,join_to&at=gte.${since}&order=at.desc`);
+      inGym = ch.filter((c: any) => c.user_id !== uid && !c.join_to && (!myGyms.length || myGyms.includes(c.gym_id)))
+        .slice(0, 12).map((c: any) => ({ nick: nickOf(c.user_id), gym: gymName(c.gym_id), at: c.at }));
+    } catch (_) { /* bez Komunity+ */ }
+    try {
+      const old = new Date(Date.now() - 2 * 864e5).toISOString(), now = Date.now();
+      const ps = await db(`posts?select=id,user_id,text,gym_id,when_at,to_user,created_at&kind=eq.invite&user_id=neq.${uid}&and=(or(to_user.eq.${uid},to_user.is.null),or(when_at.gte.${new Date(now - 6 * 3600e3).toISOString()},and(when_at.is.null,created_at.gte.${old})))&order=created_at.desc&limit=30`);
+      const vis = ps.filter((p: any) => p.to_user === uid || !myGyms.length || myGyms.includes(p.gym_id));
+      let answered = new Set<string>();
+      if (vis.length) {
+        const rs = await db(`reactions?select=post_id,kind&user_id=eq.${uid}&post_id=in.(${vis.map((p: any) => `"${p.id}"`).join(",")})`);
+        answered = new Set(rs.filter((r: any) => r.kind === "going" || r.kind === "notgoing").map((r: any) => r.post_id));
+      }
+      invites = vis.filter((p: any) => !answered.has(p.id)).slice(0, 10).map((p: any) => ({ from: nickOf(p.user_id), gym: gymName(p.gym_id), when: p.when_at, text: String(p.text || "").slice(0, 80), private: !!p.to_user }));
+    } catch (_) { /* bez Komunity */ }
+    const out = { inGym, invites, nick: prof.nick, today, dow, goal, done, left: Math.max(0, goal - done), trainedToday: doneDays.includes(today), doneDays, plan, todayTraining: plan.filter((p: any) => p.dow === dow) };
     return new Response(JSON.stringify(out), { headers: CORS });
   } catch (e) {
     return new Response(JSON.stringify({ error: String(e) }), { status: 500, headers: CORS });
